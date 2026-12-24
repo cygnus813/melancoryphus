@@ -1,0 +1,782 @@
+// 게임의 숫자는 모두 이 파일에 있습니다. 숫자만 바꿔도 게임이 달라집니다.
+const FORK = { fork: true, text: '두 길 중 하나를 고릅니다' }; // 스킬의 5레벨이 갈림길이라는 표시 (CONFIG.forks)
+const CONFIG = {
+  // 이동 속도 1이 1초에 움직이는 거리. 캐릭터와 몬스터에게 똑같이 적용된다
+  speedPerPoint: 14,
+
+  // 보스가 나타나는 시간(초). 보스를 쓰러뜨리면 승리하고 다음 맵이 열린다
+  bossAt: 480,
+
+  player: {
+    healthPerPoint: 10,  // 체력 1당 최대 체력. 체력 스탯이 올라야만 최대 체력이 늘어난다
+    hitCooldown: 0.5,    // 한 번 맞은 뒤 다시 맞지 않는 시간(초)
+  },
+
+  // 캐릭터 화면에 보이는 순서
+  order: ['johnson', 'jaina', 'gareth', 'nick', 'eleanor', 'mary', 'lena', 'iris', 'corvo', 'nox'],
+  // 아직 내놓지 않은 캐릭터. 여기에 적으면 캐릭터 목록, 상자, 의상에서 모두 빠진다. 비우면([]) 다시 나온다
+  hidden: [],
+  // 캐릭터: 시작 스탯과 속성, 직업. 직업은 캐릭터마다 하나로 정해져 있다
+  characters: {
+    johnson: { name: '존슨', element: 'none', job: 'warrior',
+      strength: 12, health: 12, speed: 7, magic: 4, defense: 0, haste: -0.2,
+      text: '공격은 느리지만 체력이 높습니다. 속성 스킬이 없는 대신 모든 피해가 큽니다.' },
+    nick: { name: '닉', element: 'electric', job: 'thunder',
+      strength: 12, health: 8, speed: 10, magic: 6, defense: 0, haste: 0.15,
+      text: '가장 빠르게 움직입니다. 몸이 약해서 치고 빠져야 합니다.' },
+    jaina: { name: '줄리', element: 'fire', job: 'mage',
+      strength: 4, health: 6, speed: 7, magic: 14, defense: 0, haste: 0,
+      text: '마력이 가장 높습니다. 몸이 약해서 거리를 벌려야 합니다.' },
+    eleanor: { name: '엘레노어', element: 'wind', job: 'ranger',
+      strength: 8, health: 7, speed: 9, magic: 8, defense: 0, haste: 0.1,
+      text: '엘프입니다. 발이 빠르고 떨어져서 싸웁니다.' },
+    gareth: { name: '가레스', element: 'none', job: 'knight',
+      strength: 14, health: 12, speed: 6, magic: 0, defense: 4, haste: -0.2,
+      text: '갑옷이 두껍고 힘이 가장 세지만 발이 느립니다.' },
+    lena: { name: '레나', element: 'dark', job: 'executor',
+      strength: 13, health: 12, speed: 7, magic: 2, defense: 0, haste: -0.1,
+      text: '체력을 걸고 싸웁니다. 체력이 줄어들수록 위험하지만 강해집니다.' },
+    mary: { name: '메리', element: 'dark', job: 'summoner',
+      strength: 3, health: 7, speed: 7, magic: 12, defense: 0, haste: 0,
+      text: '몸이 약하고 공격도 약하지만, 인형이 대신 싸워 줍니다.' },
+    iris: { name: '이리스', element: 'ice', job: 'thrower',
+      strength: 8, health: 8, speed: 8, magic: 8, defense: 0, haste: 0,
+      text: '여러 마리를 한꺼번에 때리고 느리게 만듭니다. 한 번의 피해가 낮아서 보스와는 오래 싸워야 합니다.' },
+    corvo: { name: '모르텐', element: 'poison', job: 'plaguedoctor',
+      strength: 3, health: 9, speed: 8, magic: 14, defense: 0, haste: 0,
+      text: '바닥에 독을 깔고 몬스터를 끌고 다닙니다. 피해가 천천히 들어가서 빠른 몬스터와 보스에게 약합니다.' },
+    nox: { name: '녹스', element: 'dark', job: 'shadow',
+      strength: 14, health: 8, speed: 9, magic: 4, defense: 0, haste: 0,
+      text: '단검으로 표식을 쌓고 대시로 터뜨립니다. 몸이 약해서, 뛰어들었다가 아무도 쓰러뜨리지 못하면 위험합니다.' },
+  },
+  starters: ['johnson', 'jaina'], // 처음부터 쓸 수 있는 캐릭터. 나머지는 잠겨 있다 (상점의 상자에서 나온다)
+  plainBonus: 0.2,       // 일반 속성: 모든 피해 +20%
+
+  // 직업: type과 같은 유형의 스킬 피해가 bonus만큼 늘어난다
+  // focus: 레벨업 때 이 스킬들 중 하나의 카드가 반드시 나온다 (다 배울 때까지)
+  // skills: 첫 번째는 기본 공격, learn은 레벨 3(learnAt이 있으면 그 레벨)에 배우는 스킬(여러 개면 하나만 고르고 나머지는 못 배운다), 나머지는 카드로 배운다. 'element'는 속성마다 다르다
+  // promotions: 전직. 마법사는 속성마다 다르다
+  jobs: {
+    warrior: { name: '전사', type: 'physical', bonus: 0.2, skills: ['slash', 'spin', 'element', 'bolt'], learn: 'spin',
+      element: { fire: 'flame', electric: 'shock' }, promotions: ['swordsman', 'hunter'],
+      text: '칼로 넓게 벱니다.' },
+    // 전기 검사: 닉
+    thunder: { name: '전기 검사', type: 'physical', bonus: 0.2, skills: ['slash', 'shock', 'spin', 'electric'], learn: 'shock', focus: ['slash', 'shock'],
+      promotions: ['gale', 'volt'],
+      text: '칼로 베고, 전기 인챈트로 번개를 떨어뜨립니다.' },
+    // 궁수: 엘레노어
+    ranger:  { name: '궁수', type: 'physical', bonus: 0.2, skills: ['shot', 'spirit', 'power', 'rain'], learn: ['spirit', 'power'], learnAt: 5,
+      promotions: ['spiritist', 'marksman'],
+      text: '활을 쏩니다. 레벨 5에 정령과 강화 화살 중 하나를 고릅니다.' },
+    // 기사: 가레스
+    knight:  { name: '기사', type: 'physical', bonus: 0.2, skills: ['lance'],
+      promotions: ['paladin', 'guardian'],
+      text: '랜스 하나로 길게 꿰뚫습니다. 마법은 쓸 수 없습니다.' },
+    // 집행자: 레나. 체력이 below 비율보다 적으면 모든 피해가 rage만큼 늘어난다. kill은 처치할 때 회복하는 체력
+    executor: { name: '집행자', type: 'physical', bonus: 0.2, skills: ['reap', 'nova'], learn: 'nova', below: 0.5, rage: 0.25, kill: 1, killBig: 15,
+      promotions: ['reaper', 'nightlord'],
+      text: '느리고 넓은 대검입니다. 휘두를 때 체력을 조금 쓰고, 처치하면 회복합니다. 체력이 절반 아래면 피해가 25% 늘어납니다.' },
+    // 소환사: 메리. start는 처음부터 배우고 시작하는 스킬
+    summoner: { name: '소환사', type: 'magic', bonus: 0.2, skills: ['needle', 'doll'], start: ['needle', 'doll'], focus: ['doll', 'needle'],
+      promotions: ['puppeteer', 'necromancer'],
+      text: '몬스터는 가까이 있는 인형을 먼저 노립니다. 쓰러진 인형은 잠시 뒤 돌아옵니다.' },
+    // 서리 투척사: 이리스
+    thrower: { name: '서리 투척사', type: 'physical', bonus: 0.2, skills: ['chakram', 'frost'], learn: 'frost', focus: ['chakram', 'frost'],
+      promotions: ['cryo', 'dancer'],
+      text: '얼음 고리칼을 던집니다. 고리칼은 날아갈 때와 돌아올 때 모두 때립니다.' },
+    // 역병 의사: 모르텐
+    plaguedoctor: { name: '역병 의사', type: 'magic', bonus: 0.2, skills: ['flask', 'contagion'], learn: 'contagion', focus: ['flask', 'contagion'],
+      promotions: ['plague', 'alchemist'],
+      text: '독병을 던져 독 웅덩이를 남깁니다. 몬스터를 웅덩이 위로 끌고 다니세요.' },
+    // 그림자 암살자: 녹스. active는 대시 대신 쓰는 스킬
+    shadow:  { name: '그림자 암살자', type: 'physical', bonus: 0.2, skills: ['dagger', 'brand'], learn: 'brand', focus: ['dagger', 'brand'], active: 'shade',
+      promotions: ['shadowlord', 'phantom'],
+      text: '대시로 몬스터를 벱니다. 두 번까지 모아 쓰고, 대시로 쓰러뜨리면 그동안 피해를 받지 않습니다.' },
+    mage:    { name: '마법사', type: 'magic', bonus: 0.2, skills: ['bolt', 'element', 'ward'], learn: 'element',
+      element: { fire: 'fireball', electric: 'electric' }, promotions: { fire: ['pyro', 'elementalist'], electric: ['storm', 'elementalist'] },
+      intervals: { bolt: 1.2 }, rates: { bolt: 0.85 },
+      text: '멀리서 마력탄과 속성 마법을 쓰고, 실드로 몸을 지킵니다.' },
+  },
+
+  // 스킬. type: 물리는 힘, 마법은 마력에 rate를 곱해 피해를 정한다. interval은 쿨타임(초)
+  slash:    { type: 'physical', element: 'none', interval: 1.5, rate: 1, reach: 100, angle: 130 },
+  // 검기: 베기의 5레벨 갈림길. 피해는 베기를 따르고 rate를 곱한다
+  edge:     { type: 'physical', element: 'none', rate: 1.2, reach: 340, speed: 560, size: 34 },
+  // 어둠 베기: 휘두를 때마다 최대 체력의 cost만큼 쓴다. 이 스킬로 쓰러지지는 않는다
+  reap:     { type: 'physical', element: 'dark', interval: 2, rate: 1.6, reach: 120, angle: 165, cost: 0.017 },
+  // 그림자 폭발: 최대 체력의 cost만큼 써서 주위를 터뜨린다. 몬스터가 crowd마리 모이거나 큰 몬스터가 있을 때, 체력이 spare 비율보다 많을 때만 쓴다
+  nova:     { type: 'physical', element: 'dark', interval: 8, rate: 2.6, reach: 160, cost: 0.1, crowd: 3, spare: 0.2 },
+  spin:     { type: 'physical', element: 'none', interval: 7, rate: 1.35, reach: 125 },
+  bolt:     { type: 'magic', element: 'none', interval: 2, rate: 1.5, reach: 380, speed: 400, size: 10 },
+  // 인챈트: 물리 공격에 닿은 몬스터마다 chance의 확률로 따로 발동한다
+  // 화염 인챈트: time초 동안 불타며 1초마다 피해를 받는다
+  flame:    { type: 'magic', element: 'fire', chance: 0.3, rate: 2.8, time: 3, spread: 90 },
+  // 전기 인챈트: 그 몬스터에게 번개가 치고, 레벨이 오르면 가까운 몬스터로 이어진다
+  shock:    { type: 'magic', element: 'electric', chance: 0.3, rate: 2.1, jump: 150, targets: 1 },
+  // 전격파: 전격 검사가 베기와 함께 날린다. 모두 꿰뚫는다
+  surge:    { type: 'magic', element: 'electric', rate: 1.8, reach: 380, speed: 520, size: 22 },
+  // 감전: 전기 속성에 맞으면 time초 동안 멈춘다. 같은 몬스터는 every초에 한 번만 감전된다
+  // 엘리트와 보스는 멈추지 않고 bigTime초 동안 이동 속도가 slow만큼 줄어든다
+  numb:     { time: 0.4, every: 2, slow: 0.4, bigTime: 0.8 },
+  // 일렉트릭: 가까운 몬스터에게 번개가 치고 targets마리까지 이어진다
+  electric: { type: 'magic', element: 'electric', interval: 3, rate: 1.2, reach: 340, jump: 160, targets: 2 },
+  // 파이어볼: 처음 맞은 곳에서 blast 크기로 터진다
+  fireball: { type: 'magic', element: 'fire', interval: 3.5, rate: 1.8, reach: 380, speed: 330, size: 14, blast: 95 },
+  // 랜스 찌르기: 길고 좁게 찔러 모두 꿰뚫는다. half는 너비의 절반
+  lance:    { type: 'physical', element: 'none', interval: 1.5, rate: 0.87, reach: 165, half: 20 },
+  // 활쏘기: 가까운 몬스터에게 화살을 쏜다
+  shot:     { type: 'physical', element: 'none', interval: 1.5, rate: 1.3, reach: 330, speed: 560, size: 9 },
+  // 강화 화살: 모두 꿰뚫는 큰 화살
+  power:    { type: 'physical', element: 'none', interval: 4, rate: 2.6, reach: 360, speed: 640, size: 18 },
+  // 정령: 캐릭터 주위를 돌며 바람 탄을 쏜다. orbit은 도는 거리
+  // 유도: 바람 탄이 seek 안의 앞쪽 몬스터를 향해 1초에 turn(라디안)만큼 휜다
+  spirit:   { type: 'magic', element: 'wind', interval: 1.5, rate: 1.3, reach: 360, speed: 420, size: 10, orbit: 44, seek: 190, turn: 2.6 },
+  // 화살비: 몬스터가 가장 많이 모인 곳에 delay초 뒤 쏟아진다
+  rain:     { type: 'physical', element: 'none', interval: 7, rate: 1.55, reach: 320, blast: 105, delay: 0.45 },
+  // 실드: 피해가 얼마든 공격을 한 번 막고 깨진다. 깨진 뒤부터 쿨타임을 센다
+  ward:     { type: 'magic', element: 'none', interval: 8, push: 130 },
+  // 원소탄: 원소술사가 되면 마력탄과 속성 마법이 하나로 합쳐진다. 약한 탄을 count발 쏜다
+  // 불은 burn초 동안 태우고(1초마다 마력 × burnRate), 전기는 jump 안의 다른 몬스터에게 chain만큼의 피해로 이어진다
+  orbs:     { type: 'magic', interval: 1.5, rate: 0.7, reach: 380, speed: 400, size: 8, count: 7, burn: 2, burnRate: 0.08, jump: 120, chain: 0.2 },
+  // 대시: 모두가 쓰는 액티브 스킬. 이동만 하고 피해는 그대로 받는다
+  dash:     { interval: 4, speed: 720, time: 0.2 },
+  // 방패 돌진: 수호기사의 대시가 바뀐 것. 부딪힌 몬스터에게 피해를 주고, 달리는 동안 피해를 받지 않는다
+  charge:   { type: 'physical', element: 'none', interval: 5, rate: 3.5, speed: 850, time: 0.28, size: 34 },
+  learnLevel: 3,         // learn 스킬을 배우는 레벨
+
+  // 저주 바늘: 메리의 약한 기본 공격. 처음부터 몬스터를 pierce마리 꿰뚫고 그 뒤의 몬스터까지 맞힌다
+  needle:   { type: 'magic', element: 'dark', interval: 1.3, rate: 0.6, reach: 330, speed: 430, size: 8, pierce: 2 },
+  // 소환: 인형이 대신 싸운다. 인형마다의 숫자는 아래 minions. back초 뒤 쓰러진 인형이 돌아온다
+  // reach: 메리에게서 이만큼까지만 싸우러 간다
+  doll:     { type: 'magic', element: 'none', rate: 1, reach: 270, back: 10 },
+  // 부활: 네크로맨서가 되면 소환이 이 스킬로 바뀐다. 쓰러진 몬스터가 chance의 확률로 되살아나 time초 동안 싸운다. most는 최대 수
+  // 보스와 싸울 때는 bones초마다 해골이 일어난다
+  raise:    { type: 'magic', element: 'none', rate: 1, reach: 300, chance: 0.3, time: 15, most: 6, bones: 3 },
+  minionBig: 0.45,       // 소환체가 엘리트와 보스에게 주는 피해의 비율
+  // 소환체. rate는 공격 한 번의 피해, tough는 마력 1당 체력, every는 공격 간격(초), taunt는 몬스터가 노리게 되는 거리
+  // rate가 0이면 공격하지 않고 막기만 한다. like는 그 스킬 한 발과 피해와 관통이 같다. fan은 앞쪽의 좁은 부채꼴 [거리, 각도] 안을 모두 때린다
+  minions: {
+    knife:    { name: '칼 인형',   rate: 0.6, tough: 8, speed: 5, every: 0.9, fan: [50, 40], radius: 13, taunt: 115 },
+    shield:   { name: '방패 인형', rate: 0, tough: 20, speed: 4.5, every: 1, radius: 16, taunt: 210 },
+    witch:    { name: '마녀 인형', like: 'needle', tough: 6, speed: 4.2, every: 1.2, radius: 13, taunt: 70, shoot: 260 },
+    risen:    { name: '되살아난 몬스터', rate: 1, tough: 6, speed: 9, every: 1, radius: 14, taunt: 115 },
+    skeleton: { name: '해골',      rate: 1.1, tough: 8,  speed: 10, every: 1,   radius: 13, taunt: 115 },
+  },
+  dart:     { type: 'magic', element: 'none', reach: 260, speed: 420, size: 9 }, // 마녀 인형과 되살아난 궁수가 쏘는 탄
+
+  // 얼음 고리칼: reach까지 날아갔다가 캐릭터에게 돌아온다. 지나는 몬스터를 모두, 갈 때 한 번 올 때 한 번 때린다
+  chakram:  { type: 'physical', element: 'ice', interval: 1.4, rate: 0.95, reach: 230, speed: 430, size: 17 },
+  // 서리 고리: 주위 몬스터를 때리고 time초 동안 slow만큼 느리게 한다. 엘리트와 보스는 bigSlow만큼
+  frost:    { type: 'magic', element: 'ice', interval: 7, rate: 0.8, reach: 150, time: 3, slow: 0.3, bigSlow: 0.15 },
+
+  // 독병: 몬스터가 모인 곳에 던진다. 깨질 때 splash의 피해를 주고 time초 동안 독 웅덩이가 남는다. rate는 중독이 한 번에 주는 피해
+  flask:    { type: 'magic', element: 'poison', interval: 2.1, rate: 0.26, splash: 0.6, reach: 300, speed: 620, size: 10, radius: 62, time: 3 },
+  // 중독: 웅덩이에서 나온 뒤에도 time초 동안 every초마다 피해를 받는다
+  venom:    { type: 'magic', element: 'poison', rate: 0.26, every: 0.5, time: 2 },
+  // 전염: 중독된 몬스터가 쓰러지면 jump 안의 몬스터 targets마리에게 독이 옮는다
+  contagion: { type: 'magic', element: 'poison', rate: 0.26, targets: 2, jump: 110 },
+  // 연금술사가 독병과 함께 차례로 던지는 병. 회복 병은 1초마다 최대 체력의 heal만큼 회복하는 웅덩이가 된다
+  fireBrew: { type: 'magic', element: 'fire', rate: 1.4, blast: 80, burn: 2, burnRate: 0.35 },
+  iceBrew:  { type: 'magic', element: 'ice', rate: 0.9, blast: 85, time: 3, slow: 0.4, bigSlow: 0.2 },
+  healBrew: { type: 'magic', element: 'none', radius: 58, time: 3, heal: 0.015 },
+
+  // 단검: 녹스의 약한 기본 공격. gap초 간격으로 count번 연달아 던지고 모두 꿰뚫는다
+  dagger:   { type: 'physical', element: 'dark', interval: 1.2, rate: 0.24, reach: 300, speed: 640, size: 9, count: 2, gap: 0.13 },
+  // 표식: 단검에 맞으면 most개까지 쌓이고, 대시로 벨 때 모두 터진다. 하나마다 대시 피해가 each만큼 늘어난다
+  // 레벨이 오르면 3개를 터뜨릴 때 blast 안의 몬스터도 다치고, 쓰러뜨리면 spread 안의 몬스터에게 옮아간다
+  brand:    { type: 'physical', element: 'dark', rate: 0, most: 3, each: 1, blast: 80, spread: 110 },
+  // 그림자 대시: most번까지 모아 두고 interval초마다 하나씩 찬다. size는 몸 가운데에서 베는 거리
+  shade:    { type: 'physical', element: 'dark', interval: 4.2, rate: 0.9, speed: 900, time: 0.2, size: 32, most: 2 },
+
+  // 타격감
+  feel: {
+    knockback: 330,      // 맞은 고블린이 밀려나는 세기
+    stun: 0.18,          // 맞은 고블린이 멈칫하는 시간(초)
+    hitStop: 0.05,       // 맞는 순간 화면이 멈추는 시간(초)
+    shake: 4,            // 화면 흔들림
+  },
+
+  // 고블린
+  goblin: {
+    speed: 6,            // 이동 속도
+    firstGroup: 3,       // 시작하자마자 나오는 수
+    healthPerPoint: 3,   // 체력 1당 최대 체력
+    maxAlive: 140,       // 동시에 살아 있는 최대 수
+  },
+
+  // 1분마다 바뀌는 고블린: 힘, 체력, 1분 동안 나오는 수
+  // 1분 동안 나오는 수는 다음 줄의 값까지 서서히 늘어난다 (마지막 줄은 계속 유지됨)
+  waves: [
+    { strength: 4, health: 3, perMinute: 62 },
+    { strength: 6, health: 5, perMinute: 76 },
+    { strength: 7, health: 8, perMinute: 89 },
+    { strength: 9, health: 10, perMinute: 101 },
+    { strength: 10, health: 13, perMinute: 111 },
+    { strength: 11, health: 16, perMinute: 119 },
+    { strength: 12, health: 18, perMinute: 127 },
+    { strength: 13, health: 20, perMinute: 135 },
+  ],
+
+  // 난이도: damage는 받는 피해, health는 몬스터의 최대 체력에 곱한다
+  modes: {
+    easy:   { name: '쉬움',   damage: 0.55, health: 0.7 },
+    normal: { name: '보통',   damage: 0.78, health: 0.85 },
+    hard:   { name: '어려움', damage: 1,    health: 1 },
+  },
+
+  // 스테이지: 맵이 속한 지역. 맵 화면에 이름이 보인다
+  regions: {
+    forest: { name: '고블린 숲', art: 'goblin', places: ['forest1', 'forest2', 'forest3'] },
+    swamp:  { name: '슬라임 늪', art: 'slime', places: ['swamp1', 'swamp', 'swamp3'] },
+    grave:  { name: '잊힌 묘지', art: 'undead', places: ['grave1', 'grave2', 'grave3'] },
+  },
+
+  // 맵: 보스를 쓰러뜨리면 다음 맵이 열린다
+  // strength, health, rate는 위의 표에 곱하는 배율 (힘, 체력, 1분 동안 나오는 수)
+  // extra: 섞여 나오는 몬스터 { from: 나오기 시작하는 시간(초), share: 비율, most: 동시에 살아 있는 최대 수 }
+  places: {
+    forest1: { name: '숲 입구',
+      foes: '고블린, 홉고블린', text: '고블린이 떼로 몰려옵니다. 로드는 높이 뛰어올라 내려찍으니 바닥의 빨간 원을 피하세요.',
+      monster: 'goblin', strength: 1, health: 1, rate: 1.1, boss: 'lord',
+      elites: [{ type: 'hob', at: 240, health: 40 }, { type: 'hob', at: 360, health: 65 }] },
+    forest2: { name: '고블린 야영지',
+      foes: '고블린, 고블린 궁수, 홉고블린', text: '궁수가 멀리서 화살을 쏩니다. 주술사는 체력이 줄 때마다 홉고블린을 부릅니다.',
+      monster: 'goblin', strength: 1, health: 1, rate: 0.99, boss: 'wizard',
+      extra: { type: 'archer', from: 40, share: 0.04, most: 4 },
+      elites: [{ type: 'hob', at: 240, health: 45 }, { type: 'hob', at: 360, health: 70 }] },
+    forest3: { name: '고블린 요새',
+      foes: '고블린, 고블린 궁수, 홉고블린', text: '홉고블린이 세 번 나타나고, 그 끝에 고블린 킹이 기다립니다.',
+      monster: 'goblin', strength: 1, health: 1, rate: 0.99, boss: 'goblinKing',
+      extra: { type: 'archer', from: 20, share: 0.05, most: 5 },
+      elites: [{ type: 'hob', at: 180, health: 35 }, { type: 'hob', at: 300, health: 55 }, { type: 'hob', at: 420, health: 75 }] },
+    swamp1:  { name: '늪 입구',
+      foes: '슬라임, 가시 슬라임', text: '웅덩이에 들어가면 느려집니다. 초록 슬라임은 쓰러지면 둘로 나뉩니다. 두꺼비는 긴 혀로 끌어당기니 바닥의 빨간 길에서 비켜서세요.',
+      monster: 'slime', strength: 1, health: 1, rate: 0.62, boss: 'toad',
+      elites: [{ type: 'spike', at: 240, health: 42 }, { type: 'spike', at: 360, health: 68 }],
+      pools: [[960, 300, 105], [420, 860, 115], [1500, 860, 115]] },
+    swamp:   { name: '늪 한가운데',
+      foes: '슬라임, 파란 슬라임, 가시 슬라임', text: '웅덩이에 들어가면 느려집니다. 초록 슬라임은 쓰러지면 둘로 나뉩니다.',
+      monster: 'slime', strength: 1, health: 0.8, rate: 0.48, boss: 'king',
+      extra: { type: 'blue', from: 120, share: 0.2, most: 20 },
+      elites: [{ type: 'spike', at: 240, health: 44 }, { type: 'spike', at: 360, health: 72 }],
+      pools: [[480, 330, 120], [1440, 330, 120], [480, 870, 120], [1440, 870, 120]] }, // 웅덩이: x, y, 크기
+    swamp3:  { name: '깊은 늪',
+      foes: '슬라임, 독 슬라임, 가시 슬라임', text: '독 슬라임이 쓰러진 자리에는 독이 남습니다. 심연의 슬라임은 땅속으로 숨었다가 발밑에서 솟아오릅니다.',
+      monster: 'slime', strength: 1.2, health: 1, rate: 0.5, boss: 'abyss',
+      extra: { type: 'toxic', from: 30, share: 0.2, most: 18 },
+      elites: [{ type: 'spike', at: 180, health: 40 }, { type: 'spike', at: 300, health: 62 }, { type: 'spike', at: 420, health: 84 }],
+      pools: [[400, 280, 125], [960, 240, 95], [1520, 280, 125], [400, 920, 125], [960, 960, 95], [1520, 920, 125]] },
+    grave1:  { name: '묘지 입구',
+      foes: '해골, 구울', text: '해골은 한 번 쓰러져도 다시 일어납니다. 구울은 멀리서 뛰어듭니다. 묘지기는 삽을 휘두르고 땅에서 해골을 파냅니다.',
+      monster: 'undead', strength: 1.1, health: 0.95, rate: 0.72, boss: 'keeper',
+      elites: [{ type: 'ghoul', at: 210, health: 45 }, { type: 'ghoul', at: 330, health: 68 }, { type: 'ghoul', at: 430, health: 78 }] },
+    // walls: 낮은 돌벽 [x, y, 너비, 높이]. 캐릭터와 해골은 지나지 못하고 유령은 지난다. 보스가 나타나면 무너진다
+    grave2:  { name: '지하 납골당',
+      foes: '해골, 유령, 구울', text: '유령은 벽을 지나오고, 흐려진 동안에는 맞지 않습니다. 망령이 나타나면 벽이 무너집니다.',
+      monster: 'undead', strength: 1.15, health: 0.95, rate: 0.62, boss: 'banshee',
+      extra: { type: 'ghost', from: 15, share: 0.15, most: 30 },
+      elites: [{ type: 'ghoul', at: 180, health: 48 }, { type: 'ghoul', at: 300, health: 70 }, { type: 'ghoul', at: 420, health: 92 }],
+      walls: [[380, 300, 260, 50], [1280, 300, 260, 50], [380, 850, 260, 50], [1280, 850, 260, 50]] },
+    grave3:  { name: '왕의 무덤',
+      foes: '해골, 유령, 해골 기사', text: '해골 기사는 방패를 들면 피해를 절반만 받습니다. 공격한 뒤를 노리세요. 해골 왕은 한 번 쓰러져도 끝나지 않습니다.',
+      monster: 'undead', strength: 1.2, health: 1.15, rate: 0.76, boss: 'boneKing',
+      extra: { type: 'ghost', from: 60, share: 0.2, most: 18 },
+      elites: [{ type: 'knight', at: 150, health: 40 }, { type: 'knight', at: 270, health: 62 }, { type: 'knight', at: 390, health: 85 }] },
+  },
+
+  // 고블린 궁수: keep 사이의 거리를 지키며, draw초 동안 겨눈 뒤 화살을 쏜다. health는 고블린의 몇 배인지
+  archer: { speed: 5.5, health: 0.8, keep: [210, 320], sight: 400, draw: 0.8, rest: 3.2, arrow: { speed: 360, size: 7, damage: 0.6 } },
+
+  // 슬라임: 표의 고블린에 곱한다. 초록은 쓰러지면 작은 슬라임 2마리로 나뉜다. weak 속성으로 맞으면 피해 +25%
+  weakBonus: 0.25,
+  slime: { speed: 5.2, health: 1.4, strength: 1, radius: 17, weak: 'fire', split: 2 },
+  small: { speed: 6.8, health: 0.6, strength: 0.5, radius: 11, weak: 'fire' },
+  blue:  { speed: 4.4, health: 2.8, strength: 1, radius: 19, weak: 'electric', shards: 2, puddle: { time: 3, radius: 60 } },
+  // 독 슬라임: 쓰러진 자리에 독 웅덩이가 남는다
+  toxic: { speed: 5, health: 1.8, strength: 1, radius: 18, weak: 'fire', shards: 2, puddle: { time: 4, radius: 55, poison: true } },
+  poison: { every: 0.8, damage: 7 }, // 독 웅덩이 위에서 every초마다 받는 피해
+  pool:  { slow: 0.3 },  // 웅덩이에 들어가면 캐릭터의 이동 속도가 30% 줄어든다
+
+  // 해골: 쓰러지면 time초 뒤 최대 체력의 health만큼으로 한 번 다시 일어난다. 경험치와 재화는 두 번째에 준다
+  undead: { speed: 5.6, health: 0.75, radius: 14, shards: 2, rise: { time: 2.8, health: 0.5 } },
+  // 유령: 벽을 지난다. every초마다 time초 동안 흐려져 맞지 않고, 그동안 speed배로 빨라진다
+  ghost: { speed: 4.8, health: 0.9, radius: 14, ghostly: true, fade: { every: 3.6, time: 1.3, speed: 1.6 } },
+
+  // 엘리트: 구울. 웅크렸다가 캐릭터가 있던 곳으로 뛰어든다. 체력이 절반 아래면 두 번 이어서 뛴다
+  ghoul: { healthPerPoint: 10, strength: 15, speed: 6, radius: 26, shards: 15,
+    leap: { near: 340, windup: 0.75, air: 0.95, radius: 85, damage: 30, rest: 1.3 } },
+  // 엘리트: 해골 기사. 방패를 든 동안 피해를 guard배만 받는다. 벤 뒤 rest초 동안 방패가 내려간다
+  knight: { healthPerPoint: 10, strength: 16, speed: 5.4, radius: 26, shards: 15, guard: 0.5,
+    slash: { near: 125, reach: 155, angle: 115, windup: 0.85, damage: 32, rest: 1.8 } },
+
+  // 엘리트: 홉고블린. 가까이 오면 멈춰서 몽둥이를 들고, 바닥에 표시된 원을 내려친다
+  hob: {
+    healthPerPoint: 10,
+    strength: 14,        // 힘: 부딪힐 때 주는 피해
+    speed: 5.8,
+    radius: 26,
+    smash: { near: 105, radius: 88, windup: 0.9, rest: 1.2, damage: 28 },
+    shards: 15,            // 떨어뜨리는 경험치
+  },
+
+  // 엘리트: 가시 슬라임. 바닥에 직선을 보인 뒤 그 길로 돌진한다
+  spike: { healthPerPoint: 10, strength: 14, speed: 5.8, radius: 27, shards: 15,
+    rush: { near: 330, windup: 0.9, length: 420, speed: 640, damage: 30, rest: 1.2 } },
+
+  // 보스: 고블린 로드. 쫓아오다가 힘을 모으고(차징), 뛰어올라 캐릭터 주변에 착지한다
+  lord: {
+    name: '고블린 로드',
+    health: 280,
+    healthPerPoint: 10,
+    strength: 16,
+    speed: 5.4,
+    radius: 42,
+    chase: 2.6,          // 점프 사이에 쫓아오는 시간(초)
+    charge: 0.9,         // 힘을 모으는 시간
+    air: 1,              // 떠 있는 시간. 이동안 바닥에 착지할 곳이 보인다
+    rest: 1.4,           // 착지한 뒤 멈춰 있는 시간 (때릴 기회)
+    spread: 80,          // 캐릭터에게서 이만큼까지 벗어난 곳에 착지
+    landRadius: 125,     // 착지 충격 범위
+    landDamage: 38,
+    rageBelow: 0.5,      // 체력이 이 비율 아래면 두 번 연속으로 뛴다
+  },
+
+  // 보스: 고블린 주술사. 거리를 두고 마법탄과 마법진을 번갈아 쓴다. 체력을 summonEvery만큼 잃을 때마다 홉고블린을 부른다
+  wizard: {
+    name: '고블린 주술사', health: 210, healthPerPoint: 10, strength: 12, speed: 5.2, radius: 34,
+    keep: [220, 340], pause: 1.5, windup: 0.6, rest: 0.9,
+    fan: { count: 5, spread: 0.95, speed: 280, size: 12, damage: 18 },
+    circles: { count: 4, radius: 84, time: 1.05, apart: 135, damage: 26 },
+    summonEvery: 0.33, hobHealth: 20,
+  },
+
+  // 보스: 고블린 킹. 가까우면 대검으로 부채꼴을 베고, 멀면 직선으로 돌진한다
+  // 체력이 callAt 비율 아래로 내려갈 때마다 부하를 부르고, rageBelow 아래면 베기를 두 번 이어서 쓴다
+  goblinKing: {
+    name: '고블린 킹', health: 260, healthPerPoint: 10, strength: 16, speed: 6.2, radius: 42,
+    chase: 1.1, near: 190, rest: 1.2, rageBelow: 0.5,
+    sweep: { reach: 220, angle: 120, windup: 0.85, again: 0.6, damage: 30 },
+    rush: { windup: 0.75, length: 520, speed: 700, damage: 30, rest: 1.2 },
+    callAt: [0.7, 0.35], guards: ['goblin', 'goblin', 'goblin', 'archer', 'archer'],
+  },
+
+  // 보스: 슬라임 킹. 작게 두 번, 크게 한 번 뛴다. 체력이 절반이 되면 둘로 나뉘어 번갈아 뛰고 돌진한다. 하나만 남으면 빨라진다
+  king: {
+    name: '슬라임 킹', health: 200, healthPerPoint: 10, strength: 14, speed: 5.4, radius: 46,
+    pause: 0.55, hop: { far: 150, air: 0.45 }, charge: 0.7, air: 0.95, rest: 1.4, landRadius: 130, landDamage: 34,
+    splitTime: 1.1, halfRadius: 34, halfDamage: 28, alone: 1.2,
+    rush: { windup: 0.85, length: 460, speed: 640, damage: 28, rest: 1.1 },
+  },
+
+  // 보스: 늪 두꺼비. 혀에 맞으면 끌려가고, 곧바로 배로 내려찍는다. 큰 점프는 착지한 곳에 웅덩이를 남긴다
+  toad: {
+    name: '늪 두꺼비', health: 260, healthPerPoint: 10, strength: 15, speed: 5, radius: 44, chase: 1.2, rest: 1.5, rageBelow: 0.5,
+    tongue: { windup: 0.85, length: 440, half: 20, damage: 18 },
+    belly: { windup: 1.05, radius: 135, damage: 30 },
+    leap: { windup: 0.7, air: 0.95, radius: 125, damage: 34 },
+    puddle: { radius: 85, time: 6 },
+  },
+
+  // 보스: 심연의 슬라임. 땅속에 숨었다가 warn초 동안 멈춘 표시에서 솟아오른다. 체력이 절반 아래면 두 번 이어서 숨는다
+  abyss: {
+    name: '심연의 슬라임', health: 300, healthPerPoint: 10, strength: 16, speed: 5.2, radius: 48, chase: 1.3, rest: 1.5, rageBelow: 0.5,
+    dive: { time: 1.9, warn: 0.85, radius: 125, damage: 36 },
+    ring: { count: 16, hole: 1, speed: 230, size: 11, damage: 20 },
+    spit: { windup: 0.7, count: 5, radius: 72, apart: 135, time: 1, damage: 22 },
+    puddle: { radius: 66, time: 6 },
+  },
+
+  // 보스: 묘지기. 체력이 callAt 비율 아래로 내려갈 때마다 구울을 부른다
+  keeper: {
+    name: '묘지기', health: 310, healthPerPoint: 10, strength: 16, speed: 5.4, radius: 40, chase: 1.1, near: 185, windup: 0.7, rest: 1.3,
+    sweep: { reach: 215, angle: 140, windup: 0.9, damage: 32 },
+    dig: { count: 5, every: 0.42, radius: 78, time: 0.95, damage: 28, most: 8 },
+    fan: { count: 7, spread: 1.3, speed: 280, size: 11, damage: 20 },
+    callAt: [0.65, 0.3], ghoulHealth: 24,
+  },
+
+  // 보스: 통곡하는 망령. 울음은 hole(라디안)만큼의 빈틈으로 피한다
+  banshee: {
+    name: '통곡하는 망령', health: 300, healthPerPoint: 10, strength: 15, speed: 5.4, radius: 36, keep: [150, 300], chase: 1.1, rest: 1.2,
+    wail: { windup: 0.8, again: 0.75, count: 26, hole: 1.15, speed: 235, size: 11, damage: 24 },
+    claw: { gone: 0.9, from: 120, reach: 175, angle: 150, windup: 0.8, damage: 34 },
+    callAt: [0.7, 0.35], echoes: 3, echoHealth: 110,
+  },
+  // 망령의 환영
+  echo: { speed: 4.6, health: 1, radius: 20, keep: [200, 320], ghostly: true, rest: 3, shot: { speed: 260, size: 11, damage: 18 } },
+
+  // 보스: 해골 왕. 처음 쓰러지면 최대 체력의 rise.health만큼으로 다시 일어나 더 자주, 더 많이 공격한다
+  boneKing: {
+    name: '해골 왕', health: 240, healthPerPoint: 10, strength: 18, speed: 5.8, radius: 42, chase: 1.1, near: 195, rest: 1.3,
+    rise: { time: 2.4, health: 0.4 }, guards: 4,
+    sweep: { reach: 225, angle: 125, windup: 0.85, again: 0.6, damage: 36 },
+    spikes: { windup: 0.7, rows: 3, count: 7, spread: 0.42, apart: 74, every: 0.1, radius: 44, time: 0.75, damage: 30 },
+    callAt: 0.6, knightHealth: 26,
+  },
+
+  // 재화: 쓰러뜨리면 코인을 바로 얻고, gemChance 확률로 보석 gems개가 땅에 떨어진다
+  rewards: {
+    small: { coins: 1,   gemChance: 0.01, gems: 1 },  // 일반 몬스터. 초록 슬라임은 나뉜 작은 슬라임마다 준다
+    elite: { coins: 30,  gemChance: 0.5,  gems: 3 },
+    boss:  { coins: 150, gemChance: 1,    gems: 10 },
+    // 판이 끝나면 그 판에서 쓴 캐릭터의 영혼석: 이기면 win개, 지면 보스가 나올 때까지 버틴 만큼 최대 lose개
+    souls: { win: 20, lose: 10 },
+  },
+
+  // 캐릭터 등급. dupe: 이미 있는 캐릭터가 나오면 바뀌는 영혼석 수
+  tiers: {
+    rare:   { name: '희귀', heroes: ['nick', 'eleanor', 'iris'], dupe: 30 },
+    epic:   { name: '영웅', heroes: ['gareth', 'mary', 'corvo'], dupe: 40 },
+    legend: { name: '전설', heroes: ['lena', 'nox'],     dupe: 50 },
+  },
+  // 상자: hero는 등급별 캐릭터 확률, souls(영혼석)와 silver(은실)는 [확률, 개수]. 확률을 모두 더하면 1
+  // any: 등급을 나누지 않고 상자의 모든 캐릭터 중 하나가 나올 확률. 이미 있으면 그 캐릭터의 영혼석 again개 (강화를 마쳤으면 다른 캐릭터의 것)
+  // sure: 이만큼 여는 동안 새 캐릭터가 꼭 한 번 나온다 (새 캐릭터가 나오면 다시 센다)
+  boxes: {
+    basic: { name: '일반 상자',   price: { coins: 600 },  hero: { rare: 0.09, epic: 0.03, legend: 0 },    souls: [0.55, 10], silver: [0.33, 10] },
+    fine:  { name: '고급 상자',   price: { coins: 1800 }, hero: { rare: 0.2, epic: 0.12, legend: 0.03 },  souls: [0.4, 25],  silver: [0.25, 30] },
+    best:  { name: '최고급 상자', price: { gems: 60 },    any: 0.5, again: 100, hero: {}, souls: [0.3, 50], silver: [0.2, 300], sure: 3 },
+  },
+  // 캐릭터 강화: 레벨마다 영혼석 cost개, 아래 스탯이 step씩 오른다 (공격 속도와 공격 범위는 오르지 않는다)
+  // 스킬도 함께 강해진다. 2레벨: 기본 공격 피해 +basic, ultAt 레벨: 궁극기, 4레벨: special(캐릭터마다 다름), 최고 레벨: 궁극기 게이지가 faster만큼 더 참
+  // special의 숫자는 아래 skills의 효과와 같은 이름이고, skills에 적은 스킬에 더해진다
+  growth: { max: 5, cost: 100, step: 0.03, stats: ['strength', 'health', 'speed', 'magic', 'defense'],
+    basic: 0.05, ultAt: 3, specialAt: 4, faster: 0.2,
+    special: {
+      johnson: { skills: ['spin'], faster: 0.1, text: '회전 베기 쿨타임 10% 감소' },
+      jaina:   { skills: ['fireball', 'electric', 'orbs'], damage: 0.1, text: '속성 마법 피해 10% 증가' },
+      gareth:  { skills: ['lance'], wide: 0.15, text: '찌르기 너비 15% 증가' },
+      nick:    { skills: ['shock'], chance: 0.05, text: '전기 인챈트 확률 5%p 증가' },
+      eleanor: { skills: ['spirit', 'power'], damage: 0.1, text: '정령과 강화 화살 피해 10% 증가' },
+      mary:    { skills: ['doll', 'raise'], tough: 0.15, text: '소환체의 체력 15% 증가' },
+      lena:    { skills: ['nova'], cheap: 0.2, text: '그림자 폭발에 쓰는 체력 20% 감소' },
+      iris:    { skills: ['frost'], reach: 0.1, text: '서리 고리 범위 10% 증가' },
+      corvo:   { skills: ['contagion'], jump: 0.2, text: '독이 옮는 거리 20% 증가' },
+      nox:     { skills: ['shade'], faster: 0.1, text: '그림자 대시가 10% 빨리 참' },
+    } },
+
+  // 궁극기 게이지: 전직한 뒤부터 차고 100이면 쓸 수 있다. bossHurt는 보스의 최대 체력 1%를 깎을 때마다
+  gauge: { small: 1, elite: 10, bossHurt: 2 },
+  // 궁극기: 전직마다 하나. 하는 일은 ults.js에 있다. rate는 피해(스킬과 같다), big은 엘리트와 보스에게 주는 피해의 비율, time은 이어지는 시간(초)
+  ultimates: {
+    swordsman: { name: '천지 가르기', type: 'physical', element: 'none', rate: 6, big: 1.1, time: 1.3, windup: 0.35, speed: 1000, half: 80, text: '화면 끝까지 닿는 거대한 검기를 날립니다' },
+    hunter:    { name: '사냥의 시간', type: 'physical', element: 'none', big: 1, time: 6, haste: 0.6, speedUp: 0.3, extend: 0.15, most: 10, text: '6초 동안 공격과 이동이 빨라집니다. 처치하면 10초까지 늘어납니다' },
+    pyro:      { name: '운석 낙하', type: 'magic', element: 'fire', rate: 4.5, big: 1, time: 5, delay: 1, reach: 420, blast: 185, burnRate: 0.7, text: '몬스터가 모인 곳에 운석이 떨어지고 불바다가 남습니다' },
+    elementalist: { name: '원소 폭주', type: 'magic', element: 'fire', rate: 0.75, big: 1, time: 4, every: 0.1, arms: 2, text: '4초 동안 사방으로 원소탄을 쏟아냅니다' },
+    paladin:   { name: '성역', type: 'physical', element: 'none', rate: 1, big: 1, time: 6, radius: 165, heal: 0.04, guard: 0.5, text: '6초 동안 빛의 원 안에서 체력을 회복하고 피해를 절반만 받습니다' },
+    guardian:  { name: '철벽 반격', type: 'physical', element: 'none', rate: 3, more: 0.7, most: 8, big: 0.9, time: 4, radius: 240, block: true, text: '4초 동안 공격을 모두 막고, 막은 만큼 센 충격파로 돌려줍니다' },
+    gale:      { name: '질풍 난무', type: 'physical', element: 'none', rate: 1.5, big: 0.5, time: 1.75, every: 0.16, cuts: 10, reach: 290, radius: 72, text: '몬스터 사이를 순간이동하며 10번 벱니다. 그동안 피해를 받지 않습니다' },
+    volt:      { name: '뇌전 질주', type: 'magic', element: 'electric', rate: 2.2, big: 0.35, time: 5, every: 0.4, dash: 0.3, linger: 1.6, radius: 40, text: '5초 동안 대시를 연달아 쓰고 지나간 자리에 번개가 남습니다. 대시하는 동안 피해를 받지 않습니다' },
+    spiritist: { name: '정령왕 소환', type: 'magic', element: 'wind', rate: 1.1, big: 0.5, time: 8, reach: 380, pull: 230, radius: 105, speed: 75, force: 190, text: '8초 동안 큰 회오리가 몬스터를 끌어모읍니다' },
+    marksman:  { name: '별을 꿰는 화살', type: 'physical', element: 'none', rate: 15, side: 5, big: 1, time: 1.4, windup: 0.9, reach: 620, half: 26, text: '체력이 가장 많은 몬스터를 크게 꿰뚫습니다' },
+    // below: 이 비율 아래면 바로 처치. 엘리트와 보스는 잃은 체력의 lost만큼, 최대 cap배
+    reaper:    { name: '사형 선고', type: 'physical', element: 'dark', rate: 2.5, big: 1, time: 2, reach: 560, below: 0.4, lost: 0.12, cap: 9, text: '모두에게 표식을 남기고, 2초 뒤 체력이 40% 아래면 처치합니다. 엘리트와 보스는 잃은 체력만큼 피해를 받습니다' },
+    // heal: 0.5초마다 주위의 몬스터 한 마리당 회복(최대 crowd마리)
+    nightlord: { name: '피의 밤', type: 'physical', element: 'dark', rate: 0.7, big: 0.8, time: 6, radius: 220, heal: 0.004, crowd: 8, text: '6초 동안 주위의 체력을 빨아들여 회복하고 보호막을 만듭니다' },
+    puppeteer: { name: '인형극의 막', type: 'magic', element: 'none', big: 1, time: 8, giant: 1.9, dolls: 2, text: '8초 동안 인형이 거대해지고 쓰러지지 않습니다. 인형의 피해가 두 배가 됩니다' },
+    necromancer: { name: '망자의 행진', type: 'magic', element: 'none', big: 1, time: 10, bones: 10, bigShare: 0.7, text: '해골 10마리가 한꺼번에 일어나 10초 동안 싸웁니다' },
+    cryo:      { name: '절대 영도', type: 'physical', element: 'ice', rate: 4.5, big: 1.2, time: 3, reach: 560, text: '화면 전체를 3초 얼린 뒤 깨뜨립니다. 엘리트와 보스는 느려집니다' },
+    dancer:    { name: '칼날 윤무', type: 'physical', element: 'ice', rate: 0.8, big: 0.8, time: 5, count: 8, orbit: 100, size: 23, every: 0.35, text: '5초 동안 고리칼 8개가 주위를 돕니다' },
+    plague:    { name: '까마귀 떼', type: 'magic', element: 'poison', rate: 0.6, big: 0.9, time: 6, every: 0.5, radius: 230, crows: 14, text: '6초 동안 까마귀 떼가 주위를 맴돌며 역병을 퍼뜨립니다' },
+    alchemist: { name: '현자의 돌', type: 'magic', element: 'none', rate: 1.1, big: 0.8, time: 3.6, every: 0.18, reach: 330, blast: 80, heal: 0.2, text: '온갖 병을 쏟아부으며 체력을 조금씩 회복합니다' },
+    shadowlord: { name: '그림자 군단', type: 'physical', element: 'dark', rate: 0.25, big: 0.9, time: 5, count: 6, ring: 96, every: 0.5, last: 1.25, cross: 230, text: '5초 동안 분신 여섯이 단검을 퍼붓고, 마지막에 한꺼번에 베며 표식을 터뜨립니다' },
+    phantom:   { name: '환영 일섬', type: 'physical', element: 'dark', rate: 1.4, big: 0.9, time: 1.2, every: 0.04, reach: 430, text: '사라진 채 주위의 모든 몬스터에게 표식을 가득 새기고 한꺼번에 터뜨립니다' },
+  },
+
+  // 의상 가격(은실). plain은 색을 바꾼 것, special은 모양까지 바꾼 것
+  looks: {
+    plain:   { name: '일반', price: 60,  text: '색과 작은 장식이 바뀝니다' },
+    special: { name: '희귀', price: 100, text: '옷의 모양이 바뀝니다' },
+    epic:    { name: '영웅', price: 180, text: '공격 이펙트도 바뀝니다' },
+    legend:  { name: '전설', price: 300, text: '공격 이펙트와 발자국, 몸 둘레의 조각까지 바뀝니다' },
+  },
+  // 날마다 파는 의상의 수, 하루 한 번 받는 은실
+  daily: { looks: 6, gift: 20 },
+  // 기간 한정: from부터 to까지(달, 날. 두 날 모두 포함) 해마다 열린다. gift는 그동안의 선물
+  // 새 시즌을 더하는 법: 여기에 한 줄을 넣고, skins.js의 의상에 season: '이름'을 적는다
+  seasons: {
+    christmas: { name: '크리스마스', from: [12, 18], to: [1, 6], gift: 40 },
+  },
+
+  potionHeal: 0.35,      // 엘리트가 떨어뜨리는 물약: 최대 체력의 35% 회복
+  smallPotion: { chance: 0.01, heal: 0.15 }, // 일반 몬스터가 1% 확률로 떨어뜨리는 작은 물약: 최대 체력의 15% 회복
+
+  // 경험치와 레벨업
+  level: {
+    firstNeed: 8,        // 첫 레벨업에 필요한 구슬
+    needMore: 7,         // 레벨마다 더 필요한 구슬
+    pickup: 80,          // 구슬이 끌려오는 거리
+  },
+
+  // 스탯 카드: add = 한 번에 오르는 양, max = 최대 횟수
+  // 고를 카드가 3장보다 적으면 max를 넘긴 카드도 나오고, 그때는 extra만큼 오른다
+  cards: {
+    strength: { add: 2,    max: 5, extra: 1 },
+    health:   { add: 2,    max: 5, extra: 1 },  // 최대 체력이 늘어난 만큼 회복
+    speed:    { add: 1,    max: 3 },
+    defense:  { add: 1,    max: 5 },  // 1당 받는 피해 1 감소, 최소 1은 받음
+    haste:    { add: 0.15, max: 5, extra: 0.05 },  // 쿨타임 = 원래 쿨타임 / 공격 속도
+    range:    { add: 0.1,  max: 5, extra: 0.05 },
+    magic:    { add: 2,    max: 5, extra: 1 },
+  },
+
+  // 5레벨 갈림길: 스킬이 5레벨이 되면 둘 중 하나를 고른다. 한 판 동안 바꿀 수 없다
+  // 효과의 숫자는 아래 skills와 같은 방식으로 더해진다. 새 스킬에 넣으려면 여기에 두 길을 적고 skills의 다섯째 줄을 FORK로 바꾼다
+  forks: {
+    slash: [
+      // every번 벨 때마다 검기(edge)를 날린다
+      { name: '검기', every: 3, text: '3번 벨 때마다 큰 검기가 날아가 모두 꿰뚫습니다' },
+      { name: '사방 베기', back: 1, text: '등 뒤까지 모두 벱니다' },
+    ],
+    spin: [
+      // pull: 범위의 몇 배까지 끌어당기는지
+      { name: '소용돌이', pull: 1.7, again: 0.5, text: '주위의 몬스터를 끌어당긴 뒤 절반의 피해로 한 번 더 돕니다' },
+      // gyre초 동안 beat초마다 share의 피해로 벤다. 인챈트는 세 번에 한 번만 발동한다
+      { name: '칼폭풍', gyre: 3, beat: 0.5, share: 0.2, text: '3초 동안 움직이면서 계속 돕니다. 한 번의 피해는 20%로 줄어듭니다' },
+    ],
+    bolt: [
+      { name: '파편탄', split: 3, share: 0.35, text: '맞은 자리에서 35%의 피해를 주는 작은 탄 3개로 갈라집니다' },
+      // 같은 몬스터를 이어서 맞힐 때마다 ramp만큼, most까지 세진다
+      { name: '집중탄', focus: 1, ramp: 0.1, most: 0.5, text: '모든 탄이 한 몬스터에게 모이고, 이어서 맞힐수록 피해가 50%까지 늘어납니다' },
+    ],
+    lance: [
+      { name: '세 갈래 창', prongs: 0.5, share: 0.9, text: '세 방향을 한꺼번에 찌릅니다. 하나의 피해는 90%로 줄어듭니다' },
+      // thrusts번 찌른다. 마지막은 grow만큼 길고 swell만큼 넓다
+      { name: '연속 찌르기', thrusts: 3, share: 0.4, grow: 0.25, swell: 0.6, text: '빠르게 3번 찌르고 마지막은 더 길고 넓습니다. 한 번의 피해는 40%로 줄어듭니다' },
+    ],
+  },
+
+  // 스킬 레벨: 첫 줄이 레벨 1. 레벨이 오르면 그 줄의 효과가 더해진다 (0.2 = 20%)
+  skills: {
+    slash: [
+      {},
+      { damage: 0.2, text: '피해 20% 증가' },
+      { angle: 50,   text: '더 넓은 각도를 벱니다' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      FORK,
+    ],
+    spin: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { reach: 0.2,   text: '범위 20% 증가' },
+      { faster: 0.2,  text: '쿨타임 20% 감소' },
+      FORK,
+    ],
+    reap: [
+      {},
+      { damage: 0.2, text: '피해 20% 증가' },
+      { angle: 60,   text: '더 넓은 각도를 벱니다' },
+      { cheap: 0.5,  text: '쓰는 체력이 절반으로 줄어듭니다' },
+      { damage: 0.3, reach: 0.15, text: '피해 30% 증가, 범위 15% 증가' },
+    ],
+    needle: [
+      {},
+      { damage: 0.3, text: '피해 30% 증가' },
+      { count: 1,    text: '2발을 쏩니다' },
+      { pierce: 1, damage: 0.2, text: '몬스터 1마리를 더 꿰뚫고 피해 20% 증가' },
+      { count: 1, damage: 0.3, text: '3발을 쏘고 피해 30% 증가' },
+    ],
+    chakram: [
+      {},
+      { damage: 0.2, text: '피해 20% 증가' },
+      { wide: 0.35,  text: '고리칼이 35% 커집니다' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      { wide: 0.8,   text: '고리칼이 80% 더 커집니다' },
+    ],
+    frost: [
+      {},
+      { time: 1,     text: '느려지는 시간 1초 증가' },
+      { reach: 0.25, text: '범위 25% 증가' },
+      { slow: 0.15,  text: '15% 더 느려집니다' },
+      { faster: 0.25, damage: 0.5, text: '쿨타임 25% 감소, 피해 50% 증가' },
+    ],
+    dagger: [
+      {},
+      { damage: 0.3, text: '피해 30% 증가' },
+      { wide: 0.3, reach: 0.2, text: '단검이 30% 커지고 20% 더 멀리 날아갑니다' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      { count: 1,    text: '세 번 연달아 던집니다' },
+    ],
+    brand: [
+      {},
+      { each: 0.25,  text: '표식 하나마다 대시 피해가 125% 늘어납니다' },
+      { blast: 0.5,  text: '표식 3개를 터뜨리면 주위 몬스터도 절반의 피해를 받습니다' },
+      { each: 0.25,  text: '표식 하나마다 대시 피해가 150% 늘어납니다' },
+      { spread: 1,   text: '표식을 터뜨려 쓰러뜨리면 주위 몬스터에게 표식이 하나씩 옮아갑니다' },
+    ],
+    flask: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { wide: 0.25,  text: '웅덩이가 25% 커집니다' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      { count: 1,    text: '독병을 2개 던집니다' },
+    ],
+    contagion: [
+      {},
+      { targets: 1,  text: '1마리에게 더 옮습니다' },
+      { damage: 0.3, text: '옮은 독의 피해 30% 증가' },
+      { jump: 0.35,  text: '옮는 거리 35% 증가' },
+      { targets: 2, damage: 0.3, text: '2마리에게 더 옮고 피해 30% 증가' },
+    ],
+    doll: [
+      {},
+      { count: 1,    text: '칼 인형이 2마리가 됩니다' },
+      { damage: 0.25, tough: 0.3, text: '인형의 피해 25%, 체력 30% 증가' },
+      { count: 1,    text: '칼 인형이 3마리가 됩니다' },
+      { push: 0.7, damage: 0.25, tough: 0.3, text: '몬스터를 더 세게 밀어내고 피해 25%, 체력 30% 증가' },
+    ],
+    raise: [
+      {},
+      { chance: 0.1, text: '되살아날 확률 40%로 증가' },
+      { damage: 0.25, tough: 0.3, text: '되살아난 몬스터의 피해 25%, 체력 30% 증가' },
+      { count: 2,    text: '최대 8마리까지 되살아납니다' },
+      { chance: 0.15, damage: 0.3, text: '되살아날 확률 55%로 증가, 피해 30% 증가' },
+    ],
+    nova: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { reach: 0.2,   text: '범위 20% 증가' },
+      { faster: 0.2,  text: '쿨타임 20% 감소' },
+      { again: 0.5,   text: '절반의 피해로 한 번 더 터집니다' },
+    ],
+    bolt: [
+      {},
+      { count: 1,  text: '2발을 쏩니다' },
+      { pierce: 1, text: '몬스터 1마리를 꿰뚫습니다' },
+      { count: 1,  text: '3발을 쏩니다' },
+      FORK,
+    ],
+    flame: [
+      {},
+      { chance: 0.15, text: '발동 확률 45%로 증가' },
+      { time: 2,      text: '화상 시간 2초 증가' },
+      { chance: 0.15, damage: 0.3, text: '발동 확률 60%로 증가, 화상 피해 30% 증가' },
+      { spread: 1,    text: '불타는 몬스터가 쓰러지면 주위로 불이 번집니다' },
+    ],
+    shock: [
+      {},
+      { chance: 0.15, text: '발동 확률 45%로 증가' },
+      { jumps: 1,     text: '번개가 1마리에게 더 이어집니다' },
+      { chance: 0.15, damage: 0.3, text: '발동 확률 60%로 증가, 피해 30% 증가' },
+      { jumps: 1, damage: 0.3, text: '번개가 1마리에게 더 이어지고 피해 30% 증가' },
+    ],
+    electric: [
+      {},
+      { jumps: 1,    text: '번개가 1마리에게 더 이어집니다' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      { jumps: 2,    text: '번개가 2마리에게 더 이어집니다' },
+      { jumps: 2, faster: 0.2, text: '번개가 2마리에게 더 이어지고 쿨타임 20% 감소' },
+    ],
+    fireball: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { blast: 0.25,  text: '폭발 범위 25% 증가' },
+      { damage: 0.35, text: '피해 35% 증가' },
+      { blast: 0.35, faster: 0.2, text: '폭발 범위 35% 증가, 쿨타임 20% 감소' },
+    ],
+    lance: [
+      {},
+      { damage: 0.2, text: '피해 20% 증가' },
+      { wide: 0.4,   text: '너비 40% 증가' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      FORK,
+    ],
+    shot: [
+      {},
+      { damage: 0.2, text: '피해 20% 증가' },
+      { count: 1,    text: '2발을 쏩니다' },
+      { pierce: 1,   text: '몬스터 1마리를 꿰뚫습니다' },
+      { count: 1, damage: 0.2, text: '3발을 쏘고 피해 20% 증가' },
+    ],
+    power: [
+      {},
+      { damage: 0.3, text: '피해 30% 증가' },
+      { faster: 0.2, text: '쿨타임 20% 감소' },
+      { damage: 0.4, text: '피해 40% 증가' },
+      { count: 2,    text: '부채꼴로 3발을 쏩니다' },
+    ],
+    spirit: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { count: 1,     text: '정령이 2마리가 됩니다' },
+      { faster: 0.2,  text: '쿨타임 20% 감소' },
+      { pierce: 1, damage: 0.35, text: '몬스터 1마리를 꿰뚫고 피해 35% 증가' },
+    ],
+    rain: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { blast: 0.25,  text: '범위 25% 증가' },
+      { faster: 0.2,  text: '쿨타임 20% 감소' },
+      { again: 0.6,   text: '60%의 피해로 한 번 더 쏟아집니다' },
+    ],
+    ward: [
+      {},
+      { faster: 0.2, text: '쿨타임 20% 감소' },
+      { burst: 1,    text: '깨질 때 주위를 밀어냅니다' },
+      { faster: 0.2, text: '쿨타임 20% 감소' },
+      { faster: 0.1, burst: 0.5, text: '쿨타임 10% 감소, 50% 더 멀리까지 밀어냅니다' },
+    ],
+    orbs: [
+      {},
+      { count: 1,    text: '1발을 더 쏩니다' },
+      { damage: 0.2, text: '피해 20% 증가' },
+      { count: 2,    text: '2발을 더 쏩니다' },
+      { count: 2, pierce: 1, text: '2발을 더 쏘고 몬스터 1마리를 꿰뚫습니다' },
+    ],
+  },
+
+  // 전직: 레벨 minLevel부터, 조건을 채운 뒤 레벨이 오르면 카드가 추가로 나온다. 한 판에 한 번
+  // goals(조건)를 모두 채워야 한다: sweeps 한 번에 2마리 이상 처치한 횟수, streak 맞지 않고 연속 처치, level 레벨, hurt 받은 피해,
+  // cast 속성 스킬로 처치, brink 체력이 절반 아래일 때 처치, drained 처치로 회복한 체력, dolls 인형으로 처치, needles 저주 바늘로 처치, backs 돌아오는 고리칼로 처치, spreads 독을 옮긴 횟수, cuts 대시로 처치, blend 마력탄과 속성 스킬 레벨의 합, 스킬 이름은 그 스킬의 레벨. path가 있으면 그 스킬을 배운 판에서, 조건을 채우는 순간 카드 없이 바로 전직한다
+  promotions: {
+    minLevel: 5,
+    swordsman: { name: '검사', goals: { sweeps: 15 }, look: 'power', bonus: 0.3, reach: 0.2 },
+    hunter:    { name: '사냥꾼', goals: { streak: 40 }, look: 'swift', bonus: 0.2, speed: 0.15, haste: 0.35 },
+    // 성기사: 1초마다 최대 체력의 heal만큼 회복
+    paladin:   { name: '성기사', goals: { level: 10 }, look: 'holy', bonus: 0.1, heal: 0.006 },
+    // 수호기사: 대시가 방패 돌진으로 바뀐다
+    guardian:  { name: '수호기사', goals: { hurt: 50 }, look: 'power', defense: 3, active: 'charge' },
+    // 화염 마법사: 파이어볼에 맞은 몬스터가 burn초 동안 불탄다 (1초마다 마력 × burnRate)
+    pyro:      { name: '화염 마법사', goals: { cast: 40 }, look: 'fire', bonus: 0.05, burn: 3, burnRate: 0.8 },
+    // 전기 마법사: 번개가 더 이어지고, 감전 시간이 stun초 늘어난다
+    storm:     { name: '전기 마법사', goals: { cast: 40 }, look: 'electric', bonus: 0.25, jumps: 2, stun: 0.3 },
+    // 질풍 검사: 검술 쪽. 베기와 회전 베기가 세지고 빨라진다
+    gale:      { name: '질풍 검사', goals: { level: 10, slash: 5 }, look: 'swift', bonus: 0.35, haste: 0.25, speed: 0.15 },
+    // 전격 검사: 베기마다 전격파(surge)를 날린다. zap이면 대시로 스친 몬스터에게도 번개가 친다
+    volt:      { name: '전격 검사', goals: { level: 10, shock: 5 }, look: 'electric', chance: 0.1, jumps: 1, wave: true, zap: true },
+    // 정령술사: 정령이 spirits마리 늘고 boost만큼 세진다. 활 스킬(drop)은 더 쓰지 않고, 올려 둔 활 스킬 레벨마다 정령 피해가 carry만큼 는다
+    spiritist: { name: '정령술사', path: 'spirit', goals: { spirit: 4 }, look: 'wind', spirits: 2, boost: { spirit: 0.5 }, drop: ['shot', 'rain'], carry: 0.1 },
+    // 명궁: 화살이 shots발 늘고 몬스터를 pierce마리 더 꿰뚫는다
+    marksman:  { name: '명궁', path: 'power', goals: { power: 4 }, look: 'swift', bonus: 0.2, shots: 1, pierce: 1 },
+    // 사신: 체력이 finish 비율 아래인 몬스터를 바로 처치한다. 엘리트와 보스에게는 그때부터 피해가 finishBig만큼 늘어난다
+    reaper:    { name: '사신', goals: { level: 10, brink: 40 }, look: 'reaper', bonus: 0.15, finish: 0.2, finishBig: 0.5 },
+    // 밤의 군주: 준 피해의 drain(엘리트와 보스는 drainBig)만큼 회복하고, 넘치면 최대 체력의 shield까지 보호막이 된다
+    nightlord: { name: '밤의 군주', goals: { level: 10, drained: 200 }, look: 'night', drain: 0.015, drainBig: 0.05, shield: 0.3 },
+    // 인형술사: 칼 인형에 더해 troupe의 인형들이 나온다
+    puppeteer: { name: '인형술사', goals: { level: 10, dolls: 60 }, look: 'puppet', bonus: 0.15, troupe: ['shield', 'witch'] },
+    // 네크로맨서: 인형이 사라지고 소환 스킬이 부활로 바뀐다 (레벨은 그대로)
+    necromancer: { name: '네크로맨서', goals: { level: 10, needles: 60 }, look: 'necro', bonus: 0.15, undead: true },
+    // 빙결사: 고리칼에 freeze번 맞은 몬스터가 ice초 동안 언다. 얼어 있는 몬스터는 피해를 shatter만큼 더 받는다
+    // 엘리트와 보스는 얼지 않고 그동안 iceSlow만큼 느려진다. 한 번 얼면 iceRest초가 지나야 다시 언다
+    cryo:      { name: '빙결사', goals: { level: 10, frost: 3 }, look: 'cryo', bonus: 0.1, freeze: 2, ice: 1.5, shatter: 0.3, iceSlow: 0.4, iceRest: 4 },
+    // 칼날 무희: 고리칼을 rings개 더 던진다. 대신 하나하나의 피해가 thin만큼 줄어든다
+    dancer:    { name: '칼날 무희', goals: { level: 10, backs: 60 }, look: 'dance', rings: 1, thin: 0.25, haste: 0.1, speed: 0.1 },
+    // 역병 군주: 독이 farther만큼 더 멀리, more마리에게 더 옮고, 중독이 linger초 더 이어진다
+    plague:    { name: '역병 군주', goals: { level: 10, spreads: 60 }, look: 'plague', bonus: 0.1, farther: 0.4, more: 1, linger: 1 },
+    // 연금술사: 독병을 던질 때마다 불, 얼음, 회복 병을 차례로 하나 더 던진다
+    alchemist: { name: '연금술사', goals: { level: 10, flask: 3 }, look: 'alchemy', bonus: 0.05, mix: true },
+    // 그림자 군주: 대시를 시작한 자리에 linger초 동안 분신이 남아 every초마다 단검을 던진다. echo는 분신이 주는 피해의 비율
+    shadowlord: { name: '그림자 군주', goals: { level: 10, cuts: 60 }, look: 'shadow', bonus: 0.15, linger: 5, every: 0.8, echo: 1.2 },
+    // 환영 검객: 표식 3개를 터뜨리면 대시가 하나 돌아온다. 한 번 돌아온 뒤 renew초 동안은 다시 돌아오지 않는다
+    phantom:   { name: '환영 검객', goals: { level: 10, brand: 3 }, look: 'phantom', bonus: 0.05, renew: 2 },
+    // 원소술사: 마력탄과 속성 마법을 원소탄 하나로 합친다 (merge)
+    elementalist: { name: '원소술사', goals: { blend: 4 }, look: 'prism', bonus: 0.15, merge: true },
+  },
+
+  // 화면에 보이는 크기와 경기장 크기 (경기장은 화면의 2배)
+  // view의 넓이는 그대로 두고, 가로세로 비율만 기기의 화면에 맞춘다
+  view:  { width: 960,  height: 600 },
+  arena: { width: 1920, height: 1200 },
+};
+CONFIG.order = CONFIG.order.filter(id => !CONFIG.hidden.includes(id));
+for (const tier of Object.values(CONFIG.tiers)) tier.heroes = tier.heroes.filter(id => !CONFIG.hidden.includes(id));

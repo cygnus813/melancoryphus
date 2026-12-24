@@ -1,0 +1,124 @@
+// 카드와 스킬 칸의 도트 아이콘. 16칸 안에 그리고, 글자 한 개가 픽셀 한 개
+const ICON_INK = { w: '#ffffff', W: '#cfdbe8', x: '#8797ad', y: '#ffd75a', Y: '#d99a2b', f: '#fff3b8', r: '#f0475c', R: '#b0243c', p: '#ff9aa6', o: '#ff8c32', O: '#dd4f1e',
+  b: '#6db4ff', B: '#2f6fd0', c: '#b8ecff', g: '#7fdc78', G: '#3a9a4c', t: '#7cebc8', T: '#2fa587', v: '#c39dff', V: '#7a4fd0', l: '#b07a48', L: '#6e4526', s: '#f8cfae', S: '#dba07c', K: '#17131c' };
+const ICONS = {
+  // 스탯
+  strength: ['..ssss........', '.sssSss.......', '.ssSSsS.......', '.sssSs........', '..ssS.........', '..sss...sss...', '..sss..sssss..', '..sssssssssss.', '..ssssSsssssS.', '..ssssssSsssS.', '..SsssssssSS..', '...SSSSSSS....'],
+  magic: ['......f.......', '......f.......', '.....fyf......', '.....yyy......', '...ffyyyff....', 'fffyyywyyyfff.', '...YYyyyYY....', '.....yyy...v..', '.....YyY..vvv.', '......y....v..', '.v....Y.......', '...........v..'],
+  health: ['.rrr....rrr...', 'rpprr..rrrrr..', 'rpwprrrrrrrr..', 'rpprrrrrrrrR..', 'rrrrrrrrrrrR..', 'rrrrrrrrrrRR..', '.rrrrrrrrRR...', '..rrrrrrRR....', '...rrrrRR.....', '....rrRR......', '.....RR.......'],
+  defense: ['WWWWWWwwwwww', 'WbbbbbBBBBBx', 'WbbbbbBBBBBx', 'WbbyyyyyyBBx', 'WbbbbyYBBBBx', 'WbbbbyYBBBBx', 'WbbbbyYBBBBx', '.WbbbyYBBBx.', '.WbbbbBBBBx.', '..WbbbBBBx..', '...WbbBBx...', '....WWxx....'],
+  speed: ['.....lllll..', '.....LllLl..', '.....lllll..', 'ww...lllll..', '.....lllll..', 'www..lllll..', '.....llllll.', 'wwww.lllllll', '.....Lllllll', 'ww...LLLLLLL', '.....WWWWWWW'],
+  haste: ['yyyyyyyyyy', 'YYYYYYYYYY', '.c......c.', '.cooooooc.', '..coooOc..', '...cooc...', '...cooc...', '..c.o..c..', '.c..o...c.', '.c.oooo.c.', 'yyyyyyyyyy', 'YYYYYYYYYY'],
+  range: ['...wwwwww...', '..w......w..', '.w..yyyy..w.', 'w..y....y..w', 'w.y..rr..y.w', 'w.y.rppr.y.w', 'w.y.rrRR.y.w', 'w.y..RR..y.w', 'w..y....y..w', '.w..yyyy..w.', '..w......w..', '...wwwwww...'],
+  // 스킬
+  slash: ['.....wwwwww...', '...wwwwwwwwww.', '..ww....ffwwww', '.w.........fww', '.............w', '..........wW..', '.........wWx..', '........wWx...', '.......wWx....', '..Y...wWx.....', '..YY.wWx......', '...YYWx.......', '...lYY........', '..lL.YY.......', '.lL...........'],
+  reap: ['..........www.', '.........wwvV.', '........wwvVV.', '.......wwvVV..', '......wwvVV...', '.....wwvVV....', '....wwvVV.....', '.x.wwvVV......', '.xxwvVV.......', '..xxVV........', '...xxx........', '..ll.xx.......', '.ll...x.......', 'll............'],
+  nova: ['......vv......', '.v....vv....v.', '..v...VV...v..', '...VVVVVVVV...', '...VvvvvvvV...', '...VvwwwwvV...', 'vvVVvwKKwvVVvv', 'vvVVvwKKwvVVvv', '...VvwwwwvV...', '...VvvvvvvV...', '...VVVVVVVV...', '..v...VV...v..', '.v....vv....v.', '......vv......'],
+  spin: ['....wwwwww....', '..wwwffffwww..', '.wwff......ww.', '.wf..........w', 'wwf....W.....w', 'wf....wW......', 'wf....wW......', 'wf....wW....w.', 'wwf..YYYY..www', '.wf...ll..wwww', '.wwf..LL....w.', '..wwff....www.', '...wwwwwwwww..', '.....wwwww....'],
+  flame: ['......O.......', '.....OO.......', '.....OoO...O..', '....OooO..OO..', '..O.OooOO.OoO.', '.OO.OoooOOooO.', '.OoOooooooooO.', '.OoooofyoooooO', 'OooooyffyooooO', 'OoooyffffyoooO', 'OoooyfwwffyooO', '.OooyfwwwfyoO.', '..OooyffyyoO..', '...OOOooOOO...'],
+  shock: ['...........wW.', '..........wWx.', '.yy......wWx..', '..yyy...wWx...', '....yy.wWx....', '...yyywWx..yy.', '..yy.wWx..yy..', '....wWx.yyyy..', '.Y.wWx....yy..', '.YYWx....yy...', '..YYY...yy....', '.lL.YY........', 'lL............'],
+  electric: ['......fyyyy', '.....fyyyY.', '....fyyyY..', '...fyyyY...', '..fyyyY....', '.fyyyyyyyy.', '.YYYfyyyY..', '...fyyyY...', '...fyyY....', '..fyyY.....', '..fyY......', '.fyY.......', '.yY........', '.Y.........'],
+  // 5레벨 갈림길
+  'slash-0': ['ww........ww..', '.www.......ww.', '..www......www', '...www......ww', '....ww......ww', 'YY..www.....ww', '.YYYwww.....ww', '.YYYwww.....ww', 'YY..www.....ww', '....ww......ww', '...www......ww', '..www......www', '.www.......ww.', 'ww........ww..'],
+  'slash-1': ['....wwwwww....', '..wwffffffww..', '.wff......ffw.', '.wf...rr...fw.', 'wf....rr....fw', 'wf...rYYr...fw', 'wf.rrYyyYrr.fw', 'wf.rrYyyYrr.fw', 'wf...rYYr...fw', 'wf....rr....fw', '.wf...rr...fw.', '.wff......ffw.', '..wwffffffww..', '....wwwwww....'],
+  'spin-0': ['....WWWWWW....', '..WWwwwwwWWW..', '.Wwx......wWW.', '.Wx..WWWW..wW.', 'Wx..WwwwwW..wW', 'W..Ww....wW.wW', 'W..Wx.yy..W.wW', 'W..Wx.yyy.W.wW', 'W..wWx....W.wW', 'Wx..wWWxxWw.wW', '.Wx...wwww.wW.', '.WWx......wWW.', '..WWWxxxWWWw..', '....WWWWWw....'],
+  'spin-1': ['..wwwwwwwwwww.', 'wwwWWWWWWWWwww', '.wwxxxxxxxxWw.', '...wwwwwwwww..', '..wwWWWWWWww..', '...wxxxxxWw...', '....wwwwwww...', '...wwWWWWw....', '....wxxxW.....', '.....wwwww....', '....wwWWw.....', '.....wxw......', '......ww......', '.......w......'],
+  'bolt-0': ['..........bvv.', '.........vwwb.', '.........bvv..', '.......v......', '......v.......', 'VVvv.........v', 'Vvwwv..v..vwwv', 'Vvwwv..v..vwwv', 'VVvv.........v', '......v.......', '.......v......', '.........bvv..', '.........vwwb.', '..........bvv.'],
+  'bolt-1': ['VvV...........', '.VvvV....rrr..', '...VvvV.r...r.', '.....Vvr..r..r', '......vr..r..r', '.......r..r..r', 'VvvvvvvwwwwrrR', 'VvvvvvvwwwwrrR', '.......r..r..r', '......vr..r..r', '.....Vvr..r..r', '...VvvV.r...r.', '.VvvV....rrr..', 'VvV...........'],
+  'lance-0': ['.....w..w.....', '.....wwWw.....', 'ww....wW...www', 'wWw...wW..wWWw', '.wWw..wW.wWWw.', '..wWw.wW.wWw..', '...wWwwWwWw...', '....wWwWWw....', '.....YyyY.....', '......YY......', '......lL......', '......lL......', '......lL......', '......lL......'],
+  'lance-1': ['x.x.......w...', '..........ww..', 'YlwwwwwwwwWWw.', '..........Wx..', '..........x...', 'x..x.....w....', '.........ww...', '..YlwwwwwWWw..', '.........Wx...', '.x..x.....w...', '..........www.', 'YlwwwwwwwwWWWw', 'YlWWWWWWWWxxx.', '..........xx..'],
+  lance: ['............ww', '...........wW.', '..........wWx.', '.........wWx..', '........wWWx..', '.......wWWx...', '......wWWx....', '..YY.wWWx.....', '...YYWWx......', '....YYx.......', '...lLYY.......', '..lL..YY......', '.lL...........', 'lL............'],
+  ward: ['....cccccc....', '..ccwwbbbbcc..', '.cwwb.....bBc.', '.cwb.......bc.', 'cwb...ww...bbc', 'cwb...ww...bbc', 'cb..wwwwww..bc', 'cb..wwwwww..bc', 'cbb...ww...bBc', 'cbb...ww...bBc', '.cb........Bc.', '.cbb.....bBBc.', '..ccbbbbBBcc..', '....cccccc....'],
+  orbs: ['.....rrrr.....', '....rppoor....', '....rpoooO....', '....roooOO....', '.....OOOO.....', '..............', '..............', '.yyyy....bbbb.', 'yffyyY..bccbbB', 'yfyyyY..bcbbbB', 'yyyyYY..bbbbBB', '.YYYY....BBBB.'],
+  shot: ['.....lll......', '...W..Lll.....', '...W....ll....', '...W.....ll...', '...W......l...', '...W......lw..', 'gg.W......lww.', '.gllllllllLwww', 'gg.W......lww.', '...W......lw..', '...W......l...', '...W.....ll...', '...W....ll....', '...W..Lll.....', '.....lll......'],
+  power: ['.......yyyyyyy', '........yfwwfy', '.........ywwwy', '........yfwwfy', '.......yff.yyy', '......yff...yy', '.....yff.....y', '....yff.......', '.Y.yff........', '.YYff.........', '.YyYY.........', 'YyyYYY........', '.YY...........', '..Y...........'],
+  rain: ['g..g......g..g', '.g...g.g...g..', '.l....l....l..', '.l...gll...l..', '.l....l....l..', '.l....l....l..', 'www...l...www.', '.w....l....w..', '......l.......', '.....www......', '......w.......', '..GGGGGGGGGG..', 'GG..........GG', '..GGGGGGGGGG..'],
+  chakram: ['c...wwwwww...c', '.c.wwwwwwww.c.', '..wwbb..bbWW..', '.wwb......bWW.', '.wwb......bWW.', 'wwb........bWW', 'ww..........WW', 'ww..........Wx', 'wwb........bxx', '.wWb......bxx.', '.wWb......bxx.', '..WWbb..bbxx..', '.c.WWWxxxxx.c.', 'c...WWxxxx...c'],
+  frost: ['......cc......', '...c..ww..c...', '....c.ww.c....', '.c...cwwc...c.', '..cw..ww..wc..', '...ww.ww.ww...', 'c...wwwwww...c', 'c...wwwwww...c', '...ww.ww.ww...', '..cw..ww..wc..', '.c...cwwc...c.', '....c.ww.c....', '...c..ww..c...', '......cc......'],
+  cryo: ['......ww......', '.....wccb.....', '.....wccb.....', '.w..wcccbb..w.', '.wc.wcccbb.wcb', '.wcbwcccbb.wcb', '.wcbwcccbbwccb', 'wccbwcccbbwccb', 'wccbwcccbbwcbB', 'wccbwcccbbwcbB', '.wcbwccbbBwcB.', '.wcbbccbbBcbB.', '..wcbbcbBBbB..', '...bbbbBBBB...'],
+  flask: ['.....llll.....', '.....LLLL.....', '......cW......', '......cW......', '.....cggW.....', '....cgggGW....', '...cgfggGGW...', '..cgfgggGGGW..', '..cgfggggGGW..', '..cggggGgGGW..', '..cgGgggGGGW..', '...cGGGGGGW...', '....WWWWWW....'],
+  contagion: ['....gggg......', '...gffggG.....', '...gfgggG..gg.', '...ggggGG.gfgG', '....gGGG..ggGG', '.....GG.g..GG.', '......g.......', '..gg...g......', '.gfgG...g.gg..', '.gggG....gffgG', '..GG..g..gfggG', '....gg...ggggG', '....gG....GGG.'],
+  plague: ['g....g....g...', 'gG..gfg..gG...', 'gGg.gGg.gGG...', 'GGGGGGGGGGG...', '..KKKKKKK.....', '.KKKKKKKKKK...', '.KKgKKKKKKWWf.', '.KKKKKKKWWWWWf', 'vKKKKKKKK..WWx', 'vVKKKKKKKK....', '.vVVKKKKKKKK..', '..vVVVKKKKKKK.', '....vVV..KKK..'],
+  alchemist: ['.ll.......ll..', '.WW.......WW..', '.WW..ll...WW..', 'WrrW.WW..WccW.', 'WrRW.WW..WcbW.', 'WRRWWffW.WbbW.', '.WWWffyyWWWW..', '...WfyyyyW....', '...WyyyyYW....', '...WyyYYYW....', '....WWWWW.....'],
+  dancer: ['...wwww.......', '..ww..WW......', '.ww....WW.....', '.w......W.....', '.w......W.....', '.ww....WW.....', '..ww..wwcc....', '...wwwwcccc...', '.....cc..bb...', '....cc....bb..', '....c......b..', '....c......b..', '....cc....bb..', '.....ccbbbb...'],
+  needle: ['............ww', '...........wWw', '..........wWw.', '.........wWx..', '........wWx...', '.......wWx....', '.v....wWx.....', 'v.v..wWx......', 'v..vwWx.......', '.v.wvx........', '..wWx.v.......', '.wWx...v..v...', 'wWx.....vv....', 'Wx............'],
+  doll: ['....llllll....', '...llllllll...', '..llsssssssl..', '..lsssssssSl..', '..lwKsssrsrl..', '..lKKssssrSl..', '..lsssssrsrl..', '...sKsKsKsS...', '....ssssSS....', '...bbKKKBB....', '..sbbbbbBBS...', '..s.bbbBB.S...', '....ss.sS.....', '....KK.KK.....'],
+  raise: ['....g....g....', '..g...gg...g..', '....g.gg.g....', '...wwwwwwWW...', '..wwwwwwwwWW..', '..wwwwwwwwWx..', '..wKKwwKKwWx..', '..wKgwwKgwWx..', '..wwwKwwwwWx..', '...wwwwwwWx...', '....wKwKwx....', '....wwwwWx....', '.LLLLLLLLLLLL.', 'LlLlLLlLLlLLLL'],
+  puppeteer: ['llllllllllllll', '.LlLLLllLLLlL.', '..w...ww...w..', '..w...ww...w..', '..w..rrrr..w..', '..w.rrrrrr.w..', '..w.rssssr.w..', '..w.rKssKr.w..', '..w..ssss..w..', '..w.bbbbbb.w..', '..sbbbbbbBBs..', '....bbbBBB....', '....ss..ss....', '....KK..KK....'],
+  necromancer: ['...w..ww..w...', '...ww.ww.ww...', '...wwwwwwwW...', '..wwwwwwwwWW..', '.wwwwwwwwwWWx.', '.wwwwwwwwwWWx.', '.wKKKwwKKKwWx.', '.wKgKwwKgKwWx.', '.wKKKwwKKKwWx.', '..wwwwKwwwWx..', '...wwwwwwWx...', '...wKwKwKwx...', '...wwwwwwWx...', '....wwwwWx....'],
+  spirit: null, bolt: null, fireball: null, // 아래에서 effects.js의 그림을 쓴다
+  // 전직
+  swordsman: ['......w.......', '.....wWx......', '.....wWx......', '.....wWx......', '.....wWx......', '.....wWx......', '.....wWx......', '.....wWx......', '.....wWx......', '..yyyyyyyyY...', '..Y..yYY..Y...', '......l.......', '......L.......', '.....yYY......'],
+  hunter: ['..........ggg.', '........ggggG.', '......gggggGG.', '.....ggggwgG..', '....gggwwgGG..', '...gggwggGG...', '...ggwggGG....', '..ggwggGG.....', '..gwggGG......', '..wGGG........', '.wW...........', 'wW............'],
+  reaper: ['..xwwwwww.....', '..xrrrrwwww...', '..xRRRRrrrww..', '..x....RRrrw..', '..x......Rrw..', '..x.......Rrw.', '..x........Rw.', '..x.........w.', '..x...........', '..x...........', '..x...........', '..x...........', '..x...........', '..x...........'],
+  nightlord: ['....vvvv......', '..vvvww....w..', '.vvww.........', '.vvw..........', 'vvww..........', 'vvw......w....', 'vvw...........', 'vvww.........w', '.vvww......wv.', '.vvvwwwwwwwvv.', '..vvvvvvvvvv..', '....vvvvvv....', '..............', '.V.VV.VV.VV.V.', '.VVVVVVVVVVVV.'],
+  gale: ['....tttttt....', '..tttwwwtttt..', '.........ttt..', 'tttttt....tt..', '.wwwwttt.ttt..', '......tttt....', 'ttttttttttttt.', '..wwwwwwwwtttt', '...........ttt', '.tttttt....tt.', '....wwtttttt..', '..............', '..tttttttt....'],
+  volt: ['..b...fyyyy..b', '.b...fyyyY..b.', '.b..fyyyY...b.', '...fyyyY......', 'b.fyyyY.....b.', '.fyyyyyyyy...b', '.YYYfyyyY.....', '...fyyyY..b...', 'b..fyyY....b..', '..fyyY...b....', '.bfyY.....b...', '.fyY..........', '.yY....b......', '.Y............'],
+  spiritist: ['......tt......', '.....twwt.....', '..l.twwttt.l..', '..l.ttttTT.l..', '..ll.TttT.ll..', '...ll....ll...', '....llllll....', '.....lLL......', '..g..lLL......', '.gg..lLL..g...', '..ggglLLggg...', '.....lLL......', '.....lLL......', '.....lLL......'],
+  marksman: ['...rrrrrr.....', '..rwwwwwwr....', '.rwwrrrrwwr...', 'rwwrwwwwrwwr..', 'rwrwwrrwwrwr..', 'rwrwrrrrwrwr..', 'rwrwrrrlwrwr..', 'rwrwwrrwlrwr..', 'rwwrwwwwrlwr..', '.rwwrrrrwwl...', '..rwwwwwwr.l.g', '...rrrrrr...lg', '...........ggg'],
+  paladin: ['.....fyyY.....', '.....fyyY.....', '.w...fyyY...w.', '.....fyyY.....', 'ffffffyyyyyyyY', 'fyyyyyyyyyyyyY', 'yyyyyyyyyyyyYY', '.....fyyY.....', '.....fyyY.....', '.w...fyyY...w.', '.....fyyY.....', '.....fyyY.....', '.....YYYY.....'],
+  guardian: ['yyyyyyyyyyyy', 'yWWWWWxxxxxY', 'yWWWWWxxxxxY', 'yWWrrrRRRxxY', 'yWWrrrRRRxxY', 'yWWWrrRRxxxY', 'yWWWrrRRxxxY', '.yWWWrRxxxY.', '.yWWWWxxxxY.', '..yWWWxxxY..', '...yWWxxY...', '....yyYY....'],
+  pyro: null, storm: null, elementalist: null,
+  // 메뉴
+  play: ['w............w', 'wx..........xw', '.wx........xw.', '..wx......xw..', '...wx....xw...', '....wx..xw....', '.....wxxw.....', '......xx......', '.x...xwwx...x.', '..x.xw..wx.x..', '...xw....wx...', '..xxx....xxx..', '.xx..x..x..xx.', 'xx..........xx'],
+  helm: ['.....wwww.....', '...wwwwxxx....', '..wwwwwxxxx...', '.wwwwwwxxxxx..', '.wwwwwwxxxxx..', '.wwwwwwxxxxx..', '.wKKKKwKKKKx..', '.wKKKKwKKKKx..', '.wwwwwwxxxxx..', '.wwwKwwxKxxx..', '.wwwwwwxxxxx..', '.wwwKwwxKxxx..', '..wwwwwxxxx...', '....wwwxx.....'].map(r => '.' + r.slice(0, 13)),
+  map: ['..............', '.www......www.', '.wwwxx..wwwww.', '.wwwxxxxwwwww.', '.wwwxxxxwwKwK.', '.wKwxxxxwwwKw.', '.wwwxxKxwwKwK.', '.wKwxKxxwwwww.', '.wwKxxxxwwwww.', '.wwwxxxxwwwww.', '.wwwxxxxwwwww.', '.wwwwxxxxwwww.', '.www..xx..www.', '..............'],
+  bag: ['....xx..xx....', '....wxxxxw....', '.....wwww.....', '....KKKKKK....', '.....wwww.....', '...wwwwwxxx...', '..wwwwKKxxxx..', '.wwwwKwwKxxxx.', '.wwwwKwwwxxxx.', '.wwwwwKKwxxxx.', '.wwwwwwwKxxxx.', '.wwwwKwwKxxxx.', '..wwwwKKxxxx..', '...wwwwxxxx...'],
+  gear: ['.....wwww.....', '.....wwxx.....', '..ww.wwxx.xx..', '..wwwwwxxxxx..', '...wwwwxxxx...', 'wwwwwKKKKxxxxx', 'wwwwwK..Kxxxxx', 'wwwwwK..Kxxxxx', 'xxxxxKKKKxxxxx', '...wwwwxxxx...', '..wwwwwxxxxx..', '..ww.wwxx.xx..', '.....wwxx.....', '.....xxxx.....'],
+  coin: ['....yyyy....', '..yyffffyy..', '.yffyyyyYYy.', '.yfyyffyyYY.', 'yfyyfyyyYyYY', 'yfyyfyyyYyYY', 'yfyyfyyyYyYY', 'yfyyfyyyYyYY', '.yyyyYYyyYY.', '.yYyyyyyYYY.', '..YYYYYYYY..', '....YYYY....'],
+  lock: ['....wwww....', '...wx..xx...', '...w....x...', '...w....x...', '.wwwwwwwxxx.', '.wwwwwwwxxx.', '.wwwwKKxxxx.', '.wwwwKKxxxx.', '.wwwwwKxxxx.', '.wwwwwKxxxx.', '.wwwwwwwxxx.'],
+  // 대시와 방패 돌진
+  dagger: ['...........ww.', '..........wWx.', '.........wWx..', '........wWx...', '...ww..wWx....', '..wWx.yWx.....', '.wWx...yY.....', 'yWx...l.yY....', '.yY..r........', 'l.yY..........', 'r.............'],
+  brand: ['......KK......', '.....KyyK.....', '....KyyyyK....', '...KyywwyyK...', '..KyywrrwyyK..', '.KyywrrrrwyyK.', '.KyywrrrrwyyK.', '..KyywrrwyyK..', '...KyywwyyK...', '....KyyyyK....', '.....KyyK.....', '......KK......'],
+  shade: ['.........www..', 'rr......wwWx..', '..rrr..wwWx...', '......wwWx....', 'rrrr.wwWx.....', '...ryyWx......', '....yyyx......', 'rrr..ylyy.....', '...rl..yy.....', '..rl..........', 'rrr...........'],
+  shadowlord: ['..v...v...v...', '..Vv.vVv.vV...', '..VVVVVVVVV...', '..KKKKKKKKK...', '.KVVKKKKKKKK..', '.KVKKKKKKKKK..', '.KKKvKKKvKKK..', '.KKKvKKKvKKK..', '.KKKKKKKKKKK..', '.rrrrrrrrrrR..', 'rrRrrrrrrrRRR.', 'r..VVrrrVVV...', '..VVVVrVVVVV..'],
+  phantom: ['.w..........w.', '.wp........pw.', '..wp......pw..', '..wpr....rpw..', '...wpr..rpw...', '....wprrpw....', '.....wyyw.....', '.....yyyy.....', '....rpwwpr....', '...rpw..wpr...', '.xxpw....wpxx.', '..xx......xx..', '.l.x......x.l.', 'l............l'],
+  dash: ['......ww......', '......www.....', 'cccc..wwww....', '......wwwww...', '.ccccccwwwww..', '........wwwww.', 'cccccc...wwwww', '........wwwww.', '.ccccccwwwww..', '......wwwww...', 'cccc..wwww....', '......www.....', '......ww......'],
+  charge: ['.....yyyyyyyy.', '.....yWWWxxxY.', 'cccc.yWWWxxxY.', '.....yWrrRRxY.', '.ccc.yWrrRRxY.', '.....yWWrRxxY.', 'cccc.yWWrRxxY.', '.....yWWWxxxY.', '.ccc..yWWxxY..', '......yWWxxY..', '.......yWxY...', '........yY....'],
+};
+// 이미 있는 그림을 쓰는 아이콘
+const BORROW = { spirit: 'spirit', bolt: 'bolt', fireball: 'fireball', gem: 'gem', soul: 'soul', silver: 'silver', basic: 'basic', fine: 'fine', best: 'best' };
+Object.assign(ICONS, { pyro: ICONS.flame, storm: ICONS.electric, elementalist: ICONS.orbs });
+
+// 아이콘을 svg 안에 넣을 네모들로 바꾼다. 같은 색이 이어지면 하나로 합친다
+function iconOf(key) {
+  const from = BORROW[key] && EFFECTS[BORROW[key]], art = from ? from.art : ICONS[key], ink = from ? from.ink : ICON_INK;
+  const w = Math.max(...art.map(r => r.length)), size = Math.max(16, w), left = Math.floor((size - w) / 2), top = Math.floor((size - art.length) / 2), out = [];
+  art.forEach((row, y) => {
+    for (let x = 0, n; x < row.length; x += n) {
+      for (n = 1; row[x + n] === row[x];) n++;
+      if (row[x] !== '.') out.push(`<rect x="${(left + x) * 16 / size}" y="${(top + y) * 16 / size}" width="${n * 16 / size}" height="${16 / size}" fill="${ink[row[x]]}"/>`);
+    }
+  });
+  return out.join('');
+}
+
+// 잠긴 캐릭터의 카드에 두르는 사슬과 자물쇠. 사슬 두 줄이 가운데에서 엇갈리고 그 위에 자물쇠가 달린다
+let chainArt = null;
+function chains() {
+  const W = 140, H = 90, make = () => Object.assign(document.createElement('canvas'), { width: W, height: H });
+  if (!chainArt) {
+    chainArt = make();
+    const g = chainArt.getContext('2d'), dot = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+    const draw = (inside) => { // 어두운 외곽선을 먼저, 그 위에 색을 칠한다
+      const list = [];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = inside(x, y); if (c) list.push([x, y, c]); }
+      for (const [x, y] of list) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) dot(x + i, y + j, '#0a0a0c');
+      for (const p of list) dot(...p);
+    };
+    for (const side of [1, -1]) draw((x, y) => {
+      const c = Math.cos(.56), n = Math.sin(.56) * side, dx = x - W / 2 + .5, dy = y - H / 2 + .5;
+      const along = dx * c + dy * n, off = dy * c - dx * n, at = ((along % 10) + 10) % 10;
+      if (Math.abs(at - 8) < 2.6 && Math.abs(off) < .8) return '#8d8d94'; // 옆으로 선 고리
+      const ring = ((at - 3.5) / 3.7) ** 2 + (off / 2.6) ** 2;
+      return ring < 1.05 && ring > .36 ? (off < 0 ? '#e4e4e8' : '#a0a0a8') : null; // 앞을 보는 고리
+    });
+    const lock = ICONS.lock, tone = { w: '#f2f2f5', x: '#a0a0a8', K: '#17171a' }, left = (W - 12) / 2, top = (H - lock.length) / 2 | 0;
+    draw((x, y) => tone[lock[y - top]?.[x - left]]);
+  }
+  const copy = make(), box = Object.assign(document.createElement('span'), { className: 'chain' });
+  copy.getContext('2d').drawImage(chainArt, 0, 0);
+  box.setAttribute('aria-hidden', 'true');
+  box.append(copy);
+  return box;
+}

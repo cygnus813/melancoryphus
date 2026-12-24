@@ -1,0 +1,24 @@
+{
+ "name": "멜란코리푸스",
+ "short_name": "멜란코리푸스",
+ "description": "다크 판타지 뱀서류 로그라이크. 몰려오는 적을 버티고 보스를 쓰러뜨리세요.",
+ "lang": "ko",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "background_color": "#070708",
+ "theme_color": "#070708",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

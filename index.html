@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>멜란코리푸스</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="ui.css?v=55ebf80d">
+<meta name="description" content="다크 판타지 뱀서류 로그라이크. 몰려오는 적을 버티고 보스를 쓰러뜨리세요.">
+<meta property="og:title" content="멜란코리푸스">
+<meta property="og:description" content="다크 판타지 뱀서류 로그라이크. 몰려오는 적을 버티고 보스를 쓰러뜨리세요.">
+<meta property="og:image" content="cover.png">
+<meta name="theme-color" content="#070708">
+<meta name="apple-mobile-web-app-title" content="멜란코리푸스">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+</head>
+<body class="on-title">
+<div id="app">
+<div id="stage"></div>
+<div id="danger"></div>
+<div id="hud">
+  <b id="level" aria-label="레벨">1</b>
+  <div id="life"><div id="hp-bar"><i id="hp-fill"></i></div><div id="xp"><i id="xp-fill"></i></div></div>
+  <b id="hp">140 / 140</b>
+  <b id="time">0:00</b>
+  <span id="purse" class="money" aria-label="이번 판에 얻은 코인"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="coin"></svg><b id="coins">0</b></span>
+  <button id="pause" aria-label="일시정지"><i></i><i></i></button>
+</div>
+<div id="boss" hidden><b id="boss-name">고블린 로드</b><i><u id="boss-fill"></u></i></div>
+<div id="notice" role="status" hidden></div>
+<div id="jobs">
+  <strong id="job-now">전직</strong>
+  <span id="job-effect" hidden></span>
+  <div id="job-0" class="goal"><span><b id="job-0-name"></b> <span id="job-0-goal"></span></span><em id="job-0-count"></em><i><u id="job-0-fill"></u></i></div>
+  <div id="job-1" class="goal"><span><b id="job-1-name"></b> <span id="job-1-goal"></span></span><em id="job-1-count"></em><i><u id="job-1-fill"></u></i></div>
+</div>
+<div id="pad" aria-hidden="true"><svg viewBox="0 0 15 15" shape-rendering="crispEdges"><path d="M7 1h1v1h1v1h1v1H5V3h1V2h1ZM7 14h1v-1h1v-1h1v-1H5v1h1v1h1ZM1 7v1h1v1h1v1h1V5H3v1H2v1ZM14 7v1h-1v1h-1v1h-1V5h1v1h1v1Z"/></svg><i id="knob"></i></div>
+<div id="deck">
+  <div id="skills"></div>
+  <button id="active"><i id="active-wait"></i><svg id="active-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"></svg><small id="active-name">대시</small><span id="steps" hidden><b></b><b></b></span></button>
+  <button id="ult" hidden><i id="ult-wait"></i><svg id="ult-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"></svg><small id="ult-name">E</small></button>
+</div>
+<div id="levelup" hidden>
+  <h2 id="levelup-title">레벨 2</h2>
+  <p id="levelup-text">카드를 하나 고르세요.</p>
+  <div id="cards">
+    <button id="card-0"><small class="num">I</small><span class="arch"><svg id="card-0-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"></svg></span><strong id="card-0-name"></strong><b id="card-0-change"></b><span id="card-0-text"></span><small id="card-0-count"></small></button>
+    <button id="card-1"><small class="num">II</small><span class="arch"><svg id="card-1-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"></svg></span><strong id="card-1-name"></strong><b id="card-1-change"></b><span id="card-1-text"></span><small id="card-1-count"></small></button>
+    <button id="card-2"><small class="num">III</small><span class="arch"><svg id="card-2-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"></svg></span><strong id="card-2-name"></strong><b id="card-2-change"></b><span id="card-2-text"></span><small id="card-2-count"></small></button>
+    <button id="card-3"><small class="num">IV</small><span class="arch"><svg id="card-3-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"></svg></span><strong id="card-3-name"></strong><b id="card-3-change"></b><span id="card-3-text"></span><small id="card-3-count"></small></button>
+    <button id="card-4"><small class="num">V</small><span class="arch"><svg id="card-4-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"></svg></span><strong id="card-4-name"></strong><b id="card-4-change"></b><span id="card-4-text"></span><small id="card-4-count"></small></button>
+  </div>
+</div>
+<div id="title">
+  <canvas id="back" width="400" height="225" aria-hidden="true"></canvas>
+  <section id="home">
+    <h1 class="logo" aria-label="Melancoryphus"></h1>
+    <button id="play" disabled>불러오는 중</button>
+    <button class="turn" hidden>가로로 보기</button>
+  </section>
+  <section id="lobby" hidden>
+    <h1 class="logo small" aria-label="Melancoryphus"></h1>
+    <nav id="tarot">
+      <button id="menu-play" data-say="맵과 캐릭터를 골라 싸우러 갑니다"><small>I</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="play"></svg><b>플레이</b></button>
+      <button id="menu-heroes" data-say="캐릭터의 스탯과 스킬을 봅니다"><small>II</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="helm"></svg><b>캐릭터</b></button>
+      <button id="menu-maps" data-say="맵에 나오는 몬스터와 보스를 봅니다"><small>III</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="map"></svg><b>맵</b></button>
+      <button id="menu-shop" data-say="상자를 열고 의상을 삽니다"><small>IV</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="bag"></svg><b>상점</b></button>
+      <button id="menu-options" data-say="소리, 게임 방법, 내 기록"><small>V</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="gear"></svg><b>설정</b></button>
+    </nav>
+    <p id="say">맵과 캐릭터를 골라 싸우러 갑니다</p>
+  </section>
+  <section id="place" class="book" hidden>
+    <header><button id="place-back" class="back">뒤로</button><h2 id="place-title">맵</h2></header>
+    <div class="body">
+    <div id="regions"></div>
+    <div id="places" class="list four three"></div>
+    <div class="detail">
+      <div id="place-view"></div>
+      <div class="info">
+        <h3 id="place-name"></h3>
+        <p id="place-text"></p>
+        <dl id="place-facts"></dl>
+        <div id="modes"></div>
+      </div>
+    </div>
+    </div>
+    <footer><p id="place-lock" class="lock" hidden></p><button id="place-go">다음</button></footer>
+  </section>
+  <section id="pick" class="book" hidden>
+    <header><button id="pick-back" class="back">뒤로</button><h2 id="pick-title">캐릭터</h2></header>
+    <div class="body">
+    <div id="heroes">
+      <div id="chosen">
+        <div id="who-face"></div>
+        <div id="who-row"><h3 id="who-name"></h3><button id="change" hidden></button></div>
+        <p id="who-tags" class="dim"></p>
+        <p id="who-text"></p>
+      </div>
+      <div id="roster">
+        <div id="who" class="list"></div>
+        <dl id="who-stats"></dl>
+        <div id="who-skills"></div>
+        <p id="who-next" class="dim"></p>
+        <div id="who-grow">
+          <h3>강화</h3><span id="grow-pips"></span><b id="grow-level"></b>
+          <p id="grow-next"></p>
+          <div id="grow"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="soul"></svg><i><u id="grow-fill"></u></i><span id="grow-souls"></span></div>
+          <button id="growth-open">효과 보기</button><button id="grow-go">강화하기</button>
+        </div>
+      </div>
+    </div>
+    </div>
+    <footer><p id="who-lock" class="lock" hidden></p><button id="go">출발</button></footer>
+    <div id="growth" class="over" role="dialog" aria-labelledby="growth-title" hidden><div class="note">
+      <h3 id="growth-title"></h3>
+      <ol id="growth-list"></ol>
+      <div id="growth-forks"></div>
+      <h3>궁극기</h3>
+      <dl id="growth-ults"></dl>
+      <p class="dim">전직한 뒤 몬스터를 쓰러뜨리면 게이지가 찹니다. 다 차면 E 키나 화면의 궁극기 버튼으로 씁니다.</p>
+      <button id="growth-close">닫기</button>
+    </div></div>
+  </section>
+  <section id="shop" class="book" hidden>
+    <header><button class="back" data-view="lobby">뒤로</button><h2>상점</h2>
+    <div id="own"><span class="money"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="coin"></svg><b title="코인" id="own-coins">0</b></span><span class="money"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="gem"></svg><b title="보석" id="own-gems">0</b></span><span class="money"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="silver"></svg><b title="은실" id="own-silver">0</b></span></div></header>
+    <div id="tabs" class="row"><button id="tab-boxes">상자</button><button id="tab-today">오늘의 의상</button><button id="tab-looks">옷장</button></div>
+    <div class="body">
+    <div id="boxes"></div>
+    <div id="today" hidden></div>
+    <div id="looks" hidden></div>
+    <p id="shop-note" class="dim">영혼석은 가진 캐릭터의 것만 나오고, 캐릭터 화면에서 강화할 때 씁니다.</p>
+    </div>
+    <div id="fitting" class="over" role="dialog" aria-label="의상 미리 보기" hidden><div class="note">
+      <h3 id="fit-name"></h3>
+      <p id="fit-text"></p>
+      <canvas id="fit-view" width="150" height="84"></canvas>
+      <div id="fit-jobs" class="row"></div>
+      <div class="row"><button id="fit-close">닫기</button><button id="fit-buy" class="money"></button></div>
+    </div></div>
+    <div id="reveal" role="dialog" aria-live="polite" hidden><div class="note">
+      <div id="reveal-art"></div>
+      <h3 id="reveal-name"></h3>
+      <p id="reveal-text"></p>
+      <div class="row"><button id="reveal-close">닫기</button><button id="reveal-again"></button></div>
+    </div></div>
+  </section>
+  <section id="options" class="book" hidden>
+    <header><button class="back" data-view="lobby">뒤로</button><h2>설정</h2></header>
+    <div class="body">
+    <div class="note">
+      <div class="volume">
+        <label for="set-sfx">효과음</label><input id="set-sfx" class="vol" data-k="sfx" type="range" min="0" max="10" step="1"><output id="set-sfx-out"></output>
+        <label for="set-music">배경 음악</label><input id="set-music" class="vol" data-k="music" type="range" min="0" max="10" step="1"><output id="set-music-out"></output>
+      </div>
+      <div class="row"><button id="show-how">게임 방법</button><button id="show-record">내 기록</button></div>
+      <button class="turn" hidden>가로로 보기</button>
+      <div class="row"><button id="show-backup">저장 코드</button><button id="open-all"></button></div>
+      <p id="admin-on" class="only-here" hidden><b>관리자 모드가 켜져 있습니다.</b> 모든 맵과 캐릭터가 열리고 재화가 무한입니다. 지금 하는 일은 원래 기록과 저장 코드에 남지 않고, 끄면 원래대로 돌아갑니다.</p>
+      <div id="admin" hidden>
+        <label for="admin-pass">관리자 비밀번호</label>
+        <div><input id="admin-pass" type="password" autocomplete="off" maxlength="64"><button id="admin-go">확인</button></div>
+        <p id="admin-say" class="say" role="status"></p>
+      </div>
+    </div>
+    </div>
+  </section>
+  <section id="how" class="book" hidden>
+    <header><button class="back" data-view="options">뒤로</button><h2>게임 방법</h2></header>
+    <div class="body">
+    <div class="note">
+      <ul>
+        <li><b>목표</b>8분을 버티고 보스를 쓰러뜨리면 다음 맵이 열립니다.</li>
+        <li><b>이동</b>PC는 WASD나 방향키, 휴대폰은 왼쪽 아래 방향키입니다. 화면 아무 데나 끌어도 움직입니다.</li>
+        <li><b>대시</b>PC는 스페이스바, 휴대폰은 대시 버튼입니다. 빠르게 움직이지만 피해는 그대로 받습니다. 녹스와 수호기사의 대시는 다릅니다.</li>
+        <li><b>스킬</b>쿨타임마다 저절로 나갑니다. 물리 스킬은 힘, 마법 스킬은 마력이 피해를 정합니다.</li>
+        <li><b>레벨업</b>하늘색 경험치 조각을 모으면 카드를 하나 고릅니다. PC는 숫자 키로도 고릅니다.</li>
+        <li><b>빨간 표시</b>큰 공격이 올 곳입니다. 바로 벗어나세요.</li>
+        <li><b>궁극기</b>3레벨까지 강화한 캐릭터가 전직하면 쓸 수 있습니다. 몬스터를 쓰러뜨려 게이지를 채우고, PC는 E 키, 휴대폰은 궁극기 버튼을 누릅니다.</li>
+        <li><b>강화</b>영혼석 100개로 캐릭터의 레벨을 올립니다. 스탯과 스킬이 강해집니다. 영혼석은 판이 끝나면 그 판에서 쓴 캐릭터의 것을 얻고, 상자에서도 나옵니다.</li>
+        <li><b>재화</b>몬스터를 쓰러뜨리면 코인을 얻고, 가끔 떨어지는 보라색 보석은 주워야 얻습니다. 져도 남습니다.</li>
+        <li><b>일시정지</b>PC는 Esc나 P 키, 휴대폰은 오른쪽 위 버튼입니다. 난이도는 맵을 고를 때 정합니다.</li>
+      </ul>
+    </div>
+    </div>
+  </section>
+  <section id="record" class="book" hidden>
+    <header><button class="back" data-view="options">뒤로</button><h2>내 기록</h2></header>
+    <div class="body">
+    <div class="note">
+      <dl>
+        <div><dt>열린 맵</dt><dd id="rec-places"></dd></div>
+        <div><dt>쓸 수 있는 캐릭터</dt><dd id="rec-heroes"></dd></div>
+        <div><dt>승리</dt><dd id="rec-wins"></dd></div>
+        <div><dt>가장 오래 버틴 시간</dt><dd id="rec-time"></dd></div>
+        <div><dt>가장 빠른 승리</dt><dd id="rec-fast"></dd></div>
+        <div><dt>최다 처치</dt><dd id="rec-kills"></dd></div>
+      </dl>
+      <p id="rec-where" class="dim"></p>
+    </div>
+    </div>
+  </section>
+  <section id="backup" class="book" hidden>
+    <header><button class="back" data-view="options">뒤로</button><h2>저장 코드</h2></header>
+    <div class="body">
+    <div class="note">
+      <p>저장 코드는 지금까지의 기록을 긴 글자로 바꾼 것입니다. 코인, 보석, 은실, 캐릭터와 강화, 의상, 열린 맵, 내 기록이 모두 들어 있습니다.</p>
+      <p id="where" class="only-here"><b id="where-title"></b><span id="where-text"></span></p>
+      <h3>기록 보관하기</h3>
+      <ol><li>아래의 코드 복사를 누릅니다.</li><li>메모장이나 나에게 보내는 메시지에 붙여 넣어 둡니다.</li></ol>
+      <textarea id="code-out" readonly rows="3" spellcheck="false" aria-label="지금 기록의 저장 코드"></textarea>
+      <button id="code-copy">코드 복사</button>
+      <p id="copy-say" class="say" role="status"></p>
+      <h3>기록 불러오기</h3>
+      <ol><li>다른 기기나 새 브라우저에서 게임을 열고 이 화면으로 옵니다.</li><li>보관해 둔 코드를 아래에 붙여 넣고 불러오기를 누릅니다.</li></ol>
+      <textarea id="code-in" rows="3" spellcheck="false" autocomplete="off" aria-label="불러올 저장 코드" placeholder="여기에 코드를 붙여 넣으세요"></textarea>
+      <button id="code-load">불러오기</button>
+      <div id="swap" role="alertdialog" aria-labelledby="swap-title" hidden>
+        <b id="swap-title">지금 기록을 바꿀까요?</b>
+        <dl><div><dt>지금</dt><dd id="swap-now"></dd></div><div><dt>바꾼 뒤</dt><dd id="swap-new"></dd></div></dl>
+        <div class="row"><button id="swap-no">그만두기</button><button id="swap-yes">바꾸기</button></div>
+      </div>
+      <p id="code-say" class="say" role="status"></p>
+      <div id="others" hidden>
+        <h3>다른 기록</h3>
+        <ul id="others-list"></ul>
+      </div>
+      <h3>알아 두기</h3>
+      <ul>
+        <li>코드에는 복사한 때까지의 기록만 담깁니다. 더 플레이했다면 새로 복사하세요.</li>
+        <li>코드를 가진 사람은 누구나 같은 기록으로 시작할 수 있습니다.</li>
+      </ul>
+    </div>
+    </div>
+  </section>
+</div>
+<div id="menu" hidden>
+  <section>
+    <header><h1 id="menu-title">일시정지</h1><p id="menu-text"></p></header>
+    <div class="body">
+    <dl id="score" hidden>
+      <div><dt>버틴 시간</dt><dd id="score-time"></dd></div>
+      <div><dt>레벨</dt><dd id="score-level"></dd></div>
+      <div><dt>처치</dt><dd id="score-kills"></dd></div>
+    </dl>
+    <div id="loot" hidden>
+      <span class="dim">얻은 재화</span>
+      <span class="money"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="coin"></svg>코인 <b id="loot-coins"></b></span>
+      <span class="money"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="gem"></svg>보석 <b id="loot-gems"></b></span>
+      <span id="loot-soul" class="money"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="soul"></svg>영혼석 <b id="loot-souls"></b></span>
+      <small id="loot-all" class="dim"></small>
+    </div>
+    <div id="build" hidden></div>
+    <div class="volume">
+        <label for="vol-sfx">효과음</label><input id="vol-sfx" class="vol" data-k="sfx" type="range" min="0" max="10" step="1"><output id="vol-sfx-out"></output>
+        <label for="vol-music">배경 음악</label><input id="vol-music" class="vol" data-k="music" type="range" min="0" max="10" step="1"><output id="vol-music-out"></output>
+      </div>
+    <button class="turn" hidden>가로로 보기</button>
+    <details id="tuning" hidden>
+      <summary>시험용 숫자 조절</summary>
+      <label for="goblin-speed">고블린 이동 속도 <output id="goblin-speed-out"></output></label>
+      <input id="goblin-speed" type="range" min="4" max="12" step="0.5">
+      <label for="slash-interval">베기 쿨타임 (초) <output id="slash-interval-out"></output></label>
+      <input id="slash-interval" type="range" min="0.5" max="2.5" step="0.1">
+      <label for="slash-reach">베기 범위 <output id="slash-reach-out"></output></label>
+      <input id="slash-reach" type="range" min="60" max="160" step="10">
+      <button id="reset">처음 값으로</button>
+    </details>
+    </div>
+    <nav><button id="start">계속하기</button><button id="restart" hidden>처음부터 다시</button><button id="to-pick">맵 고르기</button><button id="to-title">메뉴로</button></nav>
+  </section>
+</div>
+</div>
+<script src="phaser.min.js?v=e92ddef1"></script>
+<script src="config.js?v=8343a6ee"></script>
+<script src="art.js?v=8605cbce"></script>
+<script src="costumes.js?v=a657959f"></script>
+<script src="skins.js?v=c0195069"></script>
+<script src="monsters.js?v=ecbf01dc"></script>
+<script src="forest.js?v=aa18aa38"></script>
+<script src="slimes.js?v=73bcf762"></script>
+<script src="graves.js?v=70eeef45"></script>
+<script src="foes.js?v=abe518f3"></script>
+<script src="summons.js?v=7fad556d"></script>
+<script src="effects.js?v=f31edd3f"></script>
+<script src="fx.js?v=924f27dd"></script>
+<script src="skinfx.js?v=2392dc2d"></script>
+<script src="ults.js?v=9f799dcb"></script>
+<script src="brews.js?v=65c28a66"></script>
+<script src="shades.js?v=63c6576a"></script>
+<script src="icons.js?v=eb2b73c9"></script>
+<script src="title.js?v=99b4552e"></script>
+<script src="sound.js?v=8ad96d9f"></script>
+<script src="game.js?v=2537c58c"></script>
+<script src="shop.js?v=830d65e7"></script>
+<script src="wardrobe.js?v=5d051fe1"></script>
+<script src="savecode.js?v=e054c17a"></script>
+<script src="admin.js?v=9c37adb0"></script>
+<script src="cloud.js?v=0410c575"></script>
+</body>
+</html>
