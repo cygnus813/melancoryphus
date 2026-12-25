@@ -1,0 +1,1 @@
+const FIREBASE = {"apiKey": "AIzaSyCzPqp1C1oYPc1deqAi0FI42DnQqJkwfV4", "authDomain": "melancoryphus.firebaseapp.com", "projectId": "melancoryphus", "storageBucket": "melancoryphus.firebasestorage.app", "messagingSenderId": "1039596319591", "appId": "1:1039596319591:web:2009df4b7e9313f2b535c2"};

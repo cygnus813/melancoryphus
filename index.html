@@ -5,6 +5,7 @@
 <title>멜란코리푸스</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="ui.css?v=55ebf80d">
+<link rel="stylesheet" href="login.css?v=02555274">
 <meta name="description" content="다크 판타지 뱀서류 로그라이크. 몰려오는 적을 버티고 보스를 쓰러뜨리세요.">
 <meta property="og:title" content="멜란코리푸스">
 <meta property="og:description" content="다크 판타지 뱀서류 로그라이크. 몰려오는 적을 버티고 보스를 쓰러뜨리세요.">
@@ -57,6 +58,7 @@
   <section id="home">
     <h1 class="logo" aria-label="Melancoryphus"></h1>
     <button id="play" disabled>불러오는 중</button>
+    <button id="login">구글로 로그인</button><span id="login-name"></span><p id="login-say" class="say" role="status"></p>
     <button class="turn" hidden>가로로 보기</button>
   </section>
   <section id="lobby" hidden>
@@ -153,6 +155,17 @@
       <div class="volume">
         <label for="set-sfx">효과음</label><input id="set-sfx" class="vol" data-k="sfx" type="range" min="0" max="10" step="1"><output id="set-sfx-out"></output>
         <label for="set-music">배경 음악</label><input id="set-music" class="vol" data-k="music" type="range" min="0" max="10" step="1"><output id="set-music-out"></output>
+      </div>
+      <div id="account" class="only-here">
+        <b id="account-title"></b><span id="account-text"></span>
+        <button id="account-in">구글로 로그인</button>
+        <div class="row"><button id="account-out" hidden>로그아웃</button><button id="account-drop" hidden>계정 지우기</button></div>
+        <div id="erase" hidden>
+          <span>계정에 저장된 기록이 지워지고 되돌릴 수 없습니다. 이 기기의 기록은 남습니다. 본인 확인을 위해 구글 로그인 창이 한 번 더 열립니다.</span>
+          <div class="row"><button id="erase-no">그만두기</button><button id="erase-yes">지우기</button></div>
+        </div>
+        <p id="account-say" class="say" role="status"></p>
+        <span class="dim">구글에서 받은 이름과 이메일, 게임 기록만 저장합니다.</span>
       </div>
       <div class="row"><button id="show-how">게임 방법</button><button id="show-record">내 기록</button></div>
       <button class="turn" hidden>가로로 보기</button>
@@ -273,6 +286,7 @@
 </div>
 </div>
 <script src="phaser.min.js?v=e92ddef1"></script>
+<script src="account.js?v=d48bca4e"></script>
 <script src="config.js?v=8343a6ee"></script>
 <script src="art.js?v=8605cbce"></script>
 <script src="costumes.js?v=a657959f"></script>
@@ -298,5 +312,8 @@
 <script src="savecode.js?v=e054c17a"></script>
 <script src="admin.js?v=9c37adb0"></script>
 <script src="cloud.js?v=0410c575"></script>
+<script src="firebase.min.js?v=2fde427f"></script>
+<script src="firebase-config.js?v=17831e53"></script>
+<script src="login.js?v=1c1ebfe4"></script>
 </body>
 </html>
