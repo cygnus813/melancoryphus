@@ -39,6 +39,7 @@ function beastTextures(s) {
 function beastPose(g, p, time) {
   if (g.state === 'down') return 'down';
   if (BEASTS[g.type].slime) return slimePose(g, p, time);
+  if (g.type === 'drummer' && g.state === 'chase') return Math.sin(time * 9) > 0 ? 'ready' : 'stand'; // 걸으면서도 북을 친다
   if (g.state === 'windup' || g.state === 'charge' || g.state === 'aim' || g.z) return 'ready';
   if (g.state === 'rush' || (g.state === 'rest' && g.big)) return 'strike';
   if (!g.big && !g.stun && Math.hypot(p.x - g.x, p.y - g.y) < PLAYER_R + g.r + 10) return Math.sin(time * 11 + g.r + g.maxHp) > 0 ? 'ready' : 'strike'; // 붙으면 단검을 휘두른다

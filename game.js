@@ -1,4 +1,4 @@
-// 멜란코리푸스. 고블린 숲, 슬라임 늪, 잊힌 묘지의 맵 아홉 곳: 캐릭터와 직업, 스킬과 속성, 레벨업, 전직, 엘리트와 보스
+// 멜란코리푸스. 고블린 숲, 슬라임 늪, 잊힌 묘지, 오크 군락지의 맵 열두 곳: 캐릭터와 직업, 스킬과 속성, 레벨업, 전직, 엘리트와 보스
 const RES = 2; // 고해상도 화면에서 흐려지지 않도록 2배로 그린다
 const WALL = 56;
 const PLAYER_R = 17, GOBLIN_R = 14;
@@ -47,10 +47,10 @@ function makeTextures(s) {
   });
 }
 const PLACES = Object.keys(CONFIG.places);
-const BOSSES = [...PLACES.map(p => CONFIG.places[p].boss), ...RULE.bosses.types], ELITES = ['hob', 'spike', 'ghoul', 'knight', ...RULE.elites.types], BIG = [...BOSSES, ...ELITES];
+const BOSSES = [...PLACES.map(p => CONFIG.places[p].boss), 'twinAxe', ...RULE.bosses.types], ELITES = ['hob', 'spike', 'ghoul', 'knight', 'berserk', 'drummer', ...RULE.elites.types], BIG = [...BOSSES, ...ELITES];
 // 부채꼴의 테두리 점
 const fan = ({ x, y, a, half }, r) => [{ x, y }, ...Array.from({ length: 19 }, (_, i) => { const b = a + half * (i / 9 - 1); return { x: x + Math.cos(b) * r, y: y + Math.sin(b) * r }; })];
-const BLOOD = { slime: 0x6fcf5a, small: 0x94e06a, blue: 0x3f8fe0, spike: 0xa45ad0, king: 0x2fae7a, toxic: 0xd4649f, abyss: 0x40559c, undead: 0xefe6cf, boneKing: 0xefe6cf, knight: 0xb9c2d6, ghost: 0xd8eef6, echo: 0xd8eef6, banshee: 0xaab4d4, ghoul: 0x8a3a4a, keeper: 0x8a3a4a, ...GOLEM_DUST };
+const BLOOD = { slime: 0x6fcf5a, small: 0x94e06a, blue: 0x3f8fe0, spike: 0xa45ad0, king: 0x2fae7a, toxic: 0xd4649f, abyss: 0x40559c, undead: 0xefe6cf, boneKing: 0xefe6cf, knight: 0xb9c2d6, ghost: 0xd8eef6, echo: 0xd8eef6, banshee: 0xaab4d4, ghoul: 0x8a3a4a, keeper: 0x8a3a4a, ...ORC_DUST, ...GOLEM_DUST };
 
 /* ---------- 게임 ---------- */
 class Arena extends Phaser.Scene {
@@ -111,6 +111,7 @@ class Arena extends Phaser.Scene {
     this.flurry = null;   // 녹스: 이어서 던질 단검
     this.steps = CONFIG.shade.most; // 녹스: 모아 둔 대시
     this.slicks = [];     // 모르텐의 병이 남긴 웅덩이 (brews.js)
+    this.readyHeroes3();  // 루벤, 멜리사, 네리사 (heroes3.js)
     const { arena } = CONFIG, char = this.char = heroOf(this.who, this.work, this.rival ? RULE.level : undefined);
     const maxHp = Math.round(char.health * CONFIG.player.healthPerPoint);
     // 이번 판의 능력치. 카드는 CONFIG가 아니라 여기를 바꾼다
@@ -160,7 +161,7 @@ class Arena extends Phaser.Scene {
     Object.assign(this.player, { x: arena.width / 2, y: arena.height / 2, aim: 0, walk: 0, hurt: 0, flip: false, cast: 0, dash: null, yank: null, sick: 0, maxHp, hp: maxHp, fall: 0 });
     this.swing = null; this.lastSide = -1; this.spin = null; this.jab = null; this.jabAgain = 0;
     this.wait = Object.fromEntries(char.skills.map(k => [k, 0]));  // 스킬마다 남은 쿨타임
-    this.dealt = Object.fromEntries([...char.skills, 'charge', 'surge', 'shade', 'venom', 'fireBrew', 'iceBrew'].map(k => [k, 0])); // 스킬마다 준 피해
+    this.dealt = Object.fromEntries([...char.skills, 'charge', 'surge', 'shade', 'venom', 'fireBrew', 'iceBrew', 'vine', 'pollen', 'tendril'].map(k => [k, 0])); // 스킬마다 준 피해
     this.time_ = 0; this.kills = 0; this.hits = 0;
     this.freeze = 0; this.shake = 0;
     this.result = null;   // 'win' 또는 'lose'
@@ -211,11 +212,12 @@ class Arena extends Phaser.Scene {
     this.brewing(dt);
     this.flurrying(dt);
     this.tendShades(dt);
+    this.tendHeroes3(dt);
     this.healing(dt);
     this.runUlt(dt);
     if (!this.result) this.attack(dt);
     this.moveBolts(dt);
-    this.moveShots(dt);
+    this.moveShots(dt * (1 - this.boon('halt'))); // 자정: 몬스터가 쏜 것도 거의 멈춘다
     this.raining(dt);
     this.collect(dt);
     this.schedule();
@@ -311,7 +313,7 @@ class Arena extends Phaser.Scene {
   progress(goal) {
     const { stats, char } = this;
     if (goal === 'blend') return stats[char.skills[0]] + (stats[char.skills[1]] || 0);
-    return { sweeps: this.sweeps, streak: this.streak, level: this.level, hurt: this.hurtSum, cast: this.casts, brink: this.brink, drained: this.drained, dolls: this.slain.doll || 0, needles: this.slain.needle || 0, backs: this.backs, spreads: this.spreads, cuts: this.slain.shade || 0 }[goal] ?? (stats[goal] || 0);
+    return { sweeps: this.sweeps, streak: this.streak, level: this.level, hurt: this.hurtSum, cast: this.casts, brink: this.brink, drained: this.drained, dolls: this.slain.doll || 0, needles: this.slain.needle || 0, backs: this.backs, spreads: this.spreads, cuts: this.slain.shade || 0, tolls: this.slain.bell || 0, blooms: this.blooms, waves: this.slain.tide || 0 }[goal] ?? (stats[goal] || 0);
   }
   jobReady(job) { return Object.entries(CONFIG.promotions[job].goals).every(([goal, need]) => this.progress(goal) >= need); }
 
@@ -528,13 +530,15 @@ class Arena extends Phaser.Scene {
   // 대시: 움직이는 방향으로 빠르게 이동한다. 피해는 그대로 받는다
   // 수호기사의 방패 돌진(charge)은 부딪힌 몬스터를 날리고, 달리는 동안 피해를 받지 않는다
   active() { return this.perk('active') || CONFIG.jobs[this.work].active || 'dash'; }
-  activeWait() { return this.active() === 'dash' ? this.boon('dash') || CONFIG.dash.interval : this.cooldown(this.active()); }
+  activeWait() { return this.active() === 'dash' ? this.boon('dash') || CONFIG.dash.interval * (1 - this.sk('prune', 'quick')) : this.cooldown(this.active()); }
   useActive() {
     const p = this.player, k = this.active();
+    if (this.canRewind()) return this.turnBack(); // 루벤: 대시한 뒤 한 번 더
     if ((k === 'shade' ? !this.steps : this.activeIn) || p.dash || this.ult?.still || this.result || this.choices) return;
     const d = p.dir || { x: p.flip ? -1 : 1, y: 0 };
     sound(k);
     p.dash = { k, x: d.x, y: d.y, left: CONFIG[k].time, hit: new Set(), safe: k === 'charge' };
+    this.dashStart(p.dash);
     if (k !== 'shade') { this.activeIn = this.activeWait(); return; }
     this.steps--;
     p.dash.path = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
@@ -601,14 +605,14 @@ class Arena extends Phaser.Scene {
   addGoblin() {
     if (this.rival) return this.addRivalGolem();
     const { extra, monster } = this.land;
-    const other = extra && this.time_ >= extra.from && Math.random() < extra.share && this.goblins.filter(g => g.type === extra.type).length < extra.most;
-    return this.addSmall(other ? extra.type : monster, ...this.spawnPoint());
+    const other = [].concat(extra || []).find(e => this.time_ >= e.from && Math.random() < e.share && this.few(e.type, e.most));
+    return this.addSmall(other ? other.type : monster, ...this.spawnPoint());
   }
   addSmall(type, x, y) {
     const wave = this.wave(), { land } = this, c = CONFIG[type], per = CONFIG.goblin.healthPerPoint;
     return this.addEnemy(type, x, y, {
       hp: Math.max(per, Math.round(wave.health * land.health * this.hard.health * (type === 'goblin' ? 1 : c.health)) * per),
-      strength: Math.max(1, Math.round((wave.strength * land.strength + (c.weak ? 1 : 0)) * (c.weak ? c.strength : 1))),
+      strength: Math.max(1, Math.round((wave.strength * land.strength + (c.weak ? 1 : 0)) * (c.strength ?? 1))),
       r: c.radius || GOBLIN_R, speed: c.speed });
   }
 
@@ -655,7 +659,7 @@ class Arena extends Phaser.Scene {
           p.x = clamp(g.x - dx / d * touch, PLAYER_R, arena.width - PLAYER_R);
           p.y = clamp(g.y - dy / d * touch, PLAYER_R, arena.height - PLAYER_R);
         } else if (!g.big) { g.x = p.x + dx / d * touch; g.y = p.y + dy / d * touch; }
-        if (!p.hurt && !this.immune && !this.result && !(g.iced && !g.big)) this.playerHit(g.state === 'rush' ? CONFIG[g.type].rush.damage : g.strength);
+        if (!p.hurt && !this.immune && !this.result && !(g.iced && !g.big) && !(g.swept > this.time_)) this.playerHit(g.state === 'rush' ? CONFIG[g.type].rush.damage : g.strength);
       }
       this.bumpMinions(g);
       if (g.fixed) Object.assign(g, g.fixed); // 포탑은 밀려나지 않는다
@@ -868,6 +872,7 @@ class Arena extends Phaser.Scene {
   moveShots(dt) {
     const p = this.player, { arena } = CONFIG;
     this.shots = this.shots.filter(s => {
+      s.steer?.(dt); // 도는 도끼 (orcs.js)
       s.x += Math.cos(s.a) * s.speed * dt; s.y += Math.sin(s.a) * s.speed * dt; s.life -= dt;
       const hit = !this.result && !this.immune && Math.hypot(s.x - p.x, s.y - p.y) < s.size + PLAYER_R * .7;
       if (hit && !p.hurt) this.playerHit(s.damage);
@@ -956,7 +961,8 @@ class Arena extends Phaser.Scene {
     if (this.jab && (this.jab.age += dt) > .24) this.jab = null;
     if (this.jabAgain && !(this.jabAgain = Math.max(0, this.jabAgain - dt))) this.jabOn();
     const use = { slash: () => this.slash('slash'), reap: () => this.slash('reap'), nova: () => this.shadowBurst(1), spin: () => this.whirl(1), bolt: () => this.shoot('bolt'), fireball: () => this.shoot('fireball'), lance: () => this.stab(1), electric: () => this.storm(), orbs: () => this.shoot('orbs'), ward: () => this.guard(),
-      shot: () => this.shoot('shot'), power: () => this.shoot('power'), spirit: () => this.whisper(), rain: () => this.volley(), needle: () => this.shoot('needle'), chakram: () => this.hurl(), flask: () => this.throwFlask(), dagger: () => this.throwDaggers(), frost: () => this.chillAround() };
+      shot: () => this.shoot('shot'), power: () => this.shoot('power'), spirit: () => this.whisper(), rain: () => this.volley(), needle: () => this.shoot('needle'), chakram: () => this.hurl(), flask: () => this.throwFlask(), dagger: () => this.throwDaggers(), frost: () => this.chillAround(),
+      seed: () => this.sowSeeds(), stream: () => this.squirt() };
     for (const k of this.char.skills) {
       this.wait[k] = Math.max(0, this.wait[k] - dt);
       if (!this.result && use[k] && this.stats[k] && !this.wait[k] && use[k]()) { this.wait[k] = this.cooldown(k); if (k !== 'electric' && k !== 'rain') sound(k); }
@@ -1119,7 +1125,8 @@ class Arena extends Phaser.Scene {
     this.dealt[k] += real;
     if (this.bossMax && BOSSES.includes(g.type)) this.fill(real / this.bossMax * 100 * CONFIG.gauge.bossHurt);
     if (g.big) push *= ELITES.includes(g.type) && g.state !== 'rush' ? .2 : 0;
-    g.hp -= damage; if (k !== 'venom') g.flash = .12; // 중독은 자주 들어가므로 번쩍이지 않는다
+    const quiet = k === 'venom' || k === 'pollen'; // 독은 자주 들어간다
+    g.hp -= damage; if (!quiet) g.flash = .12; // 중독은 자주 들어가므로 번쩍이지 않는다
     if (!g.big && g.hp > 0 && g.hp < g.maxHp * this.perk('finish')) { g.hp = 0; this.flare('slice', g.x, g.y - 10, { r: 40, ink: this.tone(GLOW.blood) }); } // 사신: 바로 처치
     if (this.perk('drain')) { // 밤의 군주: 준 피해의 일부를 회복
       this.sip += real * this.perk(g.big ? 'drainBig' : 'drain');
@@ -1127,7 +1134,7 @@ class Arena extends Phaser.Scene {
       this.sip -= n;
       this.mend(n);
     }
-    if (k !== 'flame' && k !== 'venom') this.flare('hit', g.x, g.y - 10, { a: push ? dir : g.x, ink: this.inkOf(k), big: g.hp <= 0 });
+    if (k !== 'flame' && !quiet) this.flare('hit', g.x, g.y - 10, { a: push ? dir : g.x, ink: this.inkOf(k), big: g.hp <= 0 });
     if (element === 'electric') this.numb(g);
     const out = g.hp <= 0 && !this.canRise(g); // 다시 일어날 해골은 아직 처치가 아니다
     if (out) this.slain[k] = (this.slain[k] || 0) + 1;
@@ -1135,21 +1142,22 @@ class Arena extends Phaser.Scene {
       g.stun = g.big ? 0 : Math.max(g.stun, feel.stun * push);
       g.vx = Math.cos(dir) * feel.knockback * push; g.vy = Math.sin(dir) * feel.knockback * push;
     }
-    if (this.numbers.length < (k === 'venom' ? 18 : 45)) this.number(g.x, g.y - 6 - g.r * 2, String(Math.round(damage)), element === 'fire' ? '#ffb27a' : element === 'electric' ? '#fff07a' : element === 'dark' ? '#dcbcff' : element === 'wind' ? '#9ff5d6' : element === 'ice' ? '#b8ecff' : element === 'poison' ? '#c6ff3d' : type === 'magic' ? '#cdbcff' : '#fff3d6');
-    if (k !== 'venom' || g.hp <= 0) this.burst(g.x, g.y - 10, BLOOD[g.type] || 0x9fd44e, g.hp <= 0 ? 12 : 5, push ? dir : undefined);
+    if (this.numbers.length < (quiet ? 18 : 45)) this.number(g.x, g.y - 6 - g.r * 2, String(Math.round(damage)), k === 'pollen' || k === 'ult-pollinator' ? '#dcb8ff' : element === 'water' ? '#9fd8ff' : element === 'fire' ? '#ffb27a' : element === 'electric' ? '#fff07a' : element === 'dark' ? '#dcbcff' : element === 'wind' ? '#9ff5d6' : element === 'ice' ? '#b8ecff' : element === 'poison' ? '#c6ff3d' : type === 'magic' ? '#cdbcff' : '#fff3d6');
+    if (!quiet || g.hp <= 0) this.burst(g.x, g.y - 10, BLOOD[g.type] || 0x9fd44e, g.hp <= 0 ? 12 : 5, push ? dir : undefined);
     // 인챈트: 물리 공격에 닿은 몬스터마다 따로 확률을 굴린다
     const lit = e => !this.mute && type === 'physical' && !k.startsWith('ult-') && this.stats[e] && Math.random() < CONFIG[e].chance + this.sk(e, 'chance') + this.perk('chance');
     if (lit('shock')) this.lightning(g, 'shock');
     if (lit('flame')) this.ignite(g, 'flame', this.damage('flame'), CONFIG.flame.time + this.sk('flame', 'time'));
     if (g.hp <= 0) {
       if (out && element !== 'none') this.casts++;
+      this.lastBlow = k;
       this.kill(g);
     }
   }
 
   // 이동 속도에 곱하는 값. 감전, 서리, 빙결 중 가장 센 것만 적용한다
   slowed(g) {
-    return 1 - Math.max(g.numbLeft && g.big ? CONFIG.numb.slow : 0, g.chillLeft ? g.chill : 0, g.iced ? this.perk('iceSlow') : 0);
+    return this.hype(g) * (1 - Math.max(g.numbLeft && g.big ? CONFIG.numb.slow : 0, g.chillLeft ? g.chill : 0, g.iced ? this.perk('iceSlow') : 0));
   }
 
   // 얼음 고리칼을 던진다. 칼날 무희는 두 번째 고리칼을 다른 쪽의 몬스터에게 던진다
@@ -1425,6 +1433,7 @@ class Arena extends Phaser.Scene {
         this.strike(g, (b.damage ?? this.damage(b.k)) * (b.home === g ? this.lockOn(g) : 1), b.a, b.k === 'orbs' ? .15 : .35, b.from || b.k);
         if (b.k === 'bolt' && !b.chip && b.hit.size === 1 && this.sk('bolt', 'split')) this.chips.push({ x: b.x, y: b.y, a: b.a, g });
         if (b.k === 'dagger') this.stamp(g);
+        if (b.k === 'seed') this.seedHit(g);
         if (b.k === 'bolt') this.burst(b.x, b.y - 10, this.tone(GLOW.magic)[1], 5);
         if (this.kills > before && ++b.kills === 2) this.sweeps++;
         if (this.result) break;
@@ -1485,6 +1494,7 @@ class Arena extends Phaser.Scene {
     if (g.burn?.k === 'flame' && this.sk('flame', 'spread'))
       for (const o of this.goblins) if (!o.burn && Math.hypot(o.x - g.x, o.y - g.y) < CONFIG.flame.spread * this.reachRate()) this.ignite(o, 'flame', g.burn.damage, CONFIG.flame.time);
     this.spreadFrom(g);
+    this.onKill(g);
     g.shadow.destroy();
     this.kills++;
     if (this.raging) this.brink++;
@@ -1637,6 +1647,7 @@ class Arena extends Phaser.Scene {
     }
 
     this.drawTraps(dt); // 경쟁전의 함정과 골렘의 빛 (rival.js)
+    this.drawOrcs(); // 북소리, 기절, 분노 (orcs.js)
 
     // 화살비: 떨어질 곳과 내려오는 화살
     for (const { x, y, r, left } of this.rains) if (left < CONFIG.rain.delay) {
@@ -1660,7 +1671,9 @@ class Arena extends Phaser.Scene {
       else if (windup && Math.sin(t * 30) > 0) g.body.setTint(0xff9a7a);
       else if (g.numbLeft) g.body.setTint(Math.sin(t * 40) > 0 ? 0xfff07a : 0x9fd0ff);
       else if (g.iced) g.body.setTint(0x7fd0ff);
-      else if (g.venom) g.body.setTint(0xc88aff);
+      else if (g.halted > this.time_) g.body.setTint(0xffe08a);
+      else if (g.venom || g.dust) g.body.setTint(0xc88aff);
+      else if (g.wet) g.body.setTint(0x9fd0ff);
       else if (g.burn) g.body.setTint(0xffa070);
       else if (g.chillLeft) g.body.setTint(0xb4dcff);
       else g.body.clearTint();
@@ -1669,8 +1682,8 @@ class Arena extends Phaser.Scene {
         const k = 1 - g.t / CONFIG[g.type].draw;
         this.arc.lineStyle(DOT * 1.4, 0xff8a70, .2 + k * .6).lineBetween(g.x + Math.cos(g.a) * 20, g.y - 8 + Math.sin(g.a) * 20, g.x + Math.cos(g.a) * (20 + 170 * k), g.y - 8 + Math.sin(g.a) * (20 + 170 * k));
       }
-      if (ELITES.includes(g.type) || g.half) { // 머리 위 체력
-        const w = 60, y = g.y - 64;
+      if (ELITES.includes(g.type) || g.half || g.pair) { // 머리 위 체력
+        const w = 60, y = g.y - (CONFIG[g.type].tall || 64);
         this.arc.fillStyle(0x150f1a, .9).fillRect(g.x - w / 2 - 2, y - 2, w + 4, 10).fillStyle(this.guarding(g) ? 0x9db4d8 : 0xf08a3c, 1).fillRect(g.x - w / 2, y, w * Math.max(0, g.hp) / g.maxHp, 6);
       }
       if (g.lick) { // 두꺼비의 혀
@@ -1723,11 +1736,11 @@ class Arena extends Phaser.Scene {
   }
 }
 
-Object.assign(Arena.prototype, SUMMONS, FOES, FX, BREWS, SHADES, RIVAL);
+Object.assign(Arena.prototype, SUMMONS, FOES, FX, BREWS, SHADES, HEROES3, RIVAL, ORC_FOES);
 Object.defineProperties(Arena.prototype, Object.getOwnPropertyDescriptors(ULTS)); // get이 있어 그대로 옮긴다
 
-const ACT = Object.fromEntries(['hob', 'lord', 'archer', 'wizard', 'goblinKing', 'spike', 'king', 'undead', 'ghost', 'ghoul', 'knight', 'toad', 'abyss', 'keeper', 'banshee', 'echo', 'boneKing', 'turret', 'golemR', 'golemBomb', 'golemBlink', ...RULE.elites.types, ...RULE.bosses.types].map(k => [k, Arena.prototype[k + 'Act']]));
-const ELITE_NAME = { hob: '홉고블린이', spike: '가시 슬라임이', ghoul: '구울이', knight: '해골 기사가' };
+const ACT = Object.fromEntries(['hob', 'lord', 'archer', 'wizard', 'goblinKing', 'spike', 'king', 'undead', 'ghost', 'ghoul', 'knight', 'toad', 'abyss', 'keeper', 'banshee', 'echo', 'boneKing', 'berserk', 'drummer', 'boar', 'twinShield', 'twinAxe', 'chief', 'turret', 'golemR', 'golemBomb', 'golemBlink', ...RULE.elites.types, ...RULE.bosses.types].map(k => [k, Arena.prototype[k + 'Act']]));
+const ELITE_NAME = { hob: '홉고블린이', spike: '가시 슬라임이', ghoul: '구울이', knight: '해골 기사가', berserk: '오크 광전사가', drummer: '오크 북잡이가' };
 // 흐려지는 몬스터의 진하기
 const SEEN = { ghost: g => g.faint ? .32 : .9, echo: (g, t) => .5 + Math.sin(t * 6) * .12, abyss: g => g.state === 'under' ? 0 : g.state === 'sink' ? g.t / .5 : 1, banshee: g => g.state === 'gone' ? 0 : 1, gDriller: g => g.state === 'under' ? 0 : g.state === 'sink' ? g.t / .5 : 1 };
 // 이름 뒤에 받침에 맞는 이/가를 붙인다
@@ -1796,10 +1809,11 @@ function jobHud(s) {
   $('job-now').textContent = s.job ? CARDS[s.job].name : '전직';
   $('job-effect').textContent = s.job ? CARDS[s.job].text(s) : '';
   $('job-effect').hidden = !s.job;
-  if ($('active').className !== s.active()) { $('active').className = s.active(); $('active-icon').innerHTML = iconOf(s.active()); }
+  const again = s.canRewind(), act = again ? 'rewind' : s.active();
+  if ($('active').className !== act) { $('active').className = act; $('active-icon').innerHTML = iconOf(act); }
   const shade = s.active() === 'shade';
-  $('active-name').textContent = s.active() === 'charge' ? '방패 돌진' : '대시';
-  $('active-wait').style.height = (shade && s.steps ? 0 : s.activeIn / s.activeWait() * 100) + '%';
+  $('active-name').textContent = s.active() === 'charge' ? '방패 돌진' : again ? '되감기' : '대시';
+  $('active-wait').style.height = (again || (shade && s.steps) ? 0 : s.activeIn / s.activeWait() * 100) + '%';
   $('steps').hidden = !shade;
   if (shade) [...$('steps').children].forEach((b, i) => b.classList.toggle('on', i < s.steps));
   const can = s.canUlt(), ready = can && s.gauge >= 100;
@@ -1883,9 +1897,9 @@ function begin(fresh) {
 /* ---------- 레벨업 카드 ---------- */
 const num = v => String(Math.round(v * 100) / 100);
 const percent = v => Math.round(v * 100) + '%';
-const TYPE = { physical: '물리', magic: '마법' }, ELEMENT = { none: '일반', fire: '불', electric: '전기', wind: '바람', dark: '어둠', ice: '얼음', poison: '독' };
+const TYPE = { physical: '물리', magic: '마법' }, ELEMENT = { none: '일반', fire: '불', electric: '전기', wind: '바람', dark: '어둠', ice: '얼음', poison: '독', water: '물' };
 // 스탯 카드는 now(지금 값)와 step(add 1이 바꾸는 양), 스킬 카드는 배울 때의 설명을 가진다
-const GOAL = { sweeps: '한 번에 2마리 처치', streak: '안 맞고 연속 처치', level: '레벨 달성', hurt: '피해 받기', cast: '속성 스킬로 처치', blend: '두 스킬 레벨 합', brink: '체력 절반 아래에서 처치', drained: '처치로 회복', dolls: '인형으로 처치', needles: '기본 공격으로 처치', backs: '돌아오는 고리칼로 처치', spreads: '독 옮기기', cuts: '대시로 처치' };
+const GOAL = { sweeps: '한 번에 2마리 처치', streak: '안 맞고 연속 처치', level: '레벨 달성', hurt: '피해 받기', cast: '속성 스킬로 처치', blend: '두 스킬 레벨 합', brink: '체력 절반 아래에서 처치', drained: '처치로 회복', dolls: '인형으로 처치', needles: '기본 공격으로 처치', backs: '돌아오는 고리칼로 처치', spreads: '독 옮기기', cuts: '대시로 처치', tolls: '종소리로 처치', blooms: '식인꽃으로 처치', waves: '해일로 처치' };
 const CARDS = {
   strength: { name: '힘', text: () => '물리 피해가 늘어납니다', now: s => s.stats.strength, show: num },
   magic: { name: '마력', text: () => '마법 피해가 늘어납니다', now: s => s.stats.magic, show: num },
@@ -1908,6 +1922,21 @@ const CARDS = {
   brand: { name: '표식', skill: true, text: () => `단검에 맞은 몬스터에게 표식이 ${CONFIG.brand.most}개까지 쌓입니다. 대시로 베면 터지며, 하나마다 대시 피해가 ${percent(CONFIG.brand.each)} 늘어납니다` },
   shadowlord: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.shadowlord.bonus)}, 대시한 자리에 분신이 ${CONFIG.promotions.shadowlord.linger}초 동안 남아 단검을 던짐` },
   phantom: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.phantom.bonus)}, 표식 ${CONFIG.brand.most}개를 터뜨리면 대시가 하나 바로 돌아옴 (${num(CONFIG.promotions.phantom.renew)}초마다)` },
+  hands: { name: '시곗바늘', skill: true, text: () => '긴 바늘과 짧은 바늘이 몸 둘레를 돌며 벱니다. 짧은 바늘은 느리지만 더 아픕니다' },
+  bell: { name: '종소리', skill: true, text: () => '두 바늘이 겹칠 때마다 시계 안의 몬스터가 모두 다칩니다' },
+  rewind: { name: '되감기', skill: true, text: () => `대시한 뒤 바로 대시를 한 번 더 누르면 ${CONFIG.rewind.back}초 전의 자리로 돌아가고, 그동안 잃은 체력의 ${percent(CONFIG.rewind.heal)}를 되찾습니다. ${CONFIG.rewind.interval}초마다 쓸 수 있습니다` },
+  tollkeeper: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.tollkeeper.bonus)}, 종소리에 맞은 몬스터가 ${num(CONFIG.promotions.tollkeeper.hush)}초 동안 멈춤. 엘리트와 보스는 멈추지 않고 느려짐` },
+  mainspring: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.mainspring.bonus)}, 처치할수록 바늘이 빨라지다가 시계 안이 크게 터지고, 처음보다 느린 속도로 다시 시작함. 느린 동안에는 바늘이 굵고 더 아픔` },
+  seed: { name: '씨앗 쏘기', skill: true, text: () => '씨앗에 맞아 쓰러진 몬스터의 자리에 식인꽃이 핍니다' },
+  flower: { name: '식인꽃', skill: true, text: () => `가까운 몬스터를 물고, 먹을수록 자랍니다. ${CONFIG.flower.most}송이까지 피고 ${CONFIG.flower.time}초 뒤에 집니다` },
+  prune: { name: '가지치기', skill: true, text: () => '대시로 스친 꽃이 자라고 시간을 새로 얻습니다' },
+  thornqueen: { job: true, text: () => `마법 피해 +${percent(CONFIG.promotions.thornqueen.bonus)}, 가까운 꽃끼리 가시덩굴로 이어져 닿은 몬스터를 찌르고 ${percent(CONFIG.vine.slow)} 느리게 함` },
+  pollinator: { job: true, text: () => `마법 피해 +${percent(CONFIG.promotions.pollinator.bonus)}, 꽃에 물리면 꽃가루 독이 쌓이고 ${CONFIG.pollen.most}개가 되면 터져 주위로 퍼짐. 독으로 쓰러진 자리에 꽃이 핌` },
+  stream: { name: '물줄기', skill: true, text: () => `약한 물줄기로 꿰뚫고 조금 밀어냅니다. 맞은 몬스터는 ${CONFIG.stream.wets}번까지 젖습니다` },
+  tide: { name: '해일', skill: true, text: () => `준비되면 대시한 쪽으로 해일이 나갑니다. 젖은 만큼 피해가 ${percent(CONFIG.tide.soak)}씩 늘어납니다` },
+  ebb: { name: '썰물', skill: true, text: () => `해일이 ${percent(CONFIG.skills.ebb[0].swift)} 빨리 차고, 지나간 곳의 경험치와 보석이 끌려옵니다` },
+  tidequeen: { job: true, text: () => `마법 피해 +${percent(CONFIG.promotions.tidequeen.bonus)}, 해일이 끝까지 간 뒤 ${percent(CONFIG.promotions.tidequeen.back)}의 피해로 돌아옴` },
+  abyssal: { job: true, text: () => `마법 피해 +${percent(CONFIG.promotions.abyssal.bonus)}, 몬스터가 두 배로 빨리 젖고, 흠뻑 젖은 몬스터를 심해의 촉수가 붙잡아 주위와 함께 조임. 엘리트와 보스는 느려짐` },
   doll: { name: '소환', skill: true, text: () => '인형이 대신 싸웁니다' },
   raise: { name: '부활', skill: true, text: () => `쓰러진 몬스터가 ${percent(CONFIG.raise.chance)} 확률로 되살아나 대신 싸웁니다` },
   spin: { name: '회전 베기', skill: true, text: () => '주위의 몬스터를 모두 벱니다' },
