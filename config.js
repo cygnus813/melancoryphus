@@ -13,7 +13,7 @@ const CONFIG = {
   },
 
   // 캐릭터 화면에 보이는 순서
-  order: ['johnson', 'jaina', 'gareth', 'nick', 'eleanor', 'mary', 'lena', 'iris', 'corvo', 'nox'],
+  order: ['johnson', 'jaina', 'gareth', 'nick', 'eleanor', 'mary', 'lena', 'iris', 'corvo', 'nox', 'ruben', 'melissa', 'nerissa'],
   // 아직 내놓지 않은 캐릭터. 여기에 적으면 캐릭터 목록, 상자, 의상에서 모두 빠진다. 비우면([]) 다시 나온다
   hidden: [],
   // 캐릭터: 시작 스탯과 속성, 직업. 직업은 캐릭터마다 하나로 정해져 있다
@@ -48,6 +48,15 @@ const CONFIG = {
     nox: { name: '녹스', element: 'dark', job: 'shadow',
       strength: 14, health: 8, speed: 9, magic: 4, defense: 0, haste: 0,
       text: '단검으로 표식을 쌓고 대시로 터뜨립니다. 몸이 약해서, 뛰어들었다가 아무도 쓰러뜨리지 못하면 위험합니다.' },
+    ruben: { name: '루벤', element: 'none', job: 'clockmaker',
+      strength: 11, health: 11, speed: 8, magic: 4, defense: 0, haste: 0,
+      text: '몸 둘레에서 커다란 시곗바늘이 돕니다. 바늘이 오는 때에 맞춰 움직여야 합니다.' },
+    melissa: { name: '멜리사', element: 'none', job: 'gardener',
+      strength: 3, health: 8, speed: 8, magic: 11, defense: 0, haste: 0,
+      text: '쓰러진 몬스터의 자리에 식인꽃을 피웁니다. 꽃밭을 지키면 강하지만, 자리를 자주 옮기면 약해집니다.' },
+    nerissa: { name: '네리사', element: 'water', job: 'tidecaller',
+      strength: 3, health: 9, speed: 8, magic: 13, defense: 0, haste: 0,
+      text: '물줄기로 적시고 해일로 쓸어 냅니다. 해일은 대시한 쪽으로 나가므로 방향을 잘 골라야 합니다.' },
   },
   starters: ['johnson', 'jaina'], // 처음부터 쓸 수 있는 캐릭터. 나머지는 잠겨 있다 (상점의 상자에서 나온다)
   plainBonus: 0.2,       // 일반 속성: 모든 피해 +20%
@@ -92,6 +101,18 @@ const CONFIG = {
     shadow:  { name: '그림자 암살자', type: 'physical', bonus: 0.2, skills: ['dagger', 'brand'], learn: 'brand', focus: ['dagger', 'brand'], active: 'shade',
       promotions: ['shadowlord', 'phantom'],
       text: '대시로 몬스터를 벱니다. 두 번까지 모아 쓰고, 대시로 쓰러뜨리면 그동안 피해를 받지 않습니다.' },
+    // 시계공: 루벤
+    clockmaker: { name: '시계공', type: 'physical', bonus: 0.2, skills: ['hands', 'bell', 'rewind'], start: ['hands', 'bell'], learn: 'rewind', focus: ['hands', 'bell', 'rewind'],
+      promotions: ['tollkeeper', 'mainspring'],
+      text: '긴 바늘은 빠르게, 짧은 바늘은 느리지만 세게 벱니다. 두 바늘이 겹치면 시계 안에 종소리가 터집니다.' },
+    // 식인꽃 정원사: 멜리사
+    gardener: { name: '식인꽃 정원사', type: 'magic', bonus: 0.2, skills: ['seed', 'flower', 'prune'], start: ['seed', 'flower'], learn: 'prune', focus: ['seed', 'flower', 'prune'],
+      promotions: ['thornqueen', 'pollinator'],
+      text: '씨앗에 맞아 쓰러진 몬스터의 자리에 식인꽃이 핍니다. 꽃은 가까운 몬스터를 물고, 먹을수록 자랍니다.' },
+    // 파도술사: 네리사
+    tidecaller: { name: '파도술사', type: 'magic', bonus: 0.2, skills: ['stream', 'tide', 'ebb'], start: ['stream', 'tide'], learn: 'ebb', focus: ['stream', 'tide', 'ebb'],
+      promotions: ['tidequeen', 'abyssal'],
+      text: '물줄기에 맞은 몬스터는 젖습니다. 해일이 준비되면 대시할 때 그쪽으로 나가고, 젖은 몬스터는 더 크게 다칩니다.' },
     mage:    { name: '마법사', type: 'magic', bonus: 0.2, skills: ['bolt', 'element', 'ward'], learn: 'element',
       element: { fire: 'fireball', electric: 'electric' }, promotions: { fire: ['pyro', 'elementalist'], electric: ['storm', 'elementalist'] },
       intervals: { bolt: 1.2 }, rates: { bolt: 0.85 },
@@ -187,6 +208,36 @@ const CONFIG = {
   brand:    { type: 'physical', element: 'dark', rate: 0, most: 3, each: 1, blast: 80, spread: 110 },
   // 그림자 대시: most번까지 모아 두고 interval초마다 하나씩 찬다. size는 몸 가운데에서 베는 거리
   shade:    { type: 'physical', element: 'dark', interval: 4.2, rate: 0.9, speed: 900, time: 0.2, size: 32, most: 2 },
+
+  // 시곗바늘: 루벤의 둘레에서 늘 돈다. turn초에 한 바퀴. 짧은 바늘은 길이가 shortReach배, 피해가 heavy배이고 shortTurn초에 한 바퀴
+  // half는 바늘 너비의 절반. 5레벨 초침은 third의 피해로 thirdTurn초에 한 바퀴
+  hands:    { type: 'physical', element: 'none', rate: 0.93, reach: 130, half: 9, turn: 3, shortTurn: 12, shortReach: 0.68, heavy: 2.6, thirdTurn: 1.3 },
+  // 종소리: 긴 바늘과 짧은 바늘이 겹칠 때마다(4초쯤) 시계 안에 있는 몬스터가 모두 다친다
+  bell:     { type: 'physical', element: 'none', rate: 1.6 },
+  // 되감기: 대시한 뒤 window초 안에 대시를 한 번 더 누르면 back초 전의 자리로 돌아가고, 그동안 잃은 체력의 heal만큼 되찾는다
+  rewind:   { type: 'physical', element: 'none', rate: 0, interval: 10, back: 2, window: 1.6, heal: 0.5, blast: 110 },
+
+  // 씨앗: 멜리사의 기본 공격. 씨앗에 맞아 쓰러진 자리에 식인꽃이 핀다. 엘리트와 보스는 tough번 맞을 때마다 곁에 핀다
+  seed:     { type: 'magic', element: 'none', interval: 1.3, rate: 1.05, reach: 340, speed: 430, size: 9, tough: 4 },
+  // 식인꽃: most송이까지, time초 동안 산다. every초마다 reach 안의 몬스터를 문다. 물어서 쓰러뜨리면 grow만큼, big배까지 자란다
+  // 멜리사에게서 leave보다 멀어지면 시들고 다음에 쏘는 씨앗이 하나 는다(back개까지)
+  flower:   { type: 'magic', element: 'none', rate: 0.66, reach: 78, every: 0.9, most: 6, time: 10, grow: 0.12, big: 1.6, leave: 470, back: 3 },
+  // 가지치기: 대시로 near 안을 지난 꽃이 grow만큼 자라고 시간을 새로 얻는다
+  prune:    { type: 'magic', element: 'none', rate: 1.2, near: 60, grow: 0.25 },
+  // 가시덩굴: 가시 여왕. far 안의 꽃 둘을 잇고, 닿은 몬스터는 every초마다 다치고 slow만큼 느려진다
+  vine:     { type: 'magic', element: 'none', rate: 0.45, far: 270, half: 11, every: 0.5, slow: 0.35, bigSlow: 0.15, most: 8 },
+  // 꽃가루 독: 꽃가루술사. 물릴 때마다 하나씩 most개까지 쌓이고, 하나마다 every초에 rate만큼 다친다. 가득 차면 burst 안이 모두 다치고 독이 spread개 옮는다
+  pollen:   { type: 'magic', element: 'poison', rate: 0.05, every: 0.5, time: 5, most: 5, burst: 85, burstRate: 1.5, spread: 2 },
+
+  // 물줄기: 네리사의 약한 기본 공격. 좁은 곳을 모두 꿰뚫고 조금 밀어낸다. 맞을 때마다 젖음이 wets개까지 쌓여 wetTime초 동안 남는다
+  stream:   { type: 'magic', element: 'water', interval: 1.1, rate: 0.95, push: 0.9, reach: 275, half: 17, wets: 3, wetTime: 6 },
+  // 해일: 준비되어 있을 때 대시하면 그쪽으로 far만큼 밀려간다. 젖음 하나마다 피해가 soak만큼 는다. 휩쓸린 몬스터는 끝에서 부딪혀 crash만큼 더 다친다
+  // 엘리트와 보스는 밀려나지 않는 대신 피해가 wall배
+  tide:     { type: 'magic', element: 'water', interval: 6.5, rate: 2, far: 330, speed: 440, half: 110, soak: 0.3, crash: 0.6, wall: 1.5 },
+  // 썰물: 해일이 지나간 곳의 경험치와 보석이 끌려온다. swift만큼 해일이 빨리 찬다
+  ebb:      { type: 'magic', element: 'water', rate: 0 },
+  // 촉수: 심해의 부름. 흠뻑 젖은 몬스터를 times번 조인다. blast 안의 다른 몬스터도 near만큼 다친다. 같은 몬스터는 rest초 동안 다시 붙잡지 않는다
+  tendril:  { type: 'magic', element: 'water', rate: 0.7, times: 3, every: 0.35, blast: 62, near: 0.6, most: 10, rest: 2.5, slow: 0.4 },
 
   // 타격감
   feel: {
@@ -425,17 +476,17 @@ const CONFIG = {
 
   // 캐릭터 등급. dupe: 이미 있는 캐릭터가 나오면 바뀌는 영혼석 수
   tiers: {
-    rare:   { name: '희귀', heroes: ['nick', 'eleanor', 'iris'], dupe: 30 },
-    epic:   { name: '영웅', heroes: ['gareth', 'mary', 'corvo'], dupe: 40 },
-    legend: { name: '전설', heroes: ['lena', 'nox'],     dupe: 50 },
+    rare:   { name: '희귀', heroes: ['nick', 'eleanor', 'iris', 'ruben'], dupe: 30 },
+    epic:   { name: '영웅', heroes: ['gareth', 'mary', 'corvo', 'melissa'], dupe: 40 },
+    legend: { name: '전설', heroes: ['lena', 'nox', 'nerissa'], dupe: 50 },
   },
   // 상자: hero는 등급별 캐릭터 확률, souls(영혼석)와 silver(은실)는 [확률, 개수]. 확률을 모두 더하면 1
   // any: 등급을 나누지 않고 상자의 모든 캐릭터 중 하나가 나올 확률. 이미 있으면 그 캐릭터의 영혼석 again개 (강화를 마쳤으면 다른 캐릭터의 것)
   // sure: 이만큼 여는 동안 새 캐릭터가 꼭 한 번 나온다 (새 캐릭터가 나오면 다시 센다)
   boxes: {
     basic: { name: '일반 상자',   price: { coins: 600 },  hero: { rare: 0.09, epic: 0.03, legend: 0 },    souls: [0.55, 10], silver: [0.33, 10] },
-    fine:  { name: '고급 상자',   price: { coins: 1800 }, hero: { rare: 0.2, epic: 0.12, legend: 0.03 },  souls: [0.4, 25],  silver: [0.25, 30] },
-    best:  { name: '최고급 상자', price: { gems: 60 },    any: 0.5, again: 100, hero: {}, souls: [0.3, 50], silver: [0.2, 300], sure: 3 },
+    fine:  { name: '고급 상자',   price: { coins: 900 }, hero: { rare: 0.2, epic: 0.12, legend: 0.03 },  souls: [0.4, 25],  silver: [0.25, 30] },
+    best:  { name: '최고급 상자', price: { gems: 60 },    any: 0.5, again: 100, hero: {}, souls: [0.3, 50], silver: [0.2, 100], sure: 3 },
   },
   // 캐릭터 강화: 레벨마다 영혼석 cost개, 아래 스탯이 step씩 오른다 (공격 속도와 공격 범위는 오르지 않는다)
   // 스킬도 함께 강해진다. 2레벨: 기본 공격 피해 +basic, ultAt 레벨: 궁극기, 4레벨: special(캐릭터마다 다름), 최고 레벨: 궁극기 게이지가 faster만큼 더 참
@@ -453,6 +504,9 @@ const CONFIG = {
       iris:    { skills: ['frost'], reach: 0.1, text: '서리 고리 범위 10% 증가' },
       corvo:   { skills: ['contagion'], jump: 0.2, text: '독이 옮는 거리 20% 증가' },
       nox:     { skills: ['shade'], faster: 0.1, text: '그림자 대시가 10% 빨리 참' },
+      ruben:   { skills: ['bell'], damage: 0.15, text: '종소리 피해 15% 증가' },
+      melissa: { skills: ['flower'], reach: 0.1, text: '식인꽃이 무는 거리 10% 증가' },
+      nerissa: { skills: ['tide'], faster: 0.1, text: '해일이 10% 빨리 참' },
     } },
 
   // 궁극기 게이지: 전직한 뒤부터 차고 100이면 쓸 수 있다. bossHurt는 보스의 최대 체력 1%를 깎을 때마다
@@ -481,6 +535,13 @@ const CONFIG = {
     alchemist: { name: '현자의 돌', type: 'magic', element: 'none', rate: 1.1, big: 0.8, time: 3.6, every: 0.18, reach: 330, blast: 80, heal: 0.2, text: '온갖 병을 쏟아부으며 체력을 조금씩 회복합니다' },
     shadowlord: { name: '그림자 군단', type: 'physical', element: 'dark', rate: 0.25, big: 0.9, time: 5, count: 6, ring: 96, every: 0.5, last: 1.25, cross: 230, text: '5초 동안 분신 여섯이 단검을 퍼붓고, 마지막에 한꺼번에 베며 표식을 터뜨립니다' },
     phantom:   { name: '환영 일섬', type: 'physical', element: 'dark', rate: 1.4, big: 0.9, time: 1.2, every: 0.04, reach: 430, text: '사라진 채 주위의 모든 몬스터에게 표식을 가득 새기고 한꺼번에 터뜨립니다' },
+    // tolls번 울린다. slow는 엘리트와 보스가 느려지는 정도
+    tollkeeper: { name: '자정', type: 'physical', element: 'none', rate: 0.75, big: 0.9, time: 4, tolls: 12, radius: 270, halt: 0.9, slow: 0.7, text: '4초 동안 시간이 멈추고 종이 12번 울립니다. 엘리트와 보스는 아주 느려집니다' },
+    mainspring: { name: '태엽 해방', type: 'physical', element: 'none', rate: 0.8, big: 0.75, time: 5, hands: 12, radius: 195, every: 0.34, last: 5, text: '5초 동안 바늘 12개가 빠르게 돌고 마지막에 크게 터집니다' },
+    thornqueen: { name: '장미 미궁', type: 'magic', element: 'none', rate: 0.75, big: 0.9, time: 6, radius: 230, every: 0.5, slow: 0.5, bigSlow: 0.25, text: '6초 동안 가시 울타리로 몬스터를 가두고 찌릅니다. 가두어진 몬스터는 느려집니다' },
+    pollinator: { name: '만개', type: 'magic', element: 'poison', rate: 0.55, big: 0.9, time: 5, every: 0.6, flowers: 8, ring: 150, blast: 100, text: '5초 동안 커다란 꽃 여덟 송이가 피어 꽃가루 독을 뿜습니다' },
+    tidequeen: { name: '대홍수', type: 'magic', element: 'water', rate: 0.62, big: 0.9, time: 5, every: 0.4, radius: 320, slow: 0.5, bigSlow: 0.25, force: 95, last: 3.5, text: '5초 동안 물이 차올라 몬스터를 소용돌이로 끌어모으고, 마지막에 솟구칩니다' },
+    abyssal:   { name: '크라켄', type: 'magic', element: 'water', rate: 2.1, big: 0.8, time: 4.2, every: 0.3, arms: 6, reach: 330, blast: 90, text: '4초 동안 거대한 촉수가 몬스터가 모인 곳을 내려칩니다' },
   },
 
   // 의상 가격(은실). plain은 색을 바꾼 것, special은 모양까지 바꾼 것
@@ -540,6 +601,19 @@ const CONFIG = {
       { name: '파편탄', split: 3, share: 0.35, text: '맞은 자리에서 35%의 피해를 주는 작은 탄 3개로 갈라집니다' },
       // 같은 몬스터를 이어서 맞힐 때마다 ramp만큼, most까지 세진다
       { name: '집중탄', focus: 1, ramp: 0.1, most: 0.5, text: '모든 탄이 한 몬스터에게 모이고, 이어서 맞힐수록 피해가 50%까지 늘어납니다' },
+    ],
+    hands: [
+      { name: '초침', third: 0.3, text: '아주 빠르게 도는 가느다란 바늘이 하나 더 생깁니다. 피해는 긴 바늘의 30%입니다' },
+      { name: '큰 시계', reach: 0.3, text: '시계가 30% 커집니다. 종소리가 터지는 곳도 함께 넓어집니다' },
+    ],
+    flower: [
+      { name: '두 송이', twin: 1, more: 4, text: '꽃이 한 번에 두 송이씩 피고 10송이까지 늘어납니다' },
+      // devour: 체력이 이 비율보다 적은 일반 몬스터는 바로 삼킨다
+      { name: '거대 식인꽃', more: -3, giant: 0.7, damage: 1.2, devour: 0.45, text: '꽃이 3송이까지만 피는 대신 아주 커집니다. 체력이 45% 아래인 일반 몬스터를 통째로 삼킵니다' },
+    ],
+    tide: [
+      { name: '쌍둥이 파도', twin: 0.8, text: '뒤쪽으로도 해일이 나갑니다. 뒤쪽 해일의 피해는 80%입니다' },
+      { name: '높은 파도', wide: 0.7, slow: 0.35, damage: 0.35, haul: 1, text: '느리지만 훨씬 크고 35% 더 아픈 해일입니다. 엘리트도 밀어냅니다' },
     ],
     lance: [
       { name: '세 갈래 창', prongs: 0.5, share: 0.9, text: '세 방향을 한꺼번에 찌릅니다. 하나의 피해는 90%로 줄어듭니다' },
@@ -619,6 +693,69 @@ const CONFIG = {
       { damage: 0.3, text: '옮은 독의 피해 30% 증가' },
       { jump: 0.35,  text: '옮는 거리 35% 증가' },
       { targets: 2, damage: 0.3, text: '2마리에게 더 옮고 피해 30% 증가' },
+    ],
+    hands: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { reach: 0.12, text: '시계가 12% 커집니다' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      FORK,
+    ],
+    bell: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { stun: 0.4,   text: '종소리에 맞은 몬스터가 0.4초 동안 멈춥니다' },
+      { damage: 0.35, text: '피해 35% 증가' },
+      { again: 0.5,  text: '종이 절반의 피해로 한 번 더 울립니다' },
+    ],
+    rewind: [
+      {},
+      { faster: 0.2, text: '쿨타임 20% 감소' },
+      { blast: 2.5,  text: '돌아올 때 떠난 자리와 돌아온 자리에서 시계가 터집니다' },
+      { heal: 0.25,  text: '잃은 체력의 75%를 되찾습니다' },
+      { faster: 0.25, blast: 1.5, text: '쿨타임이 45%까지 줄고 폭발 피해가 늘어납니다' },
+    ],
+    seed: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { count: 1,    text: '씨앗을 하나 더 쏩니다' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      { count: 1, damage: 0.2, text: '씨앗을 하나 더 쏘고 피해 20% 증가' },
+    ],
+    flower: [
+      {},
+      { damage: 0.25, text: '무는 피해 25% 증가' },
+      { reach: 0.25, text: '25% 더 멀리 있는 몬스터까지 뭅니다' },
+      { damage: 0.35, text: '무는 피해 35% 증가' },
+      FORK,
+    ],
+    prune: [
+      {},
+      { bite: 1,     text: '대시로 스친 꽃이 주위의 몬스터를 모두 뭅니다' },
+      { grow: 0.2, near: 0.3, text: '꽃이 더 크게 자라고, 조금 떨어진 꽃까지 닿습니다' },
+      { quick: 0.2,  text: '대시 쿨타임 20% 감소' },
+      { bite: 0.8,   text: '스친 꽃이 무는 피해가 80% 늘어납니다' },
+    ],
+    stream: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { reach: 0.2, wide: 0.25, text: '20% 더 멀리, 25% 더 넓게 나갑니다' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      { count: 1,    text: '물줄기가 다른 쪽으로 하나 더 나갑니다' },
+    ],
+    tide: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { wide: 0.25,  text: '해일이 25% 넓어집니다' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      FORK,
+    ],
+    ebb: [
+      { swift: 0.1 },
+      { slow: 0.3,   text: '해일에 맞은 몬스터가 3초 동안 30% 느려집니다' },
+      { swift: 0.1,  text: '해일이 10% 더 빨리 찹니다' },
+      { drench: 1,   text: '해일에 맞은 몬스터가 흠뻑 젖습니다' },
+      { swift: 0.15, text: '해일이 15% 더 빨리 찹니다' },
     ],
     doll: [
       {},
@@ -729,7 +866,7 @@ const CONFIG = {
 
   // 전직: 레벨 minLevel부터, 조건을 채운 뒤 레벨이 오르면 카드가 추가로 나온다. 한 판에 한 번
   // goals(조건)를 모두 채워야 한다: sweeps 한 번에 2마리 이상 처치한 횟수, streak 맞지 않고 연속 처치, level 레벨, hurt 받은 피해,
-  // cast 속성 스킬로 처치, brink 체력이 절반 아래일 때 처치, drained 처치로 회복한 체력, dolls 인형으로 처치, needles 저주 바늘로 처치, backs 돌아오는 고리칼로 처치, spreads 독을 옮긴 횟수, cuts 대시로 처치, blend 마력탄과 속성 스킬 레벨의 합, 스킬 이름은 그 스킬의 레벨. path가 있으면 그 스킬을 배운 판에서, 조건을 채우는 순간 카드 없이 바로 전직한다
+  // cast 속성 스킬로 처치, brink 체력이 절반 아래일 때 처치, drained 처치로 회복한 체력, dolls 인형으로 처치, needles 저주 바늘로 처치, backs 돌아오는 고리칼로 처치, spreads 독을 옮긴 횟수, cuts 대시로 처치, tolls 종소리로 처치, blooms 꽃으로 처치, waves 해일로 처치, blend 마력탄과 속성 스킬 레벨의 합, 스킬 이름은 그 스킬의 레벨. path가 있으면 그 스킬을 배운 판에서, 조건을 채우는 순간 카드 없이 바로 전직한다
   promotions: {
     minLevel: 5,
     swordsman: { name: '검사', goals: { sweeps: 15 }, look: 'power', bonus: 0.3, reach: 0.2 },
@@ -771,6 +908,19 @@ const CONFIG = {
     shadowlord: { name: '그림자 군주', goals: { level: 10, cuts: 60 }, look: 'shadow', bonus: 0.15, linger: 5, every: 0.8, echo: 1.2 },
     // 환영 검객: 표식 3개를 터뜨리면 대시가 하나 돌아온다. 한 번 돌아온 뒤 renew초 동안은 다시 돌아오지 않는다
     phantom:   { name: '환영 검객', goals: { level: 10, brand: 3 }, look: 'phantom', bonus: 0.05, renew: 2 },
+    // 자정의 종지기: 종소리에 맞은 몬스터의 시간이 hush초 멈춘다. 엘리트와 보스는 hushBig만큼 느려진다
+    tollkeeper: { name: '자정의 종지기', goals: { level: 10, tolls: 60 }, look: 'midnight', bonus: 0.1, hush: 1, hushBig: 0.4 },
+    // 태엽 폭주: 처치하면 kick, 엘리트와 보스를 맞히면 nudge만큼 바늘이 빨라진다. limit배가 되면 시계 안이 터지고(blow) slack배에서 다시 시작한다
+    // 느린 동안에는 바늘이 두껍고 피해가 크다 (slack일 때 thick만큼)
+    mainspring: { name: '태엽 폭주', goals: { level: 10, hands: 3 }, look: 'spring', bonus: 0.05, limit: 2.5, slack: 0.7, kick: 0.04, nudge: 0.05, blow: 3.6, thick: 0.6 },
+    // 가시 여왕: 가까운 꽃끼리 가시덩굴(vine)로 이어진다
+    thornqueen: { name: '가시 여왕', goals: { level: 10, prune: 3 }, look: 'thorn', bonus: 0.1, vines: true },
+    // 꽃가루술사: 꽃에 물리면 꽃가루 독(pollen)이 쌓이고, 가득 차면 터진다. 독으로 쓰러지면 그 자리에 꽃이 핀다
+    pollinator: { name: '꽃가루술사', goals: { level: 10, blooms: 60 }, look: 'pollen', bonus: 0.1, dust: true },
+    // 해일의 여왕: 해일이 끝까지 간 뒤 back의 피해로 돌아온다
+    tidequeen: { name: '해일의 여왕', goals: { level: 10, waves: 60 }, look: 'tide', bonus: 0.05, back: 0.65 },
+    // 심해의 부름: 몬스터가 한 번에 drench만큼 더 젖고, 흠뻑 젖으면 촉수(tendril)가 붙잡아 조인다
+    abyssal:   { name: '심해의 부름', goals: { level: 10, stream: 3 }, look: 'abyss', bonus: 0.05, tendrils: true, drench: 1 },
     // 원소술사: 마력탄과 속성 마법을 원소탄 하나로 합친다 (merge)
     elementalist: { name: '원소술사', goals: { blend: 4 }, look: 'prism', bonus: 0.15, merge: true },
   },

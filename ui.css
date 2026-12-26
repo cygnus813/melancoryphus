@@ -144,7 +144,7 @@ details label{display:flex;justify-content:space-between}details input{width:100
 .book>footer{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:18px;min-height:54px}
 .book>footer:not(:has(>:not([hidden]))){display:none}.book>footer .lock{margin-right:auto}
 #go,#place-go{min-width:270px;min-height:54px;font:24px/1 var(--bold)}
-.list{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.list.three{grid-template-columns:repeat(3,1fr)}
+.list{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.list.three{grid-template-columns:repeat(3,1fr)}#app:not(.narrow,.short) #who{grid-template-columns:repeat(7,1fr);gap:6px}
 .list button{flex-direction:column;height:105px;padding:12px 6px;gap:6px}
 .list canvas{height:54px;width:auto;max-width:80%;object-fit:contain}.list.four canvas{width:108px;height:48px;object-fit:cover}
 .list b{font-size:15px;line-height:1.2;white-space:nowrap}.list.four b{font-size:24px}
@@ -170,7 +170,7 @@ details label{display:flex;justify-content:space-between}details input{width:100
 #who-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 30px}
 #who-stats div{display:grid;grid-template-columns:1fr auto}#who-stats i{grid-column:1/-1;height:6px;background:#2a2a2e}#who-stats u{display:block;height:100%;background:#bcbcc3}
 #who-skills{display:flex;flex-wrap:wrap;gap:6px 24px}#who-skills span{display:flex;align-items:center;gap:9px;white-space:nowrap}#app #who-skills svg{width:32px;height:32px}
-#regions{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#regions .locked:not([aria-pressed=true]){color:#7c7c84}
+#regions{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}#regions .locked:not([aria-pressed=true]){color:#7c7c84}
 #place-facts div{display:grid;grid-template-columns:90px 1fr;padding:3px 0}
 #modes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:auto}
 .lock{display:flex;align-items:center;gap:12px;color:var(--dim)}.lock svg{width:32px;height:32px;flex:none}
@@ -283,7 +283,7 @@ details label{display:flex;justify-content:space-between}details input{width:100
 :is(.narrow,.short) .list button::before{border-width:15px;border-image:var(--plate) 15 fill}:is(.narrow,.short) .list [aria-pressed=true]::before{border-image-source:var(--plate-on)}:is(.narrow,.short) .list [aria-pressed=true]{color:#0e0e10!important}#app:is(.narrow,.short) .list .locked[aria-pressed=true] b{color:#0e0e10}
 :is(.narrow,.short) .list .can::after{right:9px;top:9px}:is(.narrow,.short) .list .can[aria-pressed=true]::after{background:#1d7a63}
 .narrow .chain{inset:6px 6px 24px}
-.narrow .detail{flex-direction:column;gap:9px}.narrow #place-view{width:100%;height:150px}.narrow #modes{gap:6px;margin-top:6px}.narrow #modes button,.narrow #regions button,.narrow #tabs button{padding:0;white-space:nowrap}
+.narrow .detail{flex-direction:column;gap:9px}.narrow #place-view{width:100%;height:150px}.narrow #modes{gap:6px;margin-top:6px}.narrow #regions{gap:6px;grid-template-columns:1fr 1fr}.narrow #regions button{min-width:0}.narrow #modes button,.narrow #regions button,.narrow #tabs button{padding:0;white-space:nowrap}
 .narrow #heroes{grid-template-columns:1fr;gap:12px}
 .narrow #chosen{display:grid;grid-template:auto auto 1fr/120px 1fr;gap:0 12px}.narrow #who-face{grid-area:1/1/4/2;width:120px;height:120px}.narrow #who-face canvas{height:102px;max-width:108px}.narrow #who-text{line-height:1.35;margin-top:3px}.narrow #who-tags{align-self:start;line-height:1.35}
 .narrow #who-row{flex-wrap:wrap;gap:3px 9px}.narrow #roster{gap:12px}.narrow :is(#who-skills,#who-next){grid-column:1/-1!important}

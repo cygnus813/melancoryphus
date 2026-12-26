@@ -72,10 +72,23 @@ const SFX = {
   dagger: { gap: .05, h: [{ type: 'highpass', f: 3200, to: 6400, time: .07, vol: .16 }] },
   shade: { h: [{ f: 500, to: 4200, time: .16, vol: .42, rise: .03 }], t: [{ wave: 'triangle', f: 520, to: 130, time: .16, vol: .16 }] },
   burst: { gap: .06, t: [{ wave: 'thin', f: 1760, to: 440, time: .14, vol: .12 }], h: [{ f: 2600, to: 500, time: .16, vol: .3 }] },
+  hands: { gap: .1, t: [{ wave: 'tiny', f: 1480, to: 1180, time: .035, vol: .07 }], h: [{ f: 2600, to: 1200, time: .05, vol: .16 }] },
+  bell: { gap: .1, t: [{ wave: 'sine', f: 392, time: .9, vol: .22 }, { wave: 'sine', f: 942, time: .5, vol: .1 }, { wave: 'triangle', f: 196, time: .7, vol: .14 }] },
+  rewind: { h: [{ f: 4200, to: 500, time: .4, vol: .3, rise: .2 }], t: [1568, 1175, 880, 659, 440].map((f, i) => ({ wave: 'thin', f, to: f * 1.2, time: .07, vol: .1, at: i * .06 })) },
+  seed: { h: [{ f: 1100, to: 2600, time: .07, vol: .2 }], t: [{ wave: 'triangle', f: 420, to: 760, time: .07, vol: .16 }] },
+  bloom: { gap: .1, t: [{ wave: 'sine', f: 330, to: 740, time: .18, vol: .13 }, { wave: 'sine', f: 494, to: 990, time: .14, vol: .08, at: .07 }] },
+  bite: { gap: .12, h: [{ type: 'lowpass', f: 1600, to: 400, time: .06, vol: .26 }], t: [{ wave: 'square', f: 190, to: 90, time: .05, vol: .07 }] },
+  prune: { gap: .1, h: [{ type: 'highpass', f: 3000, to: 5200, time: .06, vol: .2 }, { f: 1400, to: 700, time: .12, vol: .2, at: .04 }] },
+  puff: { gap: .1, h: [{ type: 'lowpass', f: 1300, to: 260, time: .26, vol: .36, rise: .03 }], t: [{ wave: 'sine', f: 520, to: 240, time: .18, vol: .1 }] },
+  stream: { h: [{ f: 1500, to: 3400, time: .16, vol: .26, rise: .03 }], t: [{ wave: 'sine', f: 620, to: 1040, time: .1, vol: .07 }] },
+  tide: { h: [{ type: 'lowpass', f: 350, to: 2400, time: .6, vol: .7, rise: .2 }], t: [{ wave: 'triangle', f: 70, to: 130, time: .5, vol: .3 }] },
+  splash: { gap: .1, h: [{ f: 2400, to: 500, time: .32, vol: .5 }], t: [{ wave: 'triangle', f: 130, to: 50, time: .22, vol: .24 }] },
+  tendril: { gap: .1, h: [{ type: 'lowpass', f: 700, to: 220, time: .2, vol: .34, rise: .04 }], t: [{ wave: 'triangle', f: 95, to: 210, time: .18, vol: .16 }] },
   ready: { t: [{ wave: 'sine', f: 660, to: 990, time: .09, vol: .09 }] },
   dash: { h: [{ f: 700, to: 2600, time: .2, vol: .4, rise: .05 }] },
   charge: { h: [{ type: 'lowpass', f: 400, to: 2200, time: .3, vol: .55, rise: .06 }], t: [{ wave: 'square', f: 110, to: 260, time: .26, vol: .14 }] },
   ult: { h: [{ f: 300, to: 5200, time: .5, vol: .5, rise: .3 }], t: [392, 587, 784, 1175].map((f, i) => ({ wave: 'square', f, time: i === 3 ? .5 : .1, vol: .13, at: i * .06, hold: .4 })) },
+  drum: { gap: .15, h: [{ type: 'lowpass', f: 500, to: 90, time: .22, vol: .6 }], t: [0, .16].map(at => ({ wave: 'sine', f: 130, to: 48, time: .26, vol: .5, at })) },
   slam: { gap: .1, h: [{ type: 'lowpass', f: 900, to: 70, time: .5, vol: .85 }], t: [{ wave: 'triangle', f: 110, to: 32, time: .42, vol: .5 }] },
   enemyShot: { gap: .08, t: [{ wave: 'thin', f: 520, to: 260, time: .1, vol: .09 }] },
   bones: { gap: .08, h: [0, .04, .09].map((at, i) => ({ f: 2400 - i * 500, to: 900, time: .04, vol: .22, at })) },
@@ -136,6 +149,12 @@ const SONGS = {
 };
 SONGS.swamp1 = { ...SONGS.swamp, bpm: 98, key: 3, drum: 'k...s...k...s...' };
 SONGS.swamp3 = { ...SONGS.swamp, bpm: 112, key: -4, bass: '0..00.0.0..02...', drum: 'k.h.s.hkk.k.s.hh' };
+// 오크 군락지: 큰북이 앞장서는 행진곡. 안으로 들어갈수록 빨라진다
+SONGS.orc1 = { bpm: 112, key: 0, chords: 'Dm Dm C Dm Dm A# C A'.split(' '),
+  lead: 'd5/4 d5/2 f5/2 e5/2 d5/2 a4/4  d5/4 d5/2 f5/2 g5/4 a5/4  g5/4 e5/2 g5/2 c5/8  f5/2 e5/2 d5/4 a4/8  a5/4 a5/2 g5/2 f5/4 d5/4  f5/4 d5/2 f5/2 a#5/8  g5/4 e5/4 c5/4 e5/4  c#5/4 e5/4 a4/8',
+  bass: '0...0.0.0...2.0.', arp: '0...1...2...1...', drum: 'k..kk.s.k..kk.s.' };
+SONGS.orc2 = { ...SONGS.orc1, bpm: 122, key: -2, bass: '0.0.0.0.0.0.2.0.', arp: '0.1.2.1.0.1.2.1.', drum: 'k.kkk.s.k.kks.ss' };
+SONGS.orc3 = { ...SONGS.orc1, bpm: 132, key: -4, bass: '0.000.0.0.000.2.', arp: '0.1.2.1.3.2.1.2.', drum: 'k.kks.hkk.kks.ss' };
 // 고대 골렘 유적 (경쟁전)
 SONGS.ruins = { bpm: 116, key: -2, chords: 'Em Em C D Em G A B'.split(' '),
   lead: 'e5/4 b4/2 e5/2 g5/4 f#5/4  e5/6 d5/2 b4/8  c5/4 e5/4 g5/6 e5/2  d5/4 f#5/4 a5/8  b5/4 a5/2 g5/2 e5/4 g5/4  d5/6 g5/2 b5/8  c#5/4 e5/4 a5/6 g5/2  f#5/4 d#5/4 b4/8',
