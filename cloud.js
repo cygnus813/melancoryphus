@@ -43,11 +43,11 @@ const Cloud = (() => {
     if (scene && !$('title').hidden) setupPick();
     note('cloud-rev', doc.rev); note('cloud-dirty', null);
   }
-  // 양쪽에서 산 의상을 모두 가진 기록. 한쪽 기록만 쓰더라도 산 의상은 사라지지 않게 한다 (early에 넣으면 tidy가 가진 캐릭터에게 옮긴다)
+  // 양쪽에서 산 의상과 장식을 모두 가진 기록. 한쪽 기록만 쓰더라도 산 것은 사라지지 않게 한다 (early에 넣으면 tidy가 가진 캐릭터에게 옮긴다)
   function withLooks(d, other) {
     const early = {};
     for (const { wallet: w } of [d, other]) for (const id of CONFIG.order) early[id] = [...(early[id] || []), ...(w.heroes[id]?.looks || []), ...(w.early[id] || [])];
-    return tidyOwn({ ...d, wallet: { ...d.wallet, early } });
+    return tidyOwn({ ...d, wallet: { ...d.wallet, early, profile: { ...d.wallet.profile, have: [...d.wallet.profile.have, ...other.wallet.profile.have] } } });
   }
   function settle() {
     if (!known || busy) return;

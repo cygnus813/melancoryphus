@@ -490,6 +490,8 @@ const CONFIG = {
     epic:    { name: '영웅', price: 180, text: '공격 이펙트도 바뀝니다' },
     legend:  { name: '전설', price: 300, text: '공격 이펙트와 발자국, 몸 둘레의 조각까지 바뀝니다' },
   },
+  // 프로필 장식의 값(은실). 등급은 의상과 같다. title: 수식언, other: 프레임과 배경
+  decor: { title: { plain: 30, special: 50, epic: 90, legend: 150 }, other: { plain: 40, special: 70, epic: 120, legend: 200 } },
   // 날마다 파는 의상의 수, 하루 한 번 받는 은실
   daily: { looks: 6, gift: 20 },
   // 기간 한정: from부터 to까지(달, 날. 두 날 모두 포함) 해마다 열린다. gift는 그동안의 선물

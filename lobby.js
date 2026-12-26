@@ -73,7 +73,7 @@ function bankPoints(s) {
 /* ---------- 서버 ---------- */
 // 보내지 못한 기록은 이 기기에 남겨 두었다가 다시 보낸다. 게임이 갑자기 닫혀도 몇 초 전까지의 기록이 남는다
 const Ranks = (() => {
-  const LEFT = 'rival-run'; // 이 기기에 남겨 둔 기록 { uid, room, season, secs, hero, skin }
+  const LEFT = 'rival-run'; // 이 기기에 남겨 둔 기록 { uid, room, season, secs, hero, skin, title, frame }
   let remote = null, started = Promise.resolve(), sending = null;
   const read = () => { try { return JSON.parse(load(LEFT)); } catch { return null; } };
   const put = v => { try { v ? localStorage.setItem(LEFT, JSON.stringify(v)) : localStorage.removeItem(LEFT); } catch {} };
@@ -85,7 +85,7 @@ const Ranks = (() => {
     if (!remote) return 'wait';
     if (run.uid !== remote.uid) { put(null); return 'no'; }
     sending = (async () => {
-      try { await started; await remote.submit(run.room, run.season, { secs: run.secs, hero: run.hero, skin: run.skin }); put(null); return 'done'; }
+      try { await started; await remote.submit(run.room, run.season, { secs: run.secs, hero: run.hero, skin: run.skin, title: run.title || '', frame: run.frame || '' }); put(null); return 'done'; }
       catch (e) { if (e?.code === 'permission-denied') { put(null); return 'no'; } return 'wait'; }
       finally { sending = null; }
     })();
@@ -107,7 +107,7 @@ function startRun(s) { // begin(game.js)이 새 판을 시작할 때 부른다
   if (!s.rival) return;
   turnPass();
   if (testing || !Ranks.on || !s.rival.nick) return;
-  s.run = { uid: Ranks.remote.uid, room: s.rival.id, hero: s.who, skin: wallet.heroes[s.who]?.wear || '' };
+  s.run = { uid: Ranks.remote.uid, room: s.rival.id, hero: s.who, skin: wallet.heroes[s.who]?.wear || '', ...myDecor() };
   Ranks.begin(s.rival);
 }
 const secsOf = s => Math.floor(s.stay);
@@ -262,8 +262,8 @@ async function showRanks() {
     line.className = `rank${v.uid === me ? ' me' : ''}${i < 3 ? ' top' : ''}`;
     const who = document.createElement('span');
     who.className = 'who';
-    who.append(el('b', '', v.nick), el('span', 'dim', known ? known.name + (costume ? `, ${costume.name}` : '') : ''));
-    line.append(el('b', 'no', i + 1), known ? portrait(v.hero, costume || null) : el('i', '', ''), who, el('b', 'secs', `${comma(v.secs)}초`));
+    who.append(titleText(v.title), el('b', '', v.nick), el('span', 'dim', known ? known.name + (costume ? `, ${costume.name}` : '') : ''));
+    line.append(el('b', 'no', i + 1), known ? framed(`${v.hero}/${costume?.id || ''}`, v.frame) : el('i', '', ''), who, el('b', 'secs', `${comma(v.secs)}초`));
     if (r.owner === me && v.uid !== me) { // 방을 만든 사람은 잘못된 기록을 지울 수 있다
       const b = el('button', 'drop', '지우기');
       b.addEventListener('click', () => { if (b.dataset.asked) once(async () => { await Ranks.remote.drop(r.id, seasonNow(), v.uid); showRanks(); }, text => { b.textContent = text; }); else { b.dataset.asked = '1'; b.textContent = '정말?'; } });

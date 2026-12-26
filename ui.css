@@ -375,3 +375,50 @@ details label{display:flex;justify-content:space-between}details input{width:100
 .narrow .rank{grid-template-columns:30px 42px 1fr auto;gap:9px;padding:3px 12px}.narrow .rank .drop{grid-column:3/5}.narrow .rank .who{display:grid}.narrow .rank .secs{font-size:18px}
 .narrow :is(#room-go,#pass-claim){min-width:0;flex:1}.narrow #room>footer{flex-wrap:wrap}
 .short #ways{gap:12px}.short .way{padding:12px 18px;gap:6px}.short .rank{min-height:48px}.short .rank canvas{height:39px}.short :is(#room-go,#pass-claim){min-width:160px;min-height:44px}.short .prize{min-height:81px;padding:18px 3px 6px}.short .prize canvas{height:45px}
+
+/* ---------- 프로필과 장식 (profile.js, decor.js) ---------- */
+/* 명함: 배경 위에 프레임을 두른 초상화와 수식언, 닉네임. 배경의 도트 하나가 3픽셀 */
+.namecard{position:relative;isolation:isolate;display:flex;align-items:center;gap:15px;width:384px;max-width:100%;height:144px;padding:0 18px 0 15px;overflow:hidden;box-shadow:inset 0 0 0 3px #55555c}
+.namecard .backdrop{position:absolute;z-index:-1;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:cover}
+.namecard .avatar{flex:none;width:108px;height:108px}
+.namecard div{display:grid;gap:3px;padding:9px 12px;background:rgba(11,11,14,.78)}.namecard b{font-size:24px;line-height:1.25}.namecard small{color:#d4d4da}
+.epithet{line-height:1.3;color:#d4d4da}.epithet.special{color:#8cc6f5}.epithet.epic{color:#cdb0ff}
+.epithet.legend{color:#ffd75a;animation:glint 1.6s steps(2,jump-none) infinite alternate}
+@keyframes glint{to{color:#fff3b8}}
+.epithet:empty{display:none}
+.mine{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:9px 18px}.mine button{padding:0 9px}
+/* 메뉴의 작은 명함 */
+#menu-profile{position:absolute;left:18px;top:18px;gap:12px;max-width:330px;padding:0 6px 0 0;justify-content:flex-start;text-align:left}
+#menu-profile .avatar{flex:none;width:72px;height:72px}#menu-profile span{display:block}#menu-profile b{font-size:15px;line-height:1.3}
+@media (hover:hover){#menu-profile:hover .epithet{color:inherit;animation:none}}
+/* 고르는 칸 */
+#profile-kinds,#decor-kinds{flex:none;width:min(600px,100%)}
+.pickcells{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:9px}
+.pickcells.title{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.pickcell{flex-direction:column;gap:6px;padding:3px 0;min-height:60px}
+.pickcell .avatar{width:108px;height:108px}.pickcell .backdrop{width:100%;height:auto}.pickcell small{color:var(--dim);line-height:1.3}
+.pickcell[aria-pressed=true] :is(small,.epithet){color:#0e0e10;animation:none}.pickcell:disabled canvas{filter:grayscale(1) brightness(.5)}
+@media (hover:hover){.pickcell:not(:disabled):hover :is(small,.epithet){color:#0e0e10;animation:none}}
+#profile-shop{flex:none;align-self:flex-start;padding:0 15px}
+#decor{display:grid;gap:15px}
+#decor .look .avatar{height:108px;width:108px}#decor .look .backdrop{width:100%;height:auto}
+#decor .see{min-height:60px}#decor .see[aria-pressed=true]{background:rgba(255,255,255,.12)}#decor .see .epithet{font:15px/1.4 var(--bold)}
+.narrow #menu-profile{position:static;flex:none}.narrow #menu-profile .avatar{width:36px;height:36px}.narrow #lobby{justify-content:safe center;gap:18px}
+.narrow :is(#profile-card,#decor-card){width:100%}
+.narrow #tabs{grid-auto-columns:auto}
+.narrow .namecard{width:100%;height:132px;gap:12px;padding:0 12px}
+.narrow .pickcells{grid-template-columns:repeat(3,1fr);gap:6px}.narrow .pickcells:is(.title,.back){grid-template-columns:1fr 1fr}.narrow .pickcell .avatar{width:72px;height:72px}
+.narrow #profile-kinds button,.narrow #decor-kinds button{padding:0}
+.short #menu-profile{left:9px;top:9px}.short #menu-profile .avatar{width:36px;height:36px}
+/* 가로로 든 휴대폰: 명함을 왼쪽에 세워 두고 오른쪽에서 고른다 */
+.short #profile>.body:not([hidden]),.short #decor:not([hidden]){display:grid;grid-template:auto auto 1fr/258px 1fr;align-items:start;gap:9px 15px}
+.short .mine{grid-area:1/1/4/2;position:sticky;top:0;display:grid}.short .namecard{width:258px;height:105px;gap:6px;padding:0 9px}.short .namecard .avatar{width:72px;height:72px}.short .namecard div{padding:6px 9px}.short .namecard b{font-size:15px}
+.short #profile-kinds,.short #decor-kinds{grid-area:1/2;gap:6px}.short #profile-kinds button{padding:0}
+.short :is(#profile-list,#decor-list){grid-area:2/2}.short #profile-shop{grid-area:3/2}
+.short .pickcells{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.short .pickcells:is(.title,.back){grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.short .pickcell .avatar{width:72px;height:72px}
+.short #decor-list{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}.short #decor .look .avatar{width:72px;height:72px}.short #decor .look button{padding:0}
+.short .namecard small{display:none}.short.slim #menu-profile>span{display:none}.short.slim #menu-profile{padding:0;min-width:48px;justify-content:center}
+/* 순위표의 얼굴과 수식언 */
+.rank{grid-template-columns:48px 72px 1fr auto auto}.rank .avatar{width:72px;height:72px}
+.narrow .rank{grid-template-columns:24px 54px 1fr auto;padding:9px 12px}.narrow .rank .avatar{width:54px;height:54px}
+.short .rank{grid-template-columns:36px 36px 1fr auto auto}.short .rank .avatar{width:36px;height:36px}

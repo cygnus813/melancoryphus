@@ -2057,12 +2057,14 @@ function onTitle(on) {
   for (const o of [scene.player.body, scene.player.sword, scene.player.shadow]) o.setVisible(!on);
   if (on) scene.player.off.setVisible(false);
 }
-const VIEWS = ['home', 'lobby', 'place', 'pick', 'shop', 'options', 'how', 'record', 'backup', 'rival', 'room', 'pass'];
+const VIEWS = ['home', 'lobby', 'place', 'pick', 'shop', 'options', 'how', 'record', 'backup', 'profile', 'rival', 'room', 'pass'];
 let picking = false; // 플레이를 눌러 고르는 중인지, 설명만 보는 중인지. 경쟁전에 쓸 캐릭터를 고르면 'rival'
 function view(name) {
   $('title').classList.toggle('deep', !['home', 'lobby'].includes(name));
   for (const v of VIEWS) $(v).hidden = v !== name;
   if (name === 'record') showRecord();
+  if (name === 'lobby') showBadge();
+  if (name === 'profile') showProfile();
 }
 const showing = () => VIEWS.find(v => !$(v).hidden);
 function toTitle(where = 'lobby') {
@@ -2137,17 +2139,17 @@ function tidyPlaces(saved, done) {
 const hasHero = id => testing || !!wallet.heroes[id];
 const tierOf = id => Object.values(CONFIG.tiers).find(t => t.heroes.includes(id));
 // 재화와 가진 캐릭터: 이번 판에 얻은 것은 몇 초마다, 멈출 때, 판이 끝날 때, 페이지를 닫을 때 더해 저장한다
-// heroes: 가진 캐릭터의 레벨, 영혼석, 산 의상(looks), 입은 의상(wear). early: 아직 없는 캐릭터의 의상. gift: 오늘의 선물을 마지막으로 받은 날. misses: 최고급 상자에서 새 캐릭터가 안 나온 횟수
+// heroes: 가진 캐릭터의 레벨, 영혼석, 산 의상(looks), 입은 의상(wear). early: 아직 없는 캐릭터의 의상. gift: 오늘의 선물을 마지막으로 받은 날. misses: 최고급 상자에서 새 캐릭터가 안 나온 횟수. profile: 프로필 장식 (decor.js)
 const count = (v, top = 1e9) => clamp(Math.floor(Number(v)) || 0, 0, top);
 function tidy(raw) { // 예전에 저장한 것이나 저장 코드를 지금 형식으로 맞춘다
-  const { coins, gems, silver, misses, heroes, early, gift } = raw || {}, own = {}, wait = {};
+  const { coins, gems, silver, misses, heroes, early, gift, profile } = raw || {}, own = {}, wait = {};
   const lookIds = (id, ...lists) => (COSTUMES[id] || []).map(c => c.id).filter(k => lists.some(list => Array.isArray(list) && list.includes(k)));
   for (const id of CONFIG.order) if (CONFIG.starters.includes(id) || heroes?.[id]) {
     const { level, souls, looks, wear } = heroes?.[id] || {}, have = lookIds(id, looks, early?.[id]);
     own[id] = { level: Math.max(1, count(level, CONFIG.growth.max)), souls: count(souls), looks: have, wear: have.includes(wear) ? wear : '' };
   }
   for (const id of CONFIG.order) if (!own[id]) { const have = lookIds(id, early?.[id]); if (have.length) wait[id] = have; }
-  return { coins: count(coins), gems: count(gems), silver: count(silver), misses: count(misses), heroes: own, early: wait, gift: count(gift, 1e6) };
+  return { coins: count(coins), gems: count(gems), silver: count(silver), misses: count(misses), heroes: own, early: wait, gift: count(gift, 1e6), profile: tidyProfile(profile) };
 }
 let wallet = tidy();
 const keep = () => save('wallet', JSON.stringify(wallet));
@@ -2364,6 +2366,8 @@ function showOwn(d) {
   if (at === 'place') showPlace();
   if (at === 'pick') showHero($('who').querySelector('[aria-pressed=true]')?.id.slice(5) || scene.who);
   if (at === 'record') showRecord();
+  if (at === 'lobby') showBadge();
+  if (at === 'profile') showProfile();
   if (at === 'rival') showRival();
   if (at === 'pass') showPass();
 }

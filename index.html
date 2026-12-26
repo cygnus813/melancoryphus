@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>멜란코리푸스</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="ui.css?v=ce6fe37e">
+<link rel="stylesheet" href="ui.css?v=53d7549c">
 <link rel="stylesheet" href="login.css?v=02555274">
 <meta name="description" content="다크 판타지 뱀서류 로그라이크. 몰려오는 적을 버티고 보스를 쓰러뜨리세요.">
 <meta property="og:title" content="멜란코리푸스">
@@ -62,6 +62,7 @@
     <button class="turn" hidden>가로로 보기</button>
   </section>
   <section id="lobby" hidden>
+    <button id="menu-profile" data-say="초상화와 수식언, 프레임, 배경을 고릅니다"></button>
     <h1 class="logo small" aria-label="Melancoryphus"></h1>
     <nav id="tarot">
       <button id="menu-play" data-say="맵과 캐릭터를 골라 싸우러 갑니다"><small>I</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="play"></svg><b>플레이</b></button>
@@ -169,11 +170,16 @@
   <section id="shop" class="book" hidden>
     <header><button class="back" data-view="lobby">뒤로</button><h2>상점</h2>
     <div id="own"><span class="money"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="coin"></svg><b title="코인" id="own-coins">0</b></span><span class="money"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="gem"></svg><b title="보석" id="own-gems">0</b></span><span class="money"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="silver"></svg><b title="은실" id="own-silver">0</b></span></div></header>
-    <div id="tabs" class="row"><button id="tab-boxes">상자</button><button id="tab-today">오늘의 의상</button><button id="tab-looks">옷장</button></div>
+    <div id="tabs" class="row"><button id="tab-boxes">상자</button><button id="tab-today">오늘의 의상</button><button id="tab-decor">장식</button><button id="tab-looks">옷장</button></div>
     <div class="body">
     <div id="boxes"></div>
     <div id="today" hidden></div>
     <div id="looks" hidden></div>
+    <div id="decor" hidden>
+      <div class="mine"><div id="decor-card"></div><p id="decor-say" class="dim" role="status"></p></div>
+      <div id="decor-kinds" class="row"></div>
+      <div id="decor-list"></div>
+    </div>
     <p id="shop-note" class="dim">영혼석은 가진 캐릭터의 것만 나오고, 캐릭터 화면에서 강화할 때 씁니다.</p>
     </div>
     <div id="fitting" class="over" role="dialog" aria-label="의상 미리 보기" hidden><div class="note">
@@ -189,6 +195,15 @@
       <p id="reveal-text"></p>
       <div class="row"><button id="reveal-close">닫기</button><button id="reveal-again"></button></div>
     </div></div>
+  </section>
+  <section id="profile" class="book" hidden>
+    <header><button class="back" data-view="lobby">뒤로</button><h2>프로필</h2></header>
+    <div class="body">
+      <div class="mine"><div id="profile-card"></div><button id="profile-nick" hidden>닉네임 바꾸기</button></div>
+      <div id="profile-kinds" class="row"></div>
+      <div id="profile-list"></div>
+      <button id="profile-shop"></button>
+    </div>
   </section>
   <section id="options" class="book" hidden>
     <header><button class="back" data-view="lobby">뒤로</button><h2>설정</h2></header>
@@ -331,7 +346,7 @@
 </div>
 <script src="phaser.min.js?v=e92ddef1"></script>
 <script src="account.js?v=ed064ed8"></script>
-<script src="config.js?v=acaf7eb9"></script>
+<script src="config.js?v=379675e1"></script>
 <script src="art.js?v=8605cbce"></script>
 <script src="costumes.js?v=a657959f"></script>
 <script src="skins.js?v=bf4dd64a"></script>
@@ -352,13 +367,15 @@
 <script src="title.js?v=99b4552e"></script>
 <script src="sound.js?v=cfe74382"></script>
 <script src="rival.js?v=8d383c28"></script>
-<script src="game.js?v=39e73961"></script>
+<script src="decor.js?v=dfcfddc2"></script>
+<script src="game.js?v=ae57e442"></script>
 <script src="shop.js?v=830d65e7"></script>
 <script src="wardrobe.js?v=e2cede3f"></script>
-<script src="lobby.js?v=a4a591df"></script>
+<script src="lobby.js?v=778ffb28"></script>
+<script src="profile.js?v=d6668184"></script>
 <script src="savecode.js?v=cdf208a2"></script>
 <script src="admin.js?v=9c37adb0"></script>
-<script src="cloud.js?v=8e826bcb"></script>
+<script src="cloud.js?v=bbd6e521"></script>
 <script src="firebase.min.js?v=b22b7a46"></script>
 <script src="firebase-config.js?v=c1334655"></script>
 <script src="ranks.js?v=6e332be3"></script>
