@@ -778,5 +778,94 @@ const CONFIG = {
   view:  { width: 960,  height: 600 },
   arena: { width: 1920, height: 1200 },
 };
+
+// 경쟁전: 골렘을 상대로 오래 버틴다. 규칙은 rival.js, 그림과 맵은 golems.js, 방과 순위표와 패스 화면은 lobby.js
+// 시간은 모두 버틴 시간(초). 보스가 있는 동안에는 멈춘다
+CONFIG.rival = {
+  name: '경쟁전', level: 5,             // level: 모든 캐릭터에게 적용하는 강화 레벨 (사용자: 최대)
+  land: { name: '고대 골렘 유적', strength: 1, health: 1, rate: 1, monster: 'golemM' },
+  eliteEvery: 120, bossEvery: 300,     // 엘리트와 보스가 같은 때에 겹치면 보스만 나온다
+  damage: 0.8, health: 0.9,            // 첫 보스까지의 난이도
+  // 1분마다의 일반 골렘: 힘, 체력, 1분 동안 나오는 수. 마지막 줄은 계속 유지된다
+  waves: [
+    { strength: 4, health: 3, perMinute: 56 },
+    { strength: 6, health: 5, perMinute: 68 },
+    { strength: 7, health: 7.5, perMinute: 78 },
+    { strength: 8.5, health: 10, perMinute: 88 },
+    { strength: 10, health: 13, perMinute: 96 },
+    { strength: 11, health: 15, perMinute: 104 },
+  ],
+  // 첫 보스가 쓰러진 뒤: 1분마다 곱해지는 값. 끝없이 커진다. big은 엘리트와 보스의 체력
+  after: { health: 1.5, damage: 1.28, big: 1.22 },
+  // 섞여 나오는 골렘: from초부터, weight만큼 자주, 동시에 most마리까지
+  mix: [
+    { type: 'golemS', from: 0, weight: 42 },
+    { type: 'golemM', from: 0, weight: 34 },
+    { type: 'golemL', from: 50, weight: 8, most: 12 },
+    { type: 'golemR', from: 40, weight: 6, most: 6 },
+    { type: 'turret', from: 70, weight: 3, most: 3 },
+    { type: 'golemBomb', from: 80, weight: 4, most: 5 },
+    { type: 'golemWard', from: 100, weight: 3, most: 3 },
+    { type: 'golemBlink', from: 100, weight: 4, most: 5 },
+  ],
+  // 엘리트: health는 첫 번째로 나올 때의 체력. 나올 때마다 more만큼 늘어난다
+  elites: { types: ['gMirror', 'gMagnet', 'gTwin', 'gDriller', 'gForge'], health: 34, more: 14 },
+  bosses: { types: ['gTitan', 'gPrism', 'gMagma', 'gClock'], more: 0.35, potion: 0.5 }, // more: 보스를 쓰러뜨릴 때마다 다음 보스의 체력이 늘어나는 비율
+  // 패스: 달마다 새로 시작한다. need는 한 레벨에 필요한 포인트. 끝까지 올린 뒤에는 need마다 tail을 준다
+  pass: {
+    first: 'y2027m1', // 첫 시즌. 이보다 앞선 날짜도 첫 시즌으로 센다 (서버 규칙의 season()과 같아야 한다)
+    need: 1000, tail: ['silver', 15],
+    rewards: [
+      ['coins', 300], ['silver', 30], ['gems', 5], ['coins', 400], ['souls', 20], ['silver', 40], ['gems', 5], ['coins', 500], ['silver', 40], ['gems', 15],
+      ['coins', 600], ['silver', 50], ['gems', 8], ['coins', 600], ['souls', 30], ['silver', 50], ['gems', 8], ['coins', 700], ['silver', 60], ['gems', 20],
+      ['coins', 800], ['silver', 60], ['gems', 10], ['coins', 900], ['souls', 50], ['silver', 80], ['gems', 12], ['coins', 1000], ['gems', 17], ['look', 1],
+    ],
+    looks: [['johnson', 'golem'], ['jaina', 'rune']], // 30레벨 의상. 달마다 번갈아 나온다. 이미 있으면 은실 again개
+    again: 300,
+  },
+};
+// points: 쓰러뜨리면 얻는 포인트. heavy: 밀려나는 정도(1이 보통)
+Object.assign(CONFIG, {
+  golemS: { speed: 7.4, health: 0.6, strength: 0.65, radius: 12, points: 1 },
+  golemM: { speed: 5.7, health: 1.35, strength: 1, radius: 16, heavy: 0.8, points: 2 },
+  golemL: { speed: 5, health: 4.2, strength: 1.7, radius: 24, heavy: 0.25, shards: 4, points: 5 },
+  // 원거리 골렘: 거리를 지키며 돌을 던진다
+  golemR: { speed: 5.2, health: 1.1, strength: 0.9, radius: 15, shards: 2, points: 3, keep: [210, 330], sight: 430, draw: 0.8, rest: 3, key: 'pebble', arrow: { speed: 300, size: 9, damage: 0.9 } },
+  // 특수 골렘: 폭발(다가와 터지고, 쓰러져도 잠시 뒤 터진다), 수호(곁의 골렘이 피해를 절반만 받는다), 순간이동(캐릭터 곁의 표시된 곳으로 옮겨 온다)
+  golemBomb: { speed: 6.6, health: 1.2, strength: 0.8, radius: 15, shards: 2, points: 4, blast: { near: 80, windup: 0.85, radius: 88, damage: 2.4, last: 0.75, lastRadius: 66 } },
+  golemWard: { speed: 5, health: 2.4, strength: 0.8, radius: 17, heavy: 0.5, shards: 3, points: 5, keep: [150, 230], aura: 135 },
+  golemBlink: { speed: 5.4, health: 1.5, strength: 1.1, radius: 15, shards: 2, points: 4, blink: { every: 3.4, windup: 0.85, spread: 45, radius: 62, damage: 1.7 } },
+  // 포탑: 움직이지 않는다. life초가 지나면 저절로 무너진다
+  turret: { speed: 0, health: 2.6, strength: 1, radius: 18, heavy: 0, shards: 3, points: 4, life: 26, rest: 2.3, draw: 0.75, count: 3, spread: 0.36, key: 'laser', arrow: { speed: 330, size: 8, damage: 0.9 } },
+
+  /* 엘리트 */
+  // 거울 골렘: 몸이 빛나는 동안 맞으면 파편을 되쏜다
+  gMirror: { name: '거울 골렘', healthPerPoint: 10, strength: 14, speed: 5.4, radius: 28, shards: 15, points: 60, chase: 3, shine: 2.4, every: 0.28, rest: 1,
+    shot: { speed: 290, size: 9, damage: 16 }, ring: { count: 14, hole: 1.1, speed: 220, size: 9, damage: 18 } },
+  // 자석 골렘: 끌어당긴 뒤 둘레를 터뜨린다. pull은 1초에 끌려가는 거리
+  gMagnet: { name: '자석 골렘', healthPerPoint: 10, strength: 15, speed: 5.5, radius: 28, shards: 15, points: 60, near: 330, chase: 1.4, windup: 1.9, pull: 62, reach: 460, radiusOf: 150, damage: 34, rest: 1.6 },
+  // 쌍둥이 골렘: 둘 사이의 번개 줄에 닿으면 다친다. 하나가 쓰러지면 남은 하나가 돌진한다
+  gTwin: { name: '쌍둥이 골렘', healthPerPoint: 10, strength: 13, speed: 6, radius: 24, shards: 9, points: 32, half: 0.6, beam: { most: 560, half: 9, damage: 18 }, rage: 1.3,
+    rush: { near: 340, windup: 0.75, length: 440, speed: 680, damage: 28, rest: 1 } },
+  // 굴착 골렘: 땅속으로 파고들어 발밑에서 솟아오르고, 바위가 줄지어 솟는다
+  gDriller: { name: '굴착 골렘', healthPerPoint: 10, strength: 15, speed: 5.8, radius: 27, shards: 15, points: 60, chase: 1.8, dive: { time: 1.7, warn: 0.6, radius: 88, damage: 32 }, rocks: { arms: 4, count: 4, apart: 78, radius: 40, every: 0.12, time: 0.65, damage: 24 }, rest: 1.4 },
+  // 공장 골렘: 멀리서 소형 골렘과 포탑을 만들고 쇳물을 던진다
+  gForge: { name: '공장 골렘', healthPerPoint: 10, strength: 14, speed: 4.8, radius: 29, shards: 15, points: 60, keep: [220, 340], chase: 1.5, windup: 0.9, small: 3, turrets: 2, lob: { count: 4, apart: 100, radius: 56, time: 0.95, damage: 24 }, rest: 1.1 },
+
+  /* 보스 */
+  // 거신 골렘: 부채꼴 후려치기, 틈으로 빠져나가야 하는 충격파, 쏟아지는 바위
+  gTitan: { name: '거신 골렘', health: 190, healthPerPoint: 10, strength: 18, speed: 5.4, radius: 44, points: 300, chase: 1.1, near: 190, rest: 1.2, rageBelow: 0.5,
+    sweep: { reach: 220, angle: 150, windup: 0.8, damage: 34 }, quake: { windup: 0.95, speed: 265, far: 760, half: 15, gaps: 3, gap: 0.42, damage: 26, again: 0.75 },
+    rain: { count: 11, every: 0.16, spread: 230, radius: 58, time: 0.9, damage: 28 } },
+  // 수정 골렘: 몸에서 뻗은 광선이 돈다. 함께 돌아야 한다. 수정 감옥과 부채꼴 파편
+  gPrism: { name: '수정 골렘', health: 175, healthPerPoint: 10, strength: 16, speed: 5.2, radius: 40, points: 300, chase: 1, rest: 1.2, rageBelow: 0.5,
+    beam: { count: 3, warn: 1.1, time: 4.2, turn: 0.5, length: 700, half: 13, damage: 24 }, cage: { count: 7, far: 125, radius: 50, time: 1, center: 78, wait: 0.55, damage: 28 }, fan: { count: 9, spread: 1.7, speed: 270, size: 10, damage: 20 } },
+  // 용암 골렘: 돌진한 길에 용암이 남고, 땅이 줄지어 갈라진다
+  gMagma: { name: '용암 골렘', health: 185, healthPerPoint: 10, strength: 17, speed: 5.6, radius: 42, points: 300, chase: 1, rest: 1.2, rageBelow: 0.5, rushes: 2,
+    rush: { windup: 0.75, length: 520, speed: 760, damage: 32, rest: 0.3 }, lava: { radius: 46, time: 5, apart: 105 }, lanes: { count: 7, wide: 82, time: 1.05, length: 1300, damage: 30, again: 0.9 }, windup: 0.7 },
+  // 태엽 골렘: 시계판의 칸이 차례로 터진다. 안전한 칸으로 옮겨 다녀야 한다. 따라오는 폭탄과 톱니 포탑
+  gClock: { name: '태엽 골렘', health: 175, healthPerPoint: 10, strength: 16, speed: 5.3, radius: 41, points: 300, chase: 1, rest: 1.2, rageBelow: 0.5,
+    dial: { parts: 8, safe: 3, reach: 620, time: 1.25, again: 1.05, times: 3, damage: 30 }, mines: { count: 7, every: 0.34, radius: 66, time: 0.95, damage: 28 }, turrets: 2, windup: 0.7 },
+});
 CONFIG.order = CONFIG.order.filter(id => !CONFIG.hidden.includes(id));
 for (const tier of Object.values(CONFIG.tiers)) tier.heroes = tier.heroes.filter(id => !CONFIG.hidden.includes(id));

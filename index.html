@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>멜란코리푸스</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="ui.css?v=55ebf80d">
+<link rel="stylesheet" href="ui.css?v=ce6fe37e">
 <link rel="stylesheet" href="login.css?v=02555274">
 <meta name="description" content="다크 판타지 뱀서류 로그라이크. 몰려오는 적을 버티고 보스를 쓰러뜨리세요.">
 <meta property="og:title" content="멜란코리푸스">
@@ -65,10 +65,11 @@
     <h1 class="logo small" aria-label="Melancoryphus"></h1>
     <nav id="tarot">
       <button id="menu-play" data-say="맵과 캐릭터를 골라 싸우러 갑니다"><small>I</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="play"></svg><b>플레이</b></button>
-      <button id="menu-heroes" data-say="캐릭터의 스탯과 스킬을 봅니다"><small>II</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="helm"></svg><b>캐릭터</b></button>
-      <button id="menu-maps" data-say="맵에 나오는 몬스터와 보스를 봅니다"><small>III</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="map"></svg><b>맵</b></button>
-      <button id="menu-shop" data-say="상자를 열고 의상을 삽니다"><small>IV</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="bag"></svg><b>상점</b></button>
-      <button id="menu-options" data-say="소리, 게임 방법, 내 기록"><small>V</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="gear"></svg><b>설정</b></button>
+      <button id="menu-rival" data-say="골렘을 상대로 오래 버텨 친구들과 순위를 겨룹니다"><small>II</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="cup"></svg><b>경쟁전</b></button>
+      <button id="menu-heroes" data-say="캐릭터의 스탯과 스킬을 봅니다"><small>III</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="helm"></svg><b>캐릭터</b></button>
+      <button id="menu-maps" data-say="맵에 나오는 몬스터와 보스를 봅니다"><small>IV</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="map"></svg><b>맵</b></button>
+      <button id="menu-shop" data-say="상자를 열고 의상을 삽니다"><small>V</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="bag"></svg><b>상점</b></button>
+      <button id="menu-options" data-say="소리, 게임 방법, 내 기록"><small>VI</small><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="gear"></svg><b>설정</b></button>
     </nav>
     <p id="say">맵과 캐릭터를 골라 싸우러 갑니다</p>
   </section>
@@ -123,6 +124,47 @@
       <p class="dim">전직한 뒤 몬스터를 쓰러뜨리면 게이지가 찹니다. 다 차면 E 키나 화면의 궁극기 버튼으로 씁니다.</p>
       <button id="growth-close">닫기</button>
     </div></div>
+  </section>
+  <section id="rival" class="book" hidden>
+    <header><button class="back" data-view="lobby">뒤로</button><h2>경쟁전</h2><span id="rival-season" class="dim"></span></header>
+    <div class="body">
+      <div id="rival-login" class="only-here" hidden><span id="rival-login-text"></span><button id="rival-in">구글로 로그인</button></div>
+      <button id="to-pass"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="point"></svg><b>패스</b><span id="pass-line"></span><i><u id="pass-fill"></u></i></button>
+      <div id="ways">
+        <div class="way"><h3>일반</h3><p>누구나 들어와 겨루는 경쟁입니다. 비밀번호가 없습니다.</p><button id="go-all">들어가기</button></div>
+        <div class="way"><h3>프라이빗</h3><p>방 이름을 찾고 비밀번호를 넣으면 들어갑니다.</p>
+          <div id="my-rooms" hidden></div>
+          <div class="ask"><input id="room-name" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="방 이름" aria-label="방 이름"><button id="room-find">찾기</button></div>
+          <p id="room-say" class="say" role="status"></p>
+          <div id="found" hidden>
+            <b id="found-name"></b><span id="found-text"></span>
+            <input id="found-pass" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="비밀번호" aria-label="비밀번호">
+            <input id="found-nick" maxlength="8" autocomplete="off" spellcheck="false" placeholder="닉네임 (8글자까지)" aria-label="닉네임">
+            <button id="found-go">들어가기</button>
+            <p id="found-say" class="say" role="status"></p>
+          </div>
+        </div>
+      </div>
+      <p class="dim">골렘을 상대로 오래 버틸수록 순위가 높습니다. 엘리트는 2분, 보스는 5분마다 나오고, 보스와 싸우는 동안에는 시간이 멈춥니다. 첫 보스를 쓰러뜨리면 골렘이 끝없이 강해집니다. 캐릭터는 모두 강화 5레벨로 맞춥니다.</p>
+    </div>
+  </section>
+  <section id="room" class="book" hidden>
+    <header><button id="room-back" class="back">뒤로</button><h2 id="room-title"></h2><span id="room-season" class="dim"></span></header>
+    <div class="body">
+      <div id="nick" hidden><b>이 방에서 쓸 닉네임</b><span class="dim">순위표에 보입니다. 본명 대신 별명을 쓰세요.</span><div class="ask"><input id="nick-in" maxlength="8" autocomplete="off" spellcheck="false" aria-label="닉네임" placeholder="닉네임 (8글자까지)"><button id="nick-go">정하기</button></div><p id="nick-say" class="say" role="status"></p></div>
+      <div id="ranks"></div>
+    </div>
+    <footer><span id="nick-now"></span><button id="nick-change" hidden>바꾸기</button><button id="room-go">도전하기</button></footer>
+  </section>
+  <section id="pass" class="book" hidden>
+    <header><button id="pass-back" class="back">뒤로</button><h2 id="pass-title"></h2><span id="pass-left" class="dim"></span></header>
+    <div class="body">
+      <div id="pass-top"><b id="pass-level"></b><i><u id="pass-bar"></u></i><span id="pass-need"></span></div>
+      <p id="pass-say" class="say" role="status"></p>
+      <div id="pass-track"></div>
+      <p id="pass-tail" class="dim"></p>
+    </div>
+    <footer><button id="pass-claim"></button></footer>
   </section>
   <section id="shop" class="book" hidden>
     <header><button class="back" data-view="lobby">뒤로</button><h2>상점</h2>
@@ -193,6 +235,7 @@
         <li><b>궁극기</b>3레벨까지 강화한 캐릭터가 전직하면 쓸 수 있습니다. 몬스터를 쓰러뜨려 게이지를 채우고, PC는 E 키, 휴대폰은 궁극기 버튼을 누릅니다.</li>
         <li><b>강화</b>영혼석 100개로 캐릭터의 레벨을 올립니다. 스탯과 스킬이 강해집니다. 영혼석은 판이 끝나면 그 판에서 쓴 캐릭터의 것을 얻고, 상자에서도 나옵니다.</li>
         <li><b>재화</b>몬스터를 쓰러뜨리면 코인을 얻고, 가끔 떨어지는 보라색 보석은 주워야 얻습니다. 져도 남습니다.</li>
+        <li><b>경쟁전</b>골렘을 상대로 오래 버티는 모드입니다. 코인과 보석 대신 포인트를 얻어 패스의 레벨을 올립니다. 순위는 버틴 초로 정합니다.</li>
         <li><b>일시정지</b>PC는 Esc나 P 키, 휴대폰은 오른쪽 위 버튼입니다. 난이도는 맵을 고를 때 정합니다.</li>
       </ul>
     </div>
@@ -264,6 +307,7 @@
       <span id="loot-soul" class="money"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="soul"></svg>영혼석 <b id="loot-souls"></b></span>
       <small id="loot-all" class="dim"></small>
     </div>
+    <div id="gain" hidden><span class="money"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" data-icon="point"></svg>포인트 <b id="gain-points"></b></span><span id="gain-text" class="dim"></span></div>
     <div id="build" hidden></div>
     <div class="volume">
         <label for="vol-sfx">효과음</label><input id="vol-sfx" class="vol" data-k="sfx" type="range" min="0" max="10" step="1"><output id="vol-sfx-out"></output>
@@ -287,33 +331,37 @@
 </div>
 <script src="phaser.min.js?v=e92ddef1"></script>
 <script src="account.js?v=ed064ed8"></script>
-<script src="config.js?v=8343a6ee"></script>
+<script src="config.js?v=acaf7eb9"></script>
 <script src="art.js?v=8605cbce"></script>
 <script src="costumes.js?v=a657959f"></script>
-<script src="skins.js?v=c0195069"></script>
+<script src="skins.js?v=bf4dd64a"></script>
 <script src="monsters.js?v=ecbf01dc"></script>
-<script src="forest.js?v=aa18aa38"></script>
+<script src="forest.js?v=91753588"></script>
 <script src="slimes.js?v=73bcf762"></script>
 <script src="graves.js?v=70eeef45"></script>
-<script src="foes.js?v=abe518f3"></script>
-<script src="summons.js?v=3391ecc9"></script>
+<script src="foes.js?v=1894be7e"></script>
+<script src="summons.js?v=9fab3f16"></script>
 <script src="effects.js?v=f31edd3f"></script>
+<script src="golems.js?v=ef3a00f2"></script>
 <script src="fx.js?v=924f27dd"></script>
 <script src="skinfx.js?v=2392dc2d"></script>
 <script src="ults.js?v=9f799dcb"></script>
 <script src="brews.js?v=65c28a66"></script>
 <script src="shades.js?v=63c6576a"></script>
-<script src="icons.js?v=eb2b73c9"></script>
+<script src="icons.js?v=ae86d7ce"></script>
 <script src="title.js?v=99b4552e"></script>
-<script src="sound.js?v=8ad96d9f"></script>
-<script src="game.js?v=2537c58c"></script>
+<script src="sound.js?v=cfe74382"></script>
+<script src="rival.js?v=8d383c28"></script>
+<script src="game.js?v=39e73961"></script>
 <script src="shop.js?v=830d65e7"></script>
-<script src="wardrobe.js?v=6fb95bbb"></script>
-<script src="savecode.js?v=e054c17a"></script>
+<script src="wardrobe.js?v=e2cede3f"></script>
+<script src="lobby.js?v=a4a591df"></script>
+<script src="savecode.js?v=cdf208a2"></script>
 <script src="admin.js?v=9c37adb0"></script>
-<script src="cloud.js?v=031a0f5f"></script>
-<script src="firebase.min.js?v=986f1153"></script>
+<script src="cloud.js?v=8e826bcb"></script>
+<script src="firebase.min.js?v=b22b7a46"></script>
 <script src="firebase-config.js?v=c1334655"></script>
-<script src="login.js?v=c08c3165"></script>
+<script src="ranks.js?v=6e332be3"></script>
+<script src="login.js?v=b3ba150f"></script>
 </body>
 </html>

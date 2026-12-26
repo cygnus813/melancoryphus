@@ -47,10 +47,10 @@ function makeTextures(s) {
   });
 }
 const PLACES = Object.keys(CONFIG.places);
-const BOSSES = PLACES.map(p => CONFIG.places[p].boss), ELITES = ['hob', 'spike', 'ghoul', 'knight'], BIG = [...BOSSES, ...ELITES];
+const BOSSES = [...PLACES.map(p => CONFIG.places[p].boss), ...RULE.bosses.types], ELITES = ['hob', 'spike', 'ghoul', 'knight', ...RULE.elites.types], BIG = [...BOSSES, ...ELITES];
 // 부채꼴의 테두리 점
 const fan = ({ x, y, a, half }, r) => [{ x, y }, ...Array.from({ length: 19 }, (_, i) => { const b = a + half * (i / 9 - 1); return { x: x + Math.cos(b) * r, y: y + Math.sin(b) * r }; })];
-const BLOOD = { slime: 0x6fcf5a, small: 0x94e06a, blue: 0x3f8fe0, spike: 0xa45ad0, king: 0x2fae7a, toxic: 0xd4649f, abyss: 0x40559c, undead: 0xefe6cf, boneKing: 0xefe6cf, knight: 0xb9c2d6, ghost: 0xd8eef6, echo: 0xd8eef6, banshee: 0xaab4d4, ghoul: 0x8a3a4a, keeper: 0x8a3a4a };
+const BLOOD = { slime: 0x6fcf5a, small: 0x94e06a, blue: 0x3f8fe0, spike: 0xa45ad0, king: 0x2fae7a, toxic: 0xd4649f, abyss: 0x40559c, undead: 0xefe6cf, boneKing: 0xefe6cf, knight: 0xb9c2d6, ghost: 0xd8eef6, echo: 0xd8eef6, banshee: 0xaab4d4, ghoul: 0x8a3a4a, keeper: 0x8a3a4a, ...GOLEM_DUST };
 
 /* ---------- 게임 ---------- */
 class Arena extends Phaser.Scene {
@@ -77,6 +77,7 @@ class Arena extends Phaser.Scene {
     this.place = PLACES[0]; // 고른 장소
     this.mode = 'normal'; // 고른 난이도
     this.who = 'johnson'; this.work = 'warrior'; // 고른 캐릭터와 그 직업
+    this.rival = null; // 경쟁전이면 겨루는 방 (rival.js)
     this.running = false;
     this.cameras.main.setZoom(RES);
     this.setupFx();
@@ -86,18 +87,21 @@ class Arena extends Phaser.Scene {
 
   // 한 판을 처음 상태로 되돌린다
   reset() {
+    endRun(this); // 도중에 그만둔 경쟁전도 버틴 만큼 기록한다 (lobby.js)
     if (this.purse) bank(this); // 도중에 그만둬도 그때까지 얻은 재화는 남는다
-    this.purse = { coins: 0, gems: 0, kept: { coins: 0, gems: 0 } }; // 이번 판에 얻은 코인과 보석. kept는 그중 이미 저장한 것
+    this.purse = { coins: 0, gems: 0, points: 0, kept: { coins: 0, gems: 0 } }; // 이번 판에 얻은 코인과 보석. kept는 그중 이미 저장한 것
     this.keepIn = 5;      // 다음 저장까지 남은 시간
     for (const g of this.goblins) { g.body.destroy(); g.shadow.destroy(); }
     for (const b of [...this.bits, ...this.numbers, ...this.orbs, ...this.bolts]) b.o.destroy();
     this.clearDanger();
     this.clearFx();
     this.dismiss();
-    this.land = CONFIG.places[this.place];
+    this.where = this.rival ? 'ruins' : this.place; // 배경과 음악
+    this.land = landOf(this.where);
     this.hard = CONFIG.modes[this.mode];
-    forestTexture(this, this.place);
-    this.forest.setTexture('forest-' + this.place);
+    this.startRival();
+    forestTexture(this, this.where);
+    this.forest.setTexture('forest-' + this.where);
     this.pools = (this.land.pools || []).map(([x, y, r]) => ({ x, y, r, left: Infinity })); // 웅덩이
     this.buildWalls();
     this.goblins = []; this.bits = []; this.numbers = []; this.orbs = []; this.bolts = [];
@@ -107,7 +111,7 @@ class Arena extends Phaser.Scene {
     this.flurry = null;   // 녹스: 이어서 던질 단검
     this.steps = CONFIG.shade.most; // 녹스: 모아 둔 대시
     this.slicks = [];     // 모르텐의 병이 남긴 웅덩이 (brews.js)
-    const { arena } = CONFIG, char = this.char = heroOf(this.who, this.work);
+    const { arena } = CONFIG, char = this.char = heroOf(this.who, this.work, this.rival ? RULE.level : undefined);
     const maxHp = Math.round(char.health * CONFIG.player.healthPerPoint);
     // 이번 판의 능력치. 카드는 CONFIG가 아니라 여기를 바꾼다
     const { strength, health, speed, magic, defense, haste } = char;
@@ -117,7 +121,7 @@ class Arena extends Phaser.Scene {
     this.taken = {};      // 카드마다 고른 횟수
     this.level = 1; this.xp = 0;
     this.job = null;      // 고른 전직
-    this.grown = wallet.heroes[this.who]?.level || 1; // 영혼석으로 강화한 레벨
+    this.grown = this.rival ? RULE.level : wallet.heroes[this.who]?.level || 1; // 영혼석으로 강화한 레벨
     this.gauge = 0;       // 궁극기 게이지
     this.dropUlt();
     this.sweeps = 0;      // 공격 한 번에 여러 마리를 처치한 횟수
@@ -197,7 +201,8 @@ class Arena extends Phaser.Scene {
 
   step(dt, dir) {
     this.time_ += dt;
-    if ((this.keepIn -= dt) <= 0) { this.keepIn = 5; bank(this); } // 페이지가 갑자기 닫혀도 얻은 재화가 남는다
+    if ((this.keepIn -= dt) <= 0) { this.keepIn = 5; bank(this); noteRun(this); } // 페이지가 갑자기 닫혀도 얻은 재화가 남는다
+    if (this.rival) this.rivalStep(dt);
     this.movePlayer(dt, dir);
     this.spawn(dt);
     this.moveGoblins(dt);
@@ -222,6 +227,7 @@ class Arena extends Phaser.Scene {
 
   // 정해진 시간에 엘리트와 보스를 부른다
   schedule() {
+    if (this.rival && !this.result) return this.rivalSchedule();
     if (this.result || this.boss) return;
     const next = this.land.elites[this.elites];
     if (next && this.time_ >= next.at) {
@@ -487,9 +493,10 @@ class Arena extends Phaser.Scene {
   clearDanger() {
     for (const o of this.shots) o.o.destroy();
     this.shots = []; this.dangers = []; this.rains = [];
+    this.traps = []; this.traces = []; // 경쟁전의 함정 (rival.js)
   }
 
-  wave() { return CONFIG.waves[Math.min(Math.floor(this.time_ / 60), CONFIG.waves.length - 1)]; }
+  wave() { return this.rival ? this.rivalWave() : CONFIG.waves[Math.min(Math.floor(this.time_ / 60), CONFIG.waves.length - 1)]; }
 
   movePlayer(dt, dir) {
     const p = this.player, { arena } = CONFIG;
@@ -569,6 +576,7 @@ class Arena extends Phaser.Scene {
 
   // 1분 동안 나오는 수를 이번 줄에서 다음 줄까지 서서히 늘린다
   perMinute() {
+    if (this.rival) return this.rivalPerMinute();
     const { waves } = CONFIG, t = this.time_ / 60, i = Math.min(Math.floor(t), waves.length - 1);
     const next = waves[Math.min(i + 1, waves.length - 1)];
     return (waves[i].perMinute + (next.perMinute - waves[i].perMinute) * Math.min(1, t - i)) * this.land.rate;
@@ -591,6 +599,7 @@ class Arena extends Phaser.Scene {
 
   // 이 장소의 일반 몬스터 한 마리. 정해진 비율로 다른 몬스터가 섞인다
   addGoblin() {
+    if (this.rival) return this.addRivalGolem();
     const { extra, monster } = this.land;
     const other = extra && this.time_ >= extra.from && Math.random() < extra.share && this.goblins.filter(g => g.type === extra.type).length < extra.most;
     return this.addSmall(other ? extra.type : monster, ...this.spawnPoint());
@@ -649,6 +658,7 @@ class Arena extends Phaser.Scene {
         if (!p.hurt && !this.immune && !this.result && !(g.iced && !g.big)) this.playerHit(g.state === 'rush' ? CONFIG[g.type].rush.damage : g.strength);
       }
       this.bumpMinions(g);
+      if (g.fixed) Object.assign(g, g.fixed); // 포탑은 밀려나지 않는다
       g.x = clamp(g.x, g.r, arena.width - g.r);
       g.y = clamp(g.y, g.r, arena.height - g.r);
     }
@@ -704,13 +714,13 @@ class Arena extends Phaser.Scene {
 
   // 고블린 궁수: 거리 지키기 → 겨누기(가는 선) → 쏘기
   archerAct(g) {
-    const { archer } = CONFIG, { d, a } = this.toPlayer(g);
+    const archer = CONFIG[g.type], { d, a } = this.toPlayer(g);
     if (g.state === 'chase') {
       if (g.t > 0 || d > archer.sight || g.stun) return;
       g.state = 'aim'; g.t = archer.draw; g.a = a;
     } else if (g.stun) { g.state = 'chase'; g.t = .6; } // 맞으면 겨누기가 끊긴다
     else if (g.t <= 0) {
-      this.fire(g, 'arrow', g.a, archer.arrow.speed, archer.arrow.size, Math.round(g.strength * archer.arrow.damage));
+      this.fire(g, archer.key || 'arrow', g.a, archer.arrow.speed, archer.arrow.size, Math.round(g.strength * archer.arrow.damage));
       g.state = 'chase'; g.t = archer.rest * rand(.8, 1.2);
     }
   }
@@ -1098,6 +1108,8 @@ class Arena extends Phaser.Scene {
     if (g.hp <= 0) return; // 이어진 번개에 이미 쓰러졌다
     const { feel } = CONFIG, { type } = CONFIG[k], element = this.elementOf(k);
     if (this.guarding(g)) damage *= CONFIG.knight.guard;
+    if (g.type === 'gMirror') this.reflect(g);
+    push *= CONFIG[g.type].heavy ?? 1; // 무거운 골렘은 덜 밀린다
     if (g.weak === element) damage *= 1 + CONFIG.weakBonus;
     const weak = g.hp < g.maxHp * this.perk('finish'); // 사신: 체력이 적은 큰 몬스터에게 더 큰 피해
     if (weak && g.big) damage *= 1 + this.perk('finishBig');
@@ -1484,6 +1496,7 @@ class Arena extends Phaser.Scene {
     if (this.boon('extend')) this.ult.left = Math.min(this.ult.left + this.boon('extend'), this.ult.c.most - this.ult.age);
     this.fallen(g);
     this.reviving(g);
+    if (this.rival) return this.rivalKill(g);
     if (BOSSES.includes(g.type)) {
       this.burst(g.x, g.y - 30, 0xf2c230, 40);
       if (!this.bosses().length) { this.reward(g, 'boss'); this.finish('win'); } // 둘로 나뉜 보스는 마지막 하나가 준다
@@ -1607,7 +1620,7 @@ class Arena extends Phaser.Scene {
     for (const o of this.orbs) if (o.gems) { const k = (t * .8 + o.phase) % 1; this.ground.lineStyle(DOT * 1.4, 0xd9b8ff, 1 - k).strokeEllipse(o.x, o.y + 10, 24 + k * 34, 10 + k * 14); } // 보석은 빛이 퍼져 눈에 띈다
     for (const o of this.pools) if (o.left < Infinity) { // 늘 있는 웅덩이는 배경에 그려져 있다
       const alpha = Math.min(1, o.left * 2);
-      const [deep, light, rim] = o.poison ? [0x8a2a6a, 0xff8ad0, 0xff7ac0] : [0x2f7fb0, 0x7fd0e8, 0x8fdcee];
+      const [deep, light, rim] = o.lava ? [0xb8321c, 0xffc24a, 0xff8a3a] : o.poison ? [0x8a2a6a, 0xff8ad0, 0xff7ac0] : [0x2f7fb0, 0x7fd0e8, 0x8fdcee];
       this.ground.fillStyle(deep, .5 * alpha).fillCircle(o.x, o.y, o.r).fillStyle(light, .18 * alpha).fillCircle(o.x - o.r * .25, o.y - o.r * .25, o.r * .45).lineStyle(DOT * 1.4, rim, .5 * alpha).strokeCircle(o.x, o.y, o.r);
     }
     for (const { x, y, r, k } of [...this.goblins.map(g => g.mark).filter(Boolean), ...this.dangers.filter(m => m.age >= 0)])
@@ -1622,6 +1635,8 @@ class Arena extends Phaser.Scene {
       const strip = far => [at(0, half), at(far, half), at(far, -half), at(0, -half)];
       this.ground.fillStyle(0xd8344a, .22).fillPoints(strip(length), true).fillStyle(0xff4a3a, .4).fillPoints(strip(length * (state === 'rush' ? 1 : k)), true).lineStyle(DOT * 2, 0xff8a70, .95).strokePoints(strip(length), true);
     }
+
+    this.drawTraps(dt); // 경쟁전의 함정과 골렘의 빛 (rival.js)
 
     // 화살비: 떨어질 곳과 내려오는 화살
     for (const { x, y, r, left } of this.rains) if (left < CONFIG.rain.delay) {
@@ -1650,8 +1665,8 @@ class Arena extends Phaser.Scene {
       else if (g.chillLeft) g.body.setTint(0xb4dcff);
       else g.body.clearTint();
       if (g.iced) this.drawIce(g, t);
-      if (g.type === 'archer' && g.state === 'aim') { // 화살이 날아올 방향
-        const k = 1 - g.t / CONFIG.archer.draw;
+      if (CONFIG[g.type].draw && g.state === 'aim') { // 화살이 날아올 방향
+        const k = 1 - g.t / CONFIG[g.type].draw;
         this.arc.lineStyle(DOT * 1.4, 0xff8a70, .2 + k * .6).lineBetween(g.x + Math.cos(g.a) * 20, g.y - 8 + Math.sin(g.a) * 20, g.x + Math.cos(g.a) * (20 + 170 * k), g.y - 8 + Math.sin(g.a) * (20 + 170 * k));
       }
       if (ELITES.includes(g.type) || g.half) { // 머리 위 체력
@@ -1708,13 +1723,13 @@ class Arena extends Phaser.Scene {
   }
 }
 
-Object.assign(Arena.prototype, SUMMONS, FOES, FX, BREWS, SHADES);
+Object.assign(Arena.prototype, SUMMONS, FOES, FX, BREWS, SHADES, RIVAL);
 Object.defineProperties(Arena.prototype, Object.getOwnPropertyDescriptors(ULTS)); // get이 있어 그대로 옮긴다
 
-const ACT = Object.fromEntries(['hob', 'lord', 'archer', 'wizard', 'goblinKing', 'spike', 'king', 'undead', 'ghost', 'ghoul', 'knight', 'toad', 'abyss', 'keeper', 'banshee', 'echo', 'boneKing'].map(k => [k, Arena.prototype[k + 'Act']]));
+const ACT = Object.fromEntries(['hob', 'lord', 'archer', 'wizard', 'goblinKing', 'spike', 'king', 'undead', 'ghost', 'ghoul', 'knight', 'toad', 'abyss', 'keeper', 'banshee', 'echo', 'boneKing', 'turret', 'golemR', 'golemBomb', 'golemBlink', ...RULE.elites.types, ...RULE.bosses.types].map(k => [k, Arena.prototype[k + 'Act']]));
 const ELITE_NAME = { hob: '홉고블린이', spike: '가시 슬라임이', ghoul: '구울이', knight: '해골 기사가' };
 // 흐려지는 몬스터의 진하기
-const SEEN = { ghost: g => g.faint ? .32 : .9, echo: (g, t) => .5 + Math.sin(t * 6) * .12, abyss: g => g.state === 'under' ? 0 : g.state === 'sink' ? g.t / .5 : 1, banshee: g => g.state === 'gone' ? 0 : 1 };
+const SEEN = { ghost: g => g.faint ? .32 : .9, echo: (g, t) => .5 + Math.sin(t * 6) * .12, abyss: g => g.state === 'under' ? 0 : g.state === 'sink' ? g.t / .5 : 1, banshee: g => g.state === 'gone' ? 0 : 1, gDriller: g => g.state === 'under' ? 0 : g.state === 'sink' ? g.t / .5 : 1 };
 // 이름 뒤에 받침에 맞는 이/가를 붙인다
 const withSubject = name => name + ((name.charCodeAt(name.length - 1) - 0xac00) % 28 ? '이' : '가');
 const withObject = name => name + ((name.charCodeAt(name.length - 1) - 0xac00) % 28 ? '을' : '를');
@@ -1725,14 +1740,15 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let scene = null;
 
 function hud(s) {
-  if (s.running && !s.result) music(s.boss ? 'boss' : s.place);
+  if (s.running && !s.result) music(s.boss ? 'boss' : s.where);
   const p = s.player, k = p.hp / p.maxHp;
-  $('time').textContent = clock(s.time_);
+  $('time').textContent = clock(s.rival ? s.stay : s.time_);
+  $('time').classList.toggle('stop', !!s.rival && !!s.boss); // 보스가 있는 동안 멈춘 시간
   $('hp').textContent = `${p.hp} / ${p.maxHp}` + (s.veil ? ` +${s.veil}` : '');
   $('hp-bar').classList.toggle('ward', s.ward > 0 || s.veil > 0);
   $('hp-fill').style.width = k * 100 + '%';
   $('danger').style.opacity = k > .35 ? 0 : 1 - k * 1.6;
-  $('coins').textContent = s.purse.coins;
+  $('coins').textContent = s.rival ? s.points : s.purse.coins;
   $('level').textContent = s.level;
   jobHud(s);
   $('notice').textContent = s.notice?.text || '';
@@ -1760,7 +1776,9 @@ function deck(s) {
 }
 // 고른 캐릭터에 맞춰 전직 칸을 채운다
 function setupHud(s) {
-  $('boss-name').textContent = CONFIG[s.land.boss].name;
+  if (!s.rival) $('boss-name').textContent = CONFIG[s.land.boss].name;
+  $('purse').querySelector('svg').innerHTML = iconOf(s.rival ? 'point' : 'coin');
+  $('purse').setAttribute('aria-label', `이번 판에 얻은 ${s.rival ? '포인트' : '코인'}`);
   for (const i of [0, 1]) {
     const j = s.char.promotions[i];
     $('job-' + i).hidden = !j;
@@ -1810,7 +1828,7 @@ function setRunning(on) {
   $('to-title').textContent = '메뉴로';
   if (on) return document.activeElement?.blur();
   $('to-pick').hidden = true; // 게임 중에는 캐릭터와 직업을 바꿀 수 없다
-  menu('일시정지', `${scene.land.name} (${scene.hard.name}), ${scene.char.name}, ${CONFIG.jobs[scene.work].name}`, '계속하기');
+  menu('일시정지', `${scene.land.name} (${scene.rival ? `경쟁전, ${scene.rival.name}` : scene.hard.name}), ${scene.char.name}, ${CONFIG.jobs[scene.work].name}`, '계속하기');
   $('restart').textContent = '처음부터 다시';
   $('restart').hidden = false;
   $('build').innerHTML = build(scene);
@@ -1820,10 +1838,11 @@ function menu(title, text, button) {
   $('menu-title').textContent = title;
   $('menu-text').textContent = text;
   $('start').textContent = button;
-  $('score').hidden = $('loot').hidden = $('restart').hidden = $('build').hidden = true;
+  $('score').hidden = $('loot').hidden = $('gain').hidden = $('restart').hidden = $('build').hidden = true;
 }
 // 승패가 정해진 순간 한 번만 저장한다: 기록, 재화, 영혼석, 다음 맵. 결과 화면이 뜨기 전에 닫혀도 잃지 않는다
 function settleRun(s) {
+  if (s.rival) return settleRival(s);
   const win = s.result === 'win', at = PLACES.indexOf(s.place);
   for (const o of s.orbs) if (win && o.gems && !o.paid) { s.purse.gems += o.gems; o.paid = true; } // 이기면 땅에 남은 보석도 모두 받는다
   bank(s);
@@ -1832,6 +1851,7 @@ function settleRun(s) {
   if (win) { unlock(PLACES[at + 1]); cleared[s.place] = Math.max(cleared[s.place] ?? 0, MODES.indexOf(s.mode)); save('cleared', JSON.stringify(cleared)); }
 }
 function showResult(s) {
+  if (s.rival) { s.running = false; onward = null; return rivalResult(s); }
   const win = s.result === 'win', { soul, purse: { coins, gems } } = s, boss = CONFIG[s.land.boss].name, at = PLACES.indexOf(s.place);
   s.running = false;
   onward = win ? PLACES[at + 1] : null;
@@ -1839,7 +1859,7 @@ function showResult(s) {
     : s.boss ? `${boss}의 체력이 ${Math.max(1, Math.ceil(s.bossRest() * 100))}% 남았습니다.`
     : `${withSubject(boss)} 나타나기 ${clock(CONFIG.bossAt - Math.floor(s.time_))} 전이었습니다.`, onward ? '다음 맵으로' : '다시 시작');
   if (onward) { $('restart').textContent = '이 맵 다시 하기'; $('restart').hidden = false; }
-  $('to-pick').hidden = false;
+  $('to-pick').textContent = '맵 고르기'; $('to-pick').hidden = false;
   $('score-time').textContent = clock(s.time_);
   $('score-kills').textContent = s.kills;
   $('score-level').textContent = s.level;
@@ -1857,7 +1877,7 @@ function showResult(s) {
 function begin(fresh) {
   if (!scene) return;
   tune();
-  if (fresh) scene.reset();
+  if (fresh) { scene.reset(); startRun(scene); }
   setRunning(true);
 }
 /* ---------- 레벨업 카드 ---------- */
@@ -2037,8 +2057,8 @@ function onTitle(on) {
   for (const o of [scene.player.body, scene.player.sword, scene.player.shadow]) o.setVisible(!on);
   if (on) scene.player.off.setVisible(false);
 }
-const VIEWS = ['home', 'lobby', 'place', 'pick', 'shop', 'options', 'how', 'record', 'backup'];
-let picking = false; // 플레이를 눌러 고르는 중인지, 설명만 보는 중인지
+const VIEWS = ['home', 'lobby', 'place', 'pick', 'shop', 'options', 'how', 'record', 'backup', 'rival', 'room', 'pass'];
+let picking = false; // 플레이를 눌러 고르는 중인지, 설명만 보는 중인지. 경쟁전에 쓸 캐릭터를 고르면 'rival'
 function view(name) {
   $('title').classList.toggle('deep', !['home', 'lobby'].includes(name));
   for (const v of VIEWS) $(v).hidden = v !== name;
@@ -2046,6 +2066,7 @@ function view(name) {
 }
 const showing = () => VIEWS.find(v => !$(v).hidden);
 function toTitle(where = 'lobby') {
+  scene.rival = null;
   scene.reset();
   onTitle(true);
   $('menu').hidden = true;
@@ -2064,7 +2085,7 @@ $('show-how').addEventListener('click', () => view('how'));
 $('show-record').addEventListener('click', () => view('record'));
 $('show-backup').addEventListener('click', () => openBackup());
 $('place-back').addEventListener('click', () => view('lobby'));
-$('pick-back').addEventListener('click', () => picking ? openMaps(true) : view('lobby'));
+$('pick-back').addEventListener('click', () => picking === 'rival' ? openRoom(place1) : picking ? openMaps(true) : view('lobby'));
 for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => view(b.dataset.view));
 // 고르고 있는 메뉴 카드의 설명을 아래에 보여 준다
 for (const n of ['pointerover', 'focusin']) $('tarot').addEventListener(n, e => {
@@ -2086,13 +2107,13 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- 저장: 이 브라우저와 Claude 계정(cloud.js). 저장 코드로도 옮긴다 (savecode.js) ---------- */
-const OWN = ['wallet', 'places', 'cleared', 'record', 'hero', 'mode'];
+const OWN = ['wallet', 'places', 'cleared', 'record', 'pass', 'hero', 'mode'];
 const load = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const canSave = () => { try { localStorage.setItem('try', '1'); localStorage.removeItem('try'); return true; } catch { return false; } };
 // 지금 기록은 이름 그대로 저장하고, 따로 보관하는 기록은 앞에 `@이름/`을 붙인다
 const keyOf = (key, shelf = '') => shelf ? `@${shelf}/${key}` : key;
 // 관리자 모드에서 한 일은 연습용 자리(admin/)에 따로 저장한다. 원래 기록은 건드리지 않는다
-const PLAY = ['wallet', 'places', 'cleared', 'record'];
+const PLAY = ['wallet', 'places', 'cleared', 'record', 'pass'];
 function save(key, value) {
   const real = !testing && PLAY.includes(key), same = real && load(key) === value;
   try { localStorage.setItem(testing && PLAY.includes(key) ? 'admin/' + key : key, value); } catch {}
@@ -2131,6 +2152,7 @@ function tidy(raw) { // 예전에 저장한 것이나 저장 코드를 지금 �
 let wallet = tidy();
 const keep = () => save('wallet', JSON.stringify(wallet));
 function bank(s) {
+  bankPoints(s); // 경쟁전은 코인과 보석 대신 포인트를 준다 (lobby.js)
   const { coins, gems, kept } = s.purse;
   if (coins === kept.coins && gems === kept.gems) return;
   wallet.coins += coins - kept.coins; wallet.gems += gems - kept.gems;
@@ -2200,9 +2222,9 @@ $('place-go').addEventListener('click', () => openHeroes(true));
 /* ---------- 캐릭터 ---------- */
 const IDS = CONFIG.order;
 // 캐릭터의 스탯에 직업의 스킬과 전직을 합친다
-function heroOf(who, work) {
+function heroOf(who, work, level = wallet.heroes[who]?.level || 1) {
   const hero = { ...CONFIG.characters[who] }, job = CONFIG.jobs[work], { step, stats } = CONFIG.growth;
-  for (const k of stats) hero[k] = Math.round(hero[k] * (1 + step * ((wallet.heroes[who]?.level || 1) - 1)) * 10) / 10; // 강화한 만큼 오른다
+  for (const k of stats) hero[k] = Math.round(hero[k] * (1 + step * (level - 1)) * 10) / 10; // 강화한 만큼 오른다
   hero.type = job.type;
   hero.promotions = promotionsOf(who, work);
   hero.bonus = job.bonus;
@@ -2220,9 +2242,9 @@ function setupPick() {
   scene.work = jobOf(scene.who);
 }
 function showHero(who) {
-  const work = jobOf(who), c = heroOf(who, work), job = CONFIG.jobs[work], open = hasHero(who);
+  const work = jobOf(who), even = picking === 'rival', c = heroOf(who, work, even ? RULE.level : undefined), job = CONFIG.jobs[work], open = hasHero(who);
   if (open) { Object.assign(scene, { who, work }); save('hero', who); } // 잠긴 캐릭터는 설명만 보여 준다
-  $('pick-title').textContent = picking ? '캐릭터 고르기' : '캐릭터';
+  $('pick-title').textContent = even ? `캐릭터 고르기 (모두 강화 ${RULE.level}레벨)` : picking ? '캐릭터 고르기' : '캐릭터';
   $('who').replaceChildren(...IDS.map(id => {
     const { name } = CONFIG.characters[id], b = tile('pick-' + id, portrait(id), name, id === who, hasHero(id), () => showHero(id));
     if (!hasHero(id)) { b.append(chains()); b.setAttribute('aria-label', `${name}, 잠김`); }
@@ -2243,14 +2265,15 @@ function showHero(who) {
   lockText($('who-lock'), open ? '' : '상점의 상자에서 얻을 수 있습니다');
   $('go').hidden = !picking || !open;
   showGrowth(who);
+  $('who-grow').hidden = even;
   showWear(who);
 }
-$('go').addEventListener('click', () => { Object.assign(scene, { place, mode }); onTitle(false); begin(true); });
+$('go').addEventListener('click', () => { Object.assign(scene, { place, mode, rival: picking === 'rival' ? place1 : null }); onTitle(false); begin(true); });
 $('to-title').addEventListener('click', () => { if (sure('to-title')) toTitle(); });
-$('to-pick').addEventListener('click', () => { place = onward || scene.place; toTitle(); openMaps(true); });
+$('to-pick').addEventListener('click', () => { const { rival } = scene; if (rival) { toTitle('rival'); return openRoom(rival); } place = onward || scene.place; toTitle(); openMaps(true); });
 // 시험용: 모든 맵과 캐릭터를 연다. 끄면 원래 열린 것만 남는다
 let mine = null; // 관리자 모드가 켜진 동안 맡아 두는 원래 기록
-const realOwn = () => mine || { wallet, places: opened, cleared, record };
+const realOwn = () => mine || { wallet, places: opened, cleared, record, pass };
 function openAll(on) {
   if (on !== !!mine) {
     if (scene.purse) bank(scene); // 하던 판의 재화는 그 판을 한 쪽의 기록에 넣는다
@@ -2277,26 +2300,32 @@ function practice() {
 }
 
 /* ---------- 내 기록 ---------- */
-let record = { plays: 0, wins: 0, time: 0, fast: 0, kills: 0 };
+let record = { plays: 0, wins: 0, time: 0, fast: 0, kills: 0 }, pass = null;
 // 저장된 기록을 읽어 지금 형식으로 맞춘다. shelf가 있으면 따로 보관한 기록
 function readOwn(shelf) {
   const get = key => { try { return JSON.parse(load(keyOf(key, shelf))); } catch { return null; } };
-  return tidyOwn({ wallet: get('wallet'), places: get('places'), cleared: get('cleared'), record: get('record') });
+  return tidyOwn({ wallet: get('wallet'), places: get('places'), cleared: get('cleared'), record: get('record'), pass: get('pass') });
 }
 function tidyOwn(d) {
   const r = {}, c = {};
   for (const k of ['plays', 'wins', 'time', 'fast', 'kills']) r[k] = count(d.record?.[k]);
   for (const k of PLACES) if (d.cleared?.[k] !== undefined) c[k] = count(d.cleared[k], MODES.length - 1);
-  return { wallet: tidy(d.wallet), places: tidyPlaces(d.places, c), cleared: c, record: r };
+  return { wallet: tidy(d.wallet), places: tidyPlaces(d.places, c), cleared: c, record: r, pass: tidyPass(d.pass) };
+}
+// 경쟁전의 패스와 들어간 방 (lobby.js)
+function tidyPass(raw) {
+  const { key, points, got, runs, rooms, nick } = raw || {}, seen = new Set();
+  return { key: /^y\d{4}m\d{1,2}$/.test(key) ? key : '', points: count(points), got: count(got), runs: count(runs), nick: typeof nick === 'string' ? nick.slice(0, 8) : '',
+    rooms: (Array.isArray(rooms) ? rooms : []).filter(r => typeof r?.id === 'string' && typeof r.name === 'string' && r.id && !seen.has(r.id) && seen.add(r.id)).slice(0, 20).map(({ id, name }) => ({ id, name: name.slice(0, 12) })) };
 }
 // 이 기록으로 바꾼다
 function useOwn(d) {
-  ({ wallet, places: opened, cleared, record } = d);
+  ({ wallet, places: opened, cleared, record, pass } = d);
   mode = MODES.includes(load('mode')) ? load('mode') : 'normal';
   place = PLACES[0]; onward = null;
 }
 function saveOwn() {
-  keep(); save('places', JSON.stringify(opened)); save('cleared', JSON.stringify(cleared)); save('record', JSON.stringify(record));
+  keep(); save('places', JSON.stringify(opened)); save('cleared', JSON.stringify(cleared)); save('record', JSON.stringify(record)); save('pass', JSON.stringify(pass));
 }
 // 따로 보관한 기록의 이름들. 예전에 닉네임으로 가입해 만든 기록도 여기에 있다
 function shelves() {
@@ -2321,13 +2350,13 @@ useOwn(readOwn());
 // 탭을 두 개 열었을 때: 다른 탭이 저장하면 그 기록을 다시 읽어, 나중에 저장하는 쪽이 앞의 것을 지우지 않게 한다
 function catchUp() {
   if (load('wallet') === null) return;
-  const d = readOwn(), now = realOwn(), same = JSON.stringify([d.wallet, d.places, d.cleared, d.record]) === JSON.stringify([now.wallet, now.places, now.cleared, now.record]);
+  const d = readOwn(), now = realOwn(), same = JSON.stringify([d.wallet, d.places, d.cleared, d.record, d.pass]) === JSON.stringify([now.wallet, now.places, now.cleared, now.record, now.pass]);
   if (!same) showOwn(d);
 }
 // 밖에서 바뀐 기록을 지금 기록으로 하고 보이는 화면을 고친다
 function showOwn(d) {
   if (mine) { mine = d; return; } // 관리자 모드에서는 맡아 둔 원래 기록만 바꾼다
-  ({ wallet, places: opened, cleared, record } = d);
+  ({ wallet, places: opened, cleared, record, pass } = d);
   if (!scene || $('title').hidden) return;
   if (!hasHero(scene.who)) setupPick();
   const at = showing();
@@ -2335,6 +2364,8 @@ function showOwn(d) {
   if (at === 'place') showPlace();
   if (at === 'pick') showHero($('who').querySelector('[aria-pressed=true]')?.id.slice(5) || scene.who);
   if (at === 'record') showRecord();
+  if (at === 'rival') showRival();
+  if (at === 'pass') showPass();
 }
 addEventListener('storage', e => { if (PLAY.includes(e.key)) catchUp(); });
 document.addEventListener('visibilitychange', () => document.hidden || catchUp());

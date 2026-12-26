@@ -58,7 +58,7 @@ const Cloud = (() => {
     if (mine === text(seen.own)) { takeShelves(seen); note('cloud-rev', seen.rev); note('cloud-dirty', null); return; }
     if (mine === BLANK || (base() && !dirty())) return adopt(seen);
     // 양쪽에서 따로 플레이했다: 더 많이 한 쪽을 쓰고, 다른 쪽은 '다른 기록'에 남긴다
-    const theirs = tidyOwn(seen.own), keepMine = now.record.plays > theirs.record.plays, name = `-${Date.now()}`;
+    const theirs = tidyOwn(seen.own), played = d => d.record.plays + d.pass.runs, keepMine = played(now) > played(theirs), name = `-${Date.now()}`;
     putShelf(name, keepMine ? theirs : now);
     if (keepMine) { const d = withLooks(now, theirs); for (const key of PLAY) put(key, JSON.stringify(d[key])); showOwn(d); takeShelves(seen); note('cloud-rev', seen.rev); }
     else adopt({ ...seen, own: withLooks(theirs, now) });

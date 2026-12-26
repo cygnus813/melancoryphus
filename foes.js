@@ -42,7 +42,7 @@ const FOES = {
   },
 
   // 해골 기사: 방패를 들고 다가와 부채꼴로 벤다. 방패를 든 동안에는 피해를 덜 받고, 벤 뒤에는 방패가 내려간다
-  guarding(g) { return g.type === 'knight' && g.state !== 'rest'; },
+  guarding(g) { return (g.type === 'knight' && g.state !== 'rest') || g.covered || g.state === 'shine'; },
   knightAct(g) {
     const { slash } = CONFIG.knight, { d, a } = this.toPlayer(g);
     if (g.state === 'windup') { if (this.swung(g, slash.damage)) { g.state = 'rest'; g.t = slash.rest; } }
