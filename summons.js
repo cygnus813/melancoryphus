@@ -76,7 +76,7 @@ const DOLLS = {
 };
 const DOLL_POSES = { stand: [0, 0], stepL: [-1, 0], stepR: [1, 0], strike: [0, 2] }; // 드는 다리, 몸이 기우는 칸
 // 되살아난 몬스터: 핏기 없는 청록색에 눈이 빛난다
-const RISING = ['goblin', 'archer', 'slime', 'small', 'blue', 'toxic', 'undead', 'ghost', 'echo'];
+const RISING = ['goblin', 'archer', 'slime', 'small', 'blue', 'toxic', 'undead', 'ghost', 'echo', 'golemS', 'golemM', 'golemL', 'golemR', 'golemBomb', 'golemWard', 'golemBlink', 'turret'];
 function ghostly(hex) {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), light = (r * .3 + g * .59 + b * .11) / 255;
   if (r > 220 && g > 180 && b < 90) return '#5cf0b0';
@@ -150,7 +150,7 @@ const SUMMONS = {
   // 쓰러진 일반 몬스터가 확률로 되살아난다
   reviving(g) {
     if (!this.perk('undead') || g.big || this.result || this.minions.length >= this.riseMost()) return;
-    if (Math.random() < CONFIG.raise.chance + this.sk('raise', 'chance')) this.rise('risen', g.x, g.y, { look: 'risen-' + g.type, r: g.r, left: CONFIG.raise.time, shoot: g.type === 'archer' ? 230 : 0 });
+    if (Math.random() < CONFIG.raise.chance + this.sk('raise', 'chance')) this.rise('risen', g.x, g.y, { look: 'risen-' + g.type, r: g.r, left: CONFIG.raise.time, shoot: ['archer', 'golemR', 'turret'].includes(g.type) ? 230 : 0 });
   },
 
   // 몬스터가 노릴 상대. 보스는 언제나 캐릭터를 노리고, 나머지는 캐릭터보다 가까운 소환체를 노린다. 방패 인형은 멀리서도 끌어모은다

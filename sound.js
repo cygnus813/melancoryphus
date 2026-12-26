@@ -136,6 +136,10 @@ const SONGS = {
 };
 SONGS.swamp1 = { ...SONGS.swamp, bpm: 98, key: 3, drum: 'k...s...k...s...' };
 SONGS.swamp3 = { ...SONGS.swamp, bpm: 112, key: -4, bass: '0..00.0.0..02...', drum: 'k.h.s.hkk.k.s.hh' };
+// 고대 골렘 유적 (경쟁전)
+SONGS.ruins = { bpm: 116, key: -2, chords: 'Em Em C D Em G A B'.split(' '),
+  lead: 'e5/4 b4/2 e5/2 g5/4 f#5/4  e5/6 d5/2 b4/8  c5/4 e5/4 g5/6 e5/2  d5/4 f#5/4 a5/8  b5/4 a5/2 g5/2 e5/4 g5/4  d5/6 g5/2 b5/8  c#5/4 e5/4 a5/6 g5/2  f#5/4 d#5/4 b4/8',
+  bass: '0.00.0.00.0.0.2.', arp: '0.2.1.2.3.2.1.2.', drum: 'k..hs.hkk.h.s.hh' };
 const NAMES = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b'];
 const pitch = midi => 440 * 2 ** ((midi - 69) / 12);
 const midiOf = n => NAMES.indexOf(n.slice(0, -1)) + 12 * (Number(n.at(-1)) + 1);

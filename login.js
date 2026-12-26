@@ -39,10 +39,11 @@
     if (go.job === 'erase') await erase(auth.currentUser);
   }
   async function erase(who) {
-    Cloud.unplug();
-    try { await firebaseRemote(who.uid).clear(); await FB.deleteUser(who); } catch (e) { if (auth.currentUser) Cloud.plug(firebaseRemote(who.uid)); throw e; }
+    const rooms = realOwn().pass.rooms.map(r => r.id);
+    Cloud.unplug(); Ranks.unplug();
+    try { await firebaseRanks(db, who.uid).clear(rooms, seasonsSoFar()); await firebaseRemote(who.uid).clear(); await FB.deleteUser(who); } catch (e) { if (auth.currentUser) { Cloud.plug(firebaseRemote(who.uid)); Ranks.plug(firebaseRanks(db, who.uid)); } throw e; }
     for (const k of ['account-owner', 'cloud-rev', 'cloud-try']) drop(k);
-    tell('계정과 저장된 기록을 지웠습니다. 이 기기의 기록은 남아 있습니다.');
+    tell('계정과 저장된 기록, 순위표의 기록을 지웠습니다. 이 기기의 기록은 남아 있습니다.');
   }
   const tell = text => { $('account-say').textContent = text; $('login-say').textContent = text; };
 
@@ -98,7 +99,7 @@
   };
   function enter(who) { // 로그인 상태가 바뀔 때마다
     user = who;
-    if (!who) { Cloud.unplug(); return show(); }
+    if (!who) { Cloud.unplug(); Ranks.unplug(); return show(); }
     if (get('account-owner') !== who.uid) {
       if (get('account-full')) { drop('account-full'); FB.signOut(auth); return tell('이 브라우저에 자리가 없어 계정을 바꾸지 못했습니다.'); }
       const other = get('account-owner');
@@ -106,6 +107,7 @@
       if (other && get('account-next')) return location.reload(); // 앞 사람의 기록을 치운다 (account.js)
     }
     Cloud.plug(firebaseRemote(who.uid));
+    Ranks.plug(firebaseRanks(db, who.uid));
     show();
   }
   $('login').addEventListener('click', login);

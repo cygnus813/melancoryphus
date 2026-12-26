@@ -2,7 +2,7 @@
 // 서버가 없어 날짜는 기기의 시계를 따른다. 파는 것은 날짜만으로 정하고 저장하지 않으므로, 시계를 바꿔도 산 의상은 그대로다
 const GRADES = Object.keys(CONFIG.looks);
 const ALL_LOOKS = CONFIG.order.filter(id => !CONFIG.hidden.includes(id)).flatMap(id => (COSTUMES[id] || []).map(costume => ({ id, costume })));
-const DAILY = ALL_LOOKS.filter(({ costume }) => !costume.season);
+const DAILY = ALL_LOOKS.filter(({ costume }) => !costume.season && !costume.pass); // pass: 경쟁전 패스에서만 얻는 의상
 const priceOf = costume => CONFIG.looks[costume.cost].price;
 
 /* ---------- 날짜 ---------- */
@@ -53,7 +53,7 @@ function stockOn(day = dayOf()) {
   const turn = Math.floor(day / days);
   return stockOf(turn)[day - turn * days];
 }
-const onSale = (id, costume, day = dayOf()) => costume.season ? seasonOn(day)?.key === costume.season : stockOn(day).some(v => v.id === id && v.costume === costume);
+const onSale = (id, costume, day = dayOf()) => costume.pass ? false : costume.season ? seasonOn(day)?.key === costume.season : stockOn(day).some(v => v.id === id && v.costume === costume);
 // 다음에 파는 날까지 며칠
 function waitFor(id, costume) {
   const today = dayOf();
@@ -88,6 +88,7 @@ function takeGift() {
 /* ---------- 의상 칸 ---------- */
 const byGrade = (a, b) => GRADES.indexOf(b.costume.cost) - GRADES.indexOf(a.costume.cost);
 const waitText = (id, costume) => {
+  if (costume.pass) return '경쟁전 패스 보상';
   const n = waitFor(id, costume);
   if (n === null) return '지금은 팔지 않음';
   return !n ? '오늘 판매 중' : costume.season ? `${monthDay(dayOf() + n)}부터 판매` : n === 1 ? '내일 판매' : `${n}일 뒤 판매`;

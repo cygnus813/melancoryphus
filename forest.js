@@ -76,14 +76,14 @@ function forestTexture(s, place) {
   }, 0) / 1.85;
   // 가운데에서 만나는 두 갈래 흙길. 돌바닥에는 없다
   const onPath = (x, y) => look.floor ? (look.carpet ? Math.min(Math.abs(x - W / 2), Math.abs(y - H / 2)) + 12 : 99) : Math.min(Math.abs(y - H * .53 - Math.sin(x / W * 9 + look.seed) * H * .09), Math.abs(x - W * .5 - Math.sin(y / H * 7 + look.seed) * W * .06) + 3);
-  if (look.floor) stoneFloor(dot, rnd, look, cloud, W, H);
+  if (look.floor) { stoneFloor(dot, rnd, look, cloud, W, H); if (look.glyph) floorGlyph(dot, rnd, look.glyph, W, H); }
   else for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
     const f = cloud(x, y), d = onPath(x, y) + (f - .5) * 30;
     dot(x, y, d < 18 ? look.path[clamp(Math.floor((18 - d) / 8 + (f - .4)), 0, 2)] : look.ground[clamp(Math.floor((f - .22) * 7), 0, 3)], 2, 2);
   }
 
   // 늪의 웅덩이. 규칙에서 쓰는 자리와 크기 그대로 그린다
-  const pools = (CONFIG.places[place].pools || []).map(p => p.map(v => Math.round(v / DOT))).map(([x, y, r]) => [x + EDGE, y + EDGE, r]);
+  const pools = (landOf(place).pools || []).map(p => p.map(v => Math.round(v / DOT))).map(([x, y, r]) => [x + EDGE, y + EDGE, r]);
   const inPool = (x, y, gap = 0) => pools.some(([px, py, r]) => Math.hypot(x - px, y - py) < r + gap);
   for (const p of pools) swampPool(dot, rnd, look, ...p);
 
@@ -95,7 +95,7 @@ function forestTexture(s, place) {
     dot(x, y - 1, c, 1, 2); dot(x + 2, y - 2, c, 1, 3); dot(x + 4, y - 1, c, 1, 2); dot(x + 1, y, c, 3);
   }
 
-  const walls = (CONFIG.places[place].walls || []).map(w => w.map(v => v / DOT)), inWall = (x, y) => walls.some(([wx, wy, w, h]) => x - EDGE > wx - 12 && x - EDGE < wx + w + 12 && y - EDGE > wy - 12 && y - EDGE < wy + h + 26);
+  const walls = (landOf(place).walls || []).map(w => w.map(v => v / DOT)), inWall = (x, y) => walls.some(([wx, wy, w, h]) => x - EDGE > wx - 12 && x - EDGE < wx + w + 12 && y - EDGE > wy - 12 && y - EDGE < wy + h + 26);
   // 덤불과 돌은 가장자리에만, 버섯은 아무 데나 두고, 나무는 경기장을 둘러싼다
   const ink = {};
   [['abcde', look.leaf], ['ABCDE', look.leaf2], ['fghij', look.trunk || TRUNK], ['klmno', STONE]].forEach(([keys, colors]) => [...keys].forEach((k, i) => { ink[k] = colors[i]; }));

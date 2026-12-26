@@ -65,6 +65,8 @@ const ICONS = {
   map: ['..............', '.www......www.', '.wwwxx..wwwww.', '.wwwxxxxwwwww.', '.wwwxxxxwwKwK.', '.wKwxxxxwwwKw.', '.wwwxxKxwwKwK.', '.wKwxKxxwwwww.', '.wwKxxxxwwwww.', '.wwwxxxxwwwww.', '.wwwxxxxwwwww.', '.wwwwxxxxwwww.', '.www..xx..www.', '..............'],
   bag: ['....xx..xx....', '....wxxxxw....', '.....wwww.....', '....KKKKKK....', '.....wwww.....', '...wwwwwxxx...', '..wwwwKKxxxx..', '.wwwwKwwKxxxx.', '.wwwwKwwwxxxx.', '.wwwwwKKwxxxx.', '.wwwwwwwKxxxx.', '.wwwwKwwKxxxx.', '..wwwwKKxxxx..', '...wwwwxxxx...'],
   gear: ['.....wwww.....', '.....wwxx.....', '..ww.wwxx.xx..', '..wwwwwxxxxx..', '...wwwwxxxx...', 'wwwwwKKKKxxxxx', 'wwwwwK..Kxxxxx', 'wwwwwK..Kxxxxx', 'xxxxxKKKKxxxxx', '...wwwwxxxx...', '..wwwwwxxxxx..', '..ww.wwxx.xx..', '.....wwxx.....', '.....xxxx.....'],
+  point: ['.....aa.....', '....abba....', '...abbbba...', '..abbwwbba..', '.abbwwwwbbc.', 'abbwwwbbbbbc', 'abbbwbbbbbcc', '.abbbbbbbcc.', '..abbbbbcc..', '...abbbcc...', '....abcc....', '.....cc.....'],
+  cup: ['..wwwwwwwwww..', 'wwwwwwwxxxxxxx', 'w.wwwwwxxxxx.x', 'w.wwwwwxxxxx.x', 'ww.wwwwxxxx.xx', '.w.wwwwxxxx.x.', '..wwwwwxxxxx..', '....wwwxxx....', '.....wwxx.....', '......wx......', '......wx......', '....wwwxxx....', '...wwwwxxxx...', '...KKKKKKKK...', '..wwwwwxxxxx..'],
   coin: ['....yyyy....', '..yyffffyy..', '.yffyyyyYYy.', '.yfyyffyyYY.', 'yfyyfyyyYyYY', 'yfyyfyyyYyYY', 'yfyyfyyyYyYY', 'yfyyfyyyYyYY', '.yyyyYYyyYY.', '.yYyyyyyYYY.', '..YYYYYYYY..', '....YYYY....'],
   lock: ['....wwww....', '...wx..xx...', '...w....x...', '...w....x...', '.wwwwwwwxxx.', '.wwwwwwwxxx.', '.wwwwKKxxxx.', '.wwwwKKxxxx.', '.wwwwwKxxxx.', '.wwwwwKxxxx.', '.wwwwwwwxxx.'],
   // 대시와 방패 돌진

@@ -28,7 +28,7 @@ function shelve() {
   if (JSON.stringify(now) === JSON.stringify(tidyOwn({}))) return true; // 아직 아무것도 하지 않은 기록
   const name = `-${Date.now()}`;
   try {
-    for (const key of ['places', 'cleared', 'record', 'wallet']) localStorage.setItem(keyOf(key, name), JSON.stringify(now[key]));
+    for (const key of ['places', 'cleared', 'record', 'pass', 'wallet']) localStorage.setItem(keyOf(key, name), JSON.stringify(now[key]));
     if (JSON.stringify(readOwn(name)) !== JSON.stringify(now)) return false;
     shelves().filter(n => SAVED.test(n)).sort().slice(0, -KEEP).forEach(dropShelf);
     return true;

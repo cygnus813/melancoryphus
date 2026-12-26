@@ -43,11 +43,11 @@ const Cloud = (() => {
     if (scene && !$('title').hidden) setupPick();
     note('cloud-rev', doc.rev); note('cloud-dirty', null);
   }
-  // 양쪽에서 산 의상을 모두 가진 기록. 한쪽 기록만 쓰더라도 산 의상은 사라지지 않게 한다 (early에 넣으면 tidy가 가진 캐릭터에게 옮긴다)
+  // 양쪽에서 산 의상과 장식을 모두 가진 기록. 한쪽 기록만 쓰더라도 산 것은 사라지지 않게 한다 (early에 넣으면 tidy가 가진 캐릭터에게 옮긴다)
   function withLooks(d, other) {
     const early = {};
     for (const { wallet: w } of [d, other]) for (const id of CONFIG.order) early[id] = [...(early[id] || []), ...(w.heroes[id]?.looks || []), ...(w.early[id] || [])];
-    return tidyOwn({ ...d, wallet: { ...d.wallet, early } });
+    return tidyOwn({ ...d, wallet: { ...d.wallet, early, profile: { ...d.wallet.profile, have: [...d.wallet.profile.have, ...other.wallet.profile.have] } } });
   }
   function settle() {
     if (!known || busy) return;
@@ -58,7 +58,7 @@ const Cloud = (() => {
     if (mine === text(seen.own)) { takeShelves(seen); note('cloud-rev', seen.rev); note('cloud-dirty', null); return; }
     if (mine === BLANK || (base() && !dirty())) return adopt(seen);
     // 양쪽에서 따로 플레이했다: 더 많이 한 쪽을 쓰고, 다른 쪽은 '다른 기록'에 남긴다
-    const theirs = tidyOwn(seen.own), keepMine = now.record.plays > theirs.record.plays, name = `-${Date.now()}`;
+    const theirs = tidyOwn(seen.own), played = d => d.record.plays + d.pass.runs, keepMine = played(now) > played(theirs), name = `-${Date.now()}`;
     putShelf(name, keepMine ? theirs : now);
     if (keepMine) { const d = withLooks(now, theirs); for (const key of PLAY) put(key, JSON.stringify(d[key])); showOwn(d); takeShelves(seen); note('cloud-rev', seen.rev); }
     else adopt({ ...seen, own: withLooks(theirs, now) });
