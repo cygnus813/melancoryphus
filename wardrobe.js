@@ -246,9 +246,12 @@ const TABS = {
   looks: [() => showLooks(), '가진 의상만 보입니다. 한 번 산 의상은 계속 가지고, 전직해도 그대로 입습니다.'],
 };
 function shopTab(name) {
+  const moved = $(name).hidden;
   for (const k in TABS) { $(k).hidden = k !== name; $('tab-' + k).setAttribute('aria-pressed', k === name); }
   $('shop-note').textContent = TABS[name][1];
+  if (testing && name !== 'boxes') $('shop-note').textContent = '관리자 모드에서 산 의상은 관리자 모드를 끄면 사라집니다. ' + TABS[name][1];
   TABS[name][0]();
+  if (moved) $('shop').querySelector('.body').scrollTop = 0; // 앞 칸에서 내려 둔 만큼 내려간 채 열리지 않게 한다
 }
 for (const k in TABS) $('tab-' + k).addEventListener('click', () => shopTab(k));
 function openShop() { $('reveal').hidden = true; closeFitting(); showShop(); shopTab('boxes'); view('shop'); }

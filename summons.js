@@ -214,29 +214,45 @@ const SUMMONS = {
       if (m.left <= 0) return this.dropMinion(m);
       m.hurt = Math.max(0, m.hurt - dt); m.wait = Math.max(0, m.wait - dt); m.act = Math.max(0, m.act - dt);
       // 상대 고르기: 가깝고, 메리에게서 너무 멀지 않고, 아직 아무도 노리지 않는 몬스터
-      let best = Infinity, prey = null;
-      for (const g of this.goblins) {
-        if (g.z || g.hp <= 0 || Math.hypot(g.x - p.x, g.y - p.y) - g.r > leash) continue;
-        const others = (chased.get(g) || 0) - (m.prey === g ? 1 : 0), score = Math.hypot(g.x - m.x, g.y - m.y) - g.r + (g.big ? 0 : others * 70) - (m.prey === g ? 30 : 0);
-        if (score < best) { best = score; prey = g; }
+      // 한 번 고른 상대는 잠시 지킨다. 매 순간 새로 고르면 두 몬스터 사이에서 갈팡질팡하며 떨린다
+      const fits = (g, more) => !g.z && g.hp > 0 && Math.hypot(g.x - p.x, g.y - p.y) - g.r <= leash + more;
+      m.think = (m.think || 0) - dt;
+      if (m.prey && !(fits(m.prey, 40) && this.goblins.includes(m.prey))) { chased.set(m.prey, chased.get(m.prey) - 1); m.prey = null; }
+      if (!m.prey || m.think <= 0) {
+        let best = Infinity, next = null;
+        for (const g of this.goblins) {
+          if (!fits(g, m.prey === g ? 40 : 0)) continue;
+          const others = (chased.get(g) || 0) - (m.prey === g ? 1 : 0), score = Math.hypot(g.x - m.x, g.y - m.y) - g.r + (g.big ? 0 : others * 70) - (m.prey === g ? 30 : 0);
+          if (score < best) { best = score; next = g; }
+        }
+        if (next !== m.prey) {
+          if (m.prey) chased.set(m.prey, chased.get(m.prey) - 1);
+          if (next) chased.set(next, (chased.get(next) || 0) + 1); // 바로 세어, 여럿이 한꺼번에 같은 몬스터로 바꾸지 않게 한다
+        }
+        m.prey = next; m.think = .4;
       }
-      m.prey = prey;
+      const { prey } = m;
       const shoot = (m.shoot || c.shoot || 0) * this.reachRate(), home = Math.hypot(p.x - m.x, p.y - m.y);
       let tx = p.x + Math.cos(slot) * 48, ty = p.y + Math.sin(slot) * 40, near = 6;
       const d = prey ? Math.hypot(prey.x - m.x, prey.y - m.y) : 0, close = prey ? prey.r + m.r + 8 : 0;
       if (prey && !(shoot && d < shoot)) { tx = prey.x; ty = prey.y; near = shoot ? shoot * .9 : close - 5; }
       const dx = tx - m.x, dy = ty - m.y, far = Math.hypot(dx, dy) || 1;
-      if (far > near) {
-        const v = c.speed * speedPerPoint * (home > leash ? 2 : 1), step = Math.min(v * dt, far - near);
-        m.x += dx / far * step; m.y += dy / far * step; m.walk += dt * 14;
-      } else m.walk = 0;
-      if (prey) m.flip = prey.x < m.x; else if (far > near) m.flip = dx < 0;
+      // 멈춤과 걷기, 빨리 따라가기는 시작하는 거리와 그치는 거리를 다르게 한다. 같으면 경계에서 끊겨 보인다
+      m.run = home > leash || (m.run && home > leash * .75);
+      m.go = far > near + (m.go ? 0 : prey ? 4 : 14);
+      const v = m.go ? Math.min(c.speed * speedPerPoint * (m.run ? 2 : 1), (far - near) / dt) : 0, turn = 1 - Math.exp(-18 * dt);
+      m.vx = (m.vx || 0) + (dx / far * v - (m.vx || 0)) * turn; m.vy = (m.vy || 0) + (dy / far * v - (m.vy || 0)) * turn; // 방향과 빠르기를 부드럽게 바꾼다
+      m.x += m.vx * dt; m.y += m.vy * dt;
+      if (m.go) m.walk += dt * 14; else m.walk = 0;
+      const side = prey ? prey.x - m.x : m.go ? dx : 0;
+      if (Math.abs(side) > 5) m.flip = side < 0; // 바로 위아래에 있을 때 좌우로 깜빡이지 않게 한다
       if (prey && c.rate !== 0 && !m.wait && d < (shoot || close)) this.minionHit(m, prey, c, k, shoot, pace);
     });
     if (this.result) return;
-    // 소환체끼리 겹치지 않게 한다
+    // 소환체끼리 겹치지 않게 조금씩 밀어낸다. 한 번에 밀면 튀어 보인다
+    const apart = 1 - Math.exp(-10 * dt);
     for (let i = 0; i < count; i++) for (let j = i + 1; j < this.minions.length; j++) {
-      const a = this.minions[i], b = this.minions[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, over = (a.r + b.r) * .9 - d;
+      const a = this.minions[i], b = this.minions[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, over = ((a.r + b.r) * .9 - d) * apart;
       if (over <= 0 || a.hp <= 0 || b.hp <= 0) continue;
       a.x -= dx / d * over / 2; a.y -= dy / d * over / 2; b.x += dx / d * over / 2; b.y += dy / d * over / 2;
     }
