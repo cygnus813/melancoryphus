@@ -119,7 +119,7 @@ $('reveal-again').addEventListener('click', () => openBox(lastBox));
 
 /* ---------- 캐릭터 강화 ---------- */
 // 레벨마다 좋아지는 것
-const growText = (id, level) => ({ 2: `기본 공격 피해 ${percent(GROW.basic)} 증가`, [GROW.ultAt]: '궁극기 열림', [GROW.specialAt]: GROW.special[id]?.text, [GROW.max]: `궁극기 게이지가 ${percent(GROW.faster)} 빨리 참` }[level] || '');
+const growText = (id, level) => ({ [GROW.basicAt]: `기본 공격 피해 ${percent(GROW.basic)} 증가`, [GROW.ultAt]: '궁극기 열림', [GROW.specialAt]: GROW.special[id]?.text, [GROW.max]: `궁극기 게이지가 ${percent(GROW.faster)} 빨리 참` }[level] || '');
 function showGrowth(id) {
   const h = wallet.heroes[id], top = h?.level >= GROW.max, level = h?.level || 1, name = CONFIG.characters[id].name;
   $('grow-next').textContent = top ? '강화를 모두 마쳤습니다' : `다음 강화: 스탯 +${percent(GROW.step)}, ${growText(id, level + 1)}`;

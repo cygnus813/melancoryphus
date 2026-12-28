@@ -62,7 +62,7 @@ function sweepTrail(pen, f, x, y, from, to, gone, n) {
   for (const [r0, color, alpha, rough] of layers)
     band(pen, x, y, f.r, from, to, n, color, alpha, (w, i) => noise(i, f.seed) < gone * 1.25 - w * .25 ? 0 : f.r * (1 - (1 - r0) * w ** .7 * (1 - gone * .8) * (1 - rough * noise(i, f.seed + 7))));
   pen.lineStyle(DOT * 1.2, light, .8);
-  for (const [r, a, b] of [[.5, .35, .8], [.34, .55, .95]]) if (gone < .5) pen.beginPath().arc(x, y, f.r * r, from + (to - from) * a, from + (to - from) * b, to < from).strokePath(); // 안쪽의 바람 줄기
+  for (const [r, a, b] of [[.5, .35, .8], [.34, .55, .95]]) if (gone < .5) pen.strokePoints(Array.from({ length: 13 }, (_, i) => spot(x, y, from + (to - from) * (a + (b - a) * i / 12), f.r * r))); // 안쪽의 바람 줄기
   const tip = spot(x, y, to, f.r * .93);
   star(pen, tip.x, tip.y, 20 * (1 - gone * 1.4), white, to + Math.PI / 2, 1.5);
 }

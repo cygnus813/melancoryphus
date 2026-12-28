@@ -115,7 +115,7 @@ const CONFIG = {
       text: '물줄기에 맞은 몬스터는 젖습니다. 해일이 준비되면 대시할 때 그쪽으로 나가고, 젖은 몬스터는 더 크게 다칩니다.' },
     mage:    { name: '마법사', type: 'magic', bonus: 0.2, skills: ['bolt', 'element', 'ward'], learn: 'element',
       element: { fire: 'fireball', electric: 'electric' }, promotions: { fire: ['pyro', 'elementalist'], electric: ['storm', 'elementalist'] },
-      intervals: { bolt: 1.2 }, rates: { bolt: 0.85 },
+      intervals: { bolt: 1.2 }, rates: { bolt: 0.6 },
       text: '멀리서 마력탄과 속성 마법을 쓰고, 실드로 몸을 지킵니다.' },
   },
 
@@ -142,7 +142,7 @@ const CONFIG = {
   // 일렉트릭: 가까운 몬스터에게 번개가 치고 targets마리까지 이어진다
   electric: { type: 'magic', element: 'electric', interval: 3, rate: 1.2, reach: 340, jump: 160, targets: 2 },
   // 파이어볼: 처음 맞은 곳에서 blast 크기로 터진다
-  fireball: { type: 'magic', element: 'fire', interval: 3.5, rate: 1.8, reach: 380, speed: 330, size: 14, blast: 95 },
+  fireball: { type: 'magic', element: 'fire', interval: 3.5, rate: 1.25, reach: 380, speed: 330, size: 14, blast: 95 },
   // 랜스 찌르기: 길고 좁게 찔러 모두 꿰뚫는다. half는 너비의 절반
   lance:    { type: 'physical', element: 'none', interval: 1.5, rate: 0.87, reach: 165, half: 20 },
   // 활쏘기: 가까운 몬스터에게 화살을 쏜다
@@ -158,7 +158,7 @@ const CONFIG = {
   ward:     { type: 'magic', element: 'none', interval: 8, push: 130 },
   // 원소탄: 원소술사가 되면 마력탄과 속성 마법이 하나로 합쳐진다. 약한 탄을 count발 쏜다
   // 불은 burn초 동안 태우고(1초마다 마력 × burnRate), 전기는 jump 안의 다른 몬스터에게 chain만큼의 피해로 이어진다
-  orbs:     { type: 'magic', interval: 1.5, rate: 0.7, reach: 380, speed: 400, size: 8, count: 7, burn: 2, burnRate: 0.08, jump: 120, chain: 0.2 },
+  orbs:     { type: 'magic', interval: 1.5, rate: 0.48, reach: 380, speed: 400, size: 8, count: 7, burn: 2, burnRate: 0.08, jump: 120, chain: 0.2 },
   // 대시: 모두가 쓰는 액티브 스킬. 이동만 하고 피해는 그대로 받는다
   dash:     { interval: 4, speed: 720, time: 0.2 },
   // 방패 돌진: 수호기사의 대시가 바뀐 것. 부딪힌 몬스터에게 피해를 주고, 달리는 동안 피해를 받지 않는다
@@ -489,10 +489,10 @@ const CONFIG = {
     best:  { name: '최고급 상자', price: { gems: 60 },    any: 0.5, again: 100, hero: {}, souls: [0.3, 50], silver: [0.2, 100], sure: 3 },
   },
   // 캐릭터 강화: 레벨마다 영혼석 cost개, 아래 스탯이 step씩 오른다 (공격 속도와 공격 범위는 오르지 않는다)
-  // 스킬도 함께 강해진다. 2레벨: 기본 공격 피해 +basic, ultAt 레벨: 궁극기, 4레벨: special(캐릭터마다 다름), 최고 레벨: 궁극기 게이지가 faster만큼 더 참
+  // 스킬도 함께 강해진다. ultAt 레벨(처음 강화했을 때): 궁극기, basicAt 레벨: 기본 공격 피해 +basic, 4레벨: special(캐릭터마다 다름), 최고 레벨: 궁극기 게이지가 faster만큼 더 참
   // special의 숫자는 아래 skills의 효과와 같은 이름이고, skills에 적은 스킬에 더해진다
   growth: { max: 5, cost: 100, step: 0.03, stats: ['strength', 'health', 'speed', 'magic', 'defense'],
-    basic: 0.05, ultAt: 3, specialAt: 4, faster: 0.2,
+    basic: 0.05, ultAt: 2, basicAt: 3, specialAt: 4, faster: 0.2,
     special: {
       johnson: { skills: ['spin'], faster: 0.1, text: '회전 베기 쿨타임 10% 감소' },
       jaina:   { skills: ['fireball', 'electric', 'orbs'], damage: 0.1, text: '속성 마법 피해 10% 증가' },
@@ -515,8 +515,8 @@ const CONFIG = {
   ultimates: {
     swordsman: { name: '천지 가르기', type: 'physical', element: 'none', rate: 6, big: 1.1, time: 1.3, windup: 0.35, speed: 1000, half: 80, text: '화면 끝까지 닿는 거대한 검기를 날립니다' },
     hunter:    { name: '사냥의 시간', type: 'physical', element: 'none', big: 1, time: 6, haste: 0.6, speedUp: 0.3, extend: 0.15, most: 10, text: '6초 동안 공격과 이동이 빨라집니다. 처치하면 10초까지 늘어납니다' },
-    pyro:      { name: '운석 낙하', type: 'magic', element: 'fire', rate: 4.5, big: 1, time: 5, delay: 1, reach: 420, blast: 185, burnRate: 0.7, text: '몬스터가 모인 곳에 운석이 떨어지고 불바다가 남습니다' },
-    elementalist: { name: '원소 폭주', type: 'magic', element: 'fire', rate: 0.75, big: 1, time: 4, every: 0.1, arms: 2, text: '4초 동안 사방으로 원소탄을 쏟아냅니다' },
+    pyro:      { name: '운석 낙하', type: 'magic', element: 'fire', rate: 3.2, big: 1, time: 5, delay: 1, reach: 420, blast: 185, burnRate: 0.7, text: '몬스터가 모인 곳에 운석이 떨어지고 불바다가 남습니다' },
+    elementalist: { name: '원소 폭주', type: 'magic', element: 'fire', rate: 0.52, big: 1, time: 4, every: 0.1, arms: 2, text: '4초 동안 사방으로 원소탄을 쏟아냅니다' },
     paladin:   { name: '성역', type: 'physical', element: 'none', rate: 1, big: 1, time: 6, radius: 165, heal: 0.04, guard: 0.5, text: '6초 동안 빛의 원 안에서 체력을 회복하고 피해를 절반만 받습니다' },
     guardian:  { name: '철벽 반격', type: 'physical', element: 'none', rate: 3, more: 0.7, most: 8, big: 0.9, time: 4, radius: 240, block: true, text: '4초 동안 공격을 모두 막고, 막은 만큼 센 충격파로 돌려줍니다' },
     gale:      { name: '질풍 난무', type: 'physical', element: 'none', rate: 1.5, big: 0.5, time: 1.75, every: 0.16, cuts: 10, reach: 290, radius: 72, text: '몬스터 사이를 순간이동하며 10번 벱니다. 그동안 피해를 받지 않습니다' },
@@ -876,7 +876,7 @@ const CONFIG = {
     // 수호기사: 대시가 방패 돌진으로 바뀐다
     guardian:  { name: '수호기사', goals: { hurt: 50 }, look: 'power', defense: 3, active: 'charge' },
     // 화염 마법사: 파이어볼에 맞은 몬스터가 burn초 동안 불탄다 (1초마다 마력 × burnRate)
-    pyro:      { name: '화염 마법사', goals: { cast: 40 }, look: 'fire', bonus: 0.05, burn: 3, burnRate: 0.8 },
+    pyro:      { name: '화염 마법사', goals: { cast: 40 }, look: 'fire', bonus: 0.05, burn: 3, burnRate: 0.55 },
     // 전기 마법사: 번개가 더 이어지고, 감전 시간이 stun초 늘어난다
     storm:     { name: '전기 마법사', goals: { cast: 40 }, look: 'electric', bonus: 0.25, jumps: 2, stun: 0.3 },
     // 질풍 검사: 검술 쪽. 베기와 회전 베기가 세지고 빨라진다

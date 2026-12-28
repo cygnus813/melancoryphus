@@ -82,9 +82,36 @@ function effectTextures(s) {
 }
 
 // 베기 궤적, 번개, 폭발처럼 모양이 바뀌는 효과: 도형으로 그린 뒤 화면을 큰 픽셀로 나눠 옮긴다
+// Phaser는 원 하나를 100각형으로 만들고 채울 때마다 삼각형으로 다시 나눈다. 큰 픽셀로 옮기면 차이가 보이지 않으므로 필요한 만큼만 나눠 바로 그린다
+const PEN = {
+  sides(r) { return Math.max(8, Math.ceil(Math.PI / Math.acos(Math.max(0, 1 - .5 / Math.max(.6, r))))); },
+  rim(x, y, rx, ry) { const n = PEN.sides(Math.max(rx, ry)); return Array.from({ length: n }, (_, i) => ({ x: x + Math.cos(TAU * i / n) * rx, y: y + Math.sin(TAU * i / n) * ry })); },
+  // 한쪽으로만 꺾이고 한 바퀴를 넘지 않는 도형인지
+  convex(p) {
+    let side = 0, turn = 0;
+    for (let i = 0, n = p.length; i < n; i++) {
+      const a = p[i], b = p[(i + 1) % n], c = p[(i + 2) % n], ux = b.x - a.x, uy = b.y - a.y, vx = c.x - b.x, vy = c.y - b.y, w = ux * vy - uy * vx;
+      if (!w) { if (ux * vx + uy * vy <= 0) return false; continue; }
+      if (side && w > 0 !== side > 0) return false;
+      side = w; turn += Math.atan2(w, ux * vx + uy * vy);
+    }
+    return Math.abs(turn) < TAU + .1;
+  },
+  fan(pen, p) { for (let i = 1; i < p.length - 1; i++) pen.fillTriangle(p[0].x, p[0].y, p[i].x, p[i].y, p[i + 1].x, p[i + 1].y); return pen; },
+};
+function lightPen(pen) {
+  const fill = pen.fillPoints;
+  pen.fillPoints = (p, ...more) => PEN.convex(p) ? PEN.fan(pen, p) : fill.call(pen, p, ...more);
+  pen.fillEllipse = (x, y, w, h) => PEN.fan(pen, PEN.rim(x, y, w / 2, h / 2));
+  pen.fillCircle = (x, y, r) => PEN.fan(pen, PEN.rim(x, y, r, r));
+  pen.strokeCircle = (x, y, r) => pen.strokePoints(PEN.rim(x, y, r, r), true, true);
+  // 두 줄 사이를 채운다. 점의 수가 같아야 한다
+  pen.fillStrip = (a, b) => { for (let i = 0; i < a.length - 1; i++) pen.fillTriangle(a[i].x, a[i].y, a[i + 1].x, a[i + 1].y, b[i].x, b[i].y).fillTriangle(a[i + 1].x, a[i + 1].y, b[i + 1].x, b[i + 1].y, b[i].x, b[i].y); return pen; };
+  return pen;
+}
 class DotLayer {
   constructor(scene, depth) {
-    this.pen = scene.make.graphics({}, false).setScale(1 / DOT);
+    this.pen = lightPen(scene.make.graphics({}, false).setScale(1 / DOT));
     Object.assign(this, { scene, depth, sheet: null });
   }
   // 화면에 보이는 만큼만 옮긴다. 픽셀 칸은 땅에 붙어 있어 화면이 움직여도 떨리지 않는다

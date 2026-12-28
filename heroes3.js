@@ -435,8 +435,8 @@ const HEROES3 = {
   drawWave(w) {
     const pen = this.arc, [deep, mid, light, white] = this.tone(GLOW.water), n = this.lite ? 12 : 20, up = settle(Math.min(1, w.age / .16)), s = w.home ? 1 : Math.min(1, (w.far - w.gone) / 40 + .45), half = w.half * up;
     const at = (i, d) => { const v = i / n * 2 - 1; return spot(w.x, w.y - 4, w.a, d - v * v * 34 + 4 * Math.sin(i * 1.4 + w.age * 16), v * half); };
-    const strip = (front, back) => [...Array.from({ length: n + 1 }, (_, i) => at(i, front)), ...Array.from({ length: n + 1 }, (_, i) => { const v = (n - i) / n * 2 - 1; return at(n - i, back * (1 - v * v * .5)); })];
-    for (const [front, back, color, alpha] of [[14, -62, deep, .55], [16, -38, mid, .8], [18, -16, light, .95], [22, 6, white, 1]]) pen.fillStyle(color, alpha * s).fillPoints(strip(front * s, back * s), true);
+    const line = d => Array.from({ length: n + 1 }, (_, i) => at(i, d(i / n * 2 - 1)));
+    for (const [front, back, color, alpha] of [[14, -62, deep, .55], [16, -38, mid, .8], [18, -16, light, .95], [22, 6, white, 1]]) pen.fillStyle(color, alpha * s).fillStrip(line(() => front * s), line(v => back * s * (1 - v * v * .5)));
     for (let i = 0; i < (this.lite ? 8 : 18); i++) { // 튀는 물방울
       const k = (w.age * 2.6 + noise(i, 1)) % 1, q = at(noise(i, 2) * n, 24 + 20 * k), d = DOT * (i % 3 ? 1 : 2); pen.fillStyle(i % 2 ? white : light, 1 - k).fillRect(q.x, q.y - 26 * Math.sin(k * Math.PI), d, d);
     }

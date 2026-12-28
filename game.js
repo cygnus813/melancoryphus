@@ -73,6 +73,7 @@ class Arena extends Phaser.Scene {
     this.shell = add('ward', px, py);  // 실드
     this.under = new DotLayer(this, -300); this.ground = this.under.pen; // 위험한 곳 표시
     this.puddles = new DotLayer(this, -600); this.floor = this.puddles.pen; // 우리 편 웅덩이. 땅에 떨어진 것(-400)과 그림자보다 아래
+    this.spareNumbers = []; // 다시 쓸 피해 숫자
     this.goblins = []; this.bits = []; this.numbers = []; this.orbs = []; this.bolts = []; this.marks = []; this.shots = []; this.dangers = [];
     this.place = PLACES[0]; // 고른 장소
     this.mode = 'normal'; // 고른 난이도
@@ -268,8 +269,8 @@ class Arena extends Phaser.Scene {
 
   // 영혼석 강화로 오른 만큼: 기본 공격의 피해와 캐릭터마다 정해진 스킬
   trained(k, effect) {
-    const { basic, special, specialAt } = CONFIG.growth, own = special[this.who];
-    return (this.grown >= 2 && effect === 'damage' && k === this.char.skills[0] ? basic : 0) + (this.grown >= specialAt && own?.skills.includes(k) ? own[effect] || 0 : 0);
+    const { basic, basicAt, special, specialAt } = CONFIG.growth, own = special[this.who];
+    return (this.grown >= basicAt && effect === 'damage' && k === this.char.skills[0] ? basic : 0) + (this.grown >= specialAt && own?.skills.includes(k) ? own[effect] || 0 : 0);
   }
   // 스킬 레벨과 강화로 쌓인 효과의 합
   sk(skill, effect) {
@@ -1556,9 +1557,16 @@ class Arena extends Phaser.Scene {
     }
   }
 
+  // 글자 그림을 새로 만드는 일은 휴대폰에서 무겁다. 다 쓴 글자를 모아 두었다가 다시 쓴다
   number(x, y, text, color) {
-    const o = this.add.text(x + rand(-6, 6), y, text, { fontFamily: '"Dot Bold", sans-serif', fontSize: 36, color, stroke: '#150f1a', strokeThickness: 9 })
-      .setOrigin(.5).setScale(1 / RES).setDepth(6000);
+    const same = this.spareNumbers.findIndex(o => o.text === text && o.style.color === color);
+    let o = same < 0 ? this.spareNumbers.length > 20 && this.spareNumbers.shift() : this.spareNumbers.splice(same, 1)[0];
+    if (!o) o = this.add.text(0, 0, text, { fontFamily: '"Dot Bold", sans-serif', fontSize: 36, color, stroke: '#150f1a', strokeThickness: 9 }).setOrigin(.5).setDepth(6000);
+    else if (same < 0) {
+      o.style.color = color;
+      if (o.text === text) o.updateText(); else o.setText(text);
+    }
+    o.setPosition(x + rand(-6, 6), y).setScale(1 / RES).setAlpha(1).setVisible(true);
     this.numbers.push({ o, y, age: 0 });
   }
 
@@ -1707,7 +1715,7 @@ class Arena extends Phaser.Scene {
     });
     this.numbers = this.numbers.filter(n => {
       n.age += dt;
-      if (n.age > .6) { n.o.destroy(); return false; }
+      if (n.age > .6) { this.spareNumbers.push(n.o.setVisible(false)); return false; }
       n.o.setY(n.y - 26 * (1 - (1 - n.age / .6) ** 3)).setAlpha(Math.min(1, (.6 - n.age) * 5));
       n.o.setScale((1 + Math.max(0, .12 - n.age) * 5) / RES);
       return true;
@@ -1752,25 +1760,30 @@ const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let scene = null;
 
+// 화면 글자와 막대는 바뀐 때에만 고친다. 매 프레임 고치면 브라우저가 화면 배치를 다시 셈한다
+const put = (el, text) => { text = String(text); if (el.said !== text) el.textContent = el.said = text; };
+const fit = (el, side, k) => { const v = `scale${side}(${Math.round(k * 200) / 200})`; if (el.fits !== v) el.style.transform = el.fits = v; }; // 너비나 높이를 바꾸는 것보다 훨씬 가볍다
+
 function hud(s) {
   if (s.running && !s.result) music(s.boss ? 'boss' : s.where);
   const p = s.player, k = p.hp / p.maxHp;
-  $('time').textContent = clock(s.rival ? s.stay : s.time_);
+  put($('time'), clock(s.rival ? s.stay : s.time_));
   $('time').classList.toggle('stop', !!s.rival && !!s.boss); // 보스가 있는 동안 멈춘 시간
-  $('hp').textContent = `${p.hp} / ${p.maxHp}` + (s.veil ? ` +${s.veil}` : '');
+  put($('hp'), `${p.hp} / ${p.maxHp}` + (s.veil ? ` +${s.veil}` : ''));
   $('hp-bar').classList.toggle('ward', s.ward > 0 || s.veil > 0);
-  $('hp-fill').style.width = k * 100 + '%';
-  $('danger').style.opacity = k > .35 ? 0 : 1 - k * 1.6;
-  $('coins').textContent = s.rival ? s.points : s.purse.coins;
-  $('level').textContent = s.level;
+  fit($('hp-fill'), 'X', k);
+  const alarm = k > .35 ? 0 : Math.round((1 - k * 1.6) * 20) / 20;
+  if ($('danger').alarm !== alarm) $('danger').style.opacity = $('danger').alarm = alarm;
+  put($('coins'), s.rival ? s.points : s.purse.coins);
+  put($('level'), s.level);
   jobHud(s);
-  $('notice').textContent = s.notice?.text || '';
+  put($('notice'), s.notice?.text || '');
   $('notice').hidden = !s.notice || s.time_ > s.notice.until;
   $('boss').hidden = !s.boss;
   $('app').classList.toggle('fight', !!s.boss);
-  if (s.boss) $('boss-fill').style.width = s.bossLeft() * 100 + '%';
+  if (s.boss) fit($('boss-fill'), 'X', s.bossLeft());
   deck(s);
-  $('xp-fill').style.width = Math.min(1, s.xp / s.need()) * 100 + '%';
+  fit($('xp-fill'), 'X', Math.min(1, s.xp / s.need()));
 }
 // 아래쪽 스킬 칸. 배운 스킬만 배운 순서대로 나타난다
 let shown = [];
@@ -1783,8 +1796,8 @@ function deck(s) {
   }
   for (const k of shown) {
     const [wait, , level] = $('skill-' + k).children;
-    level.textContent = s.stats[k];
-    wait.style.height = CONFIG[k].interval ? clamp(s.wait[k] / s.cooldown(k), 0, 1) * 100 + '%' : '0';
+    put(level, s.stats[k]);
+    fit(wait, 'Y', CONFIG[k].interval ? clamp(s.wait[k] / s.cooldown(k), 0, 1) : 0);
   }
 }
 // 고른 캐릭터에 맞춰 전직 칸을 채운다
@@ -1806,14 +1819,14 @@ let jobSeen = null, jobSince = 0;
 function jobHud(s) {
   if (jobSeen !== s.job) { jobSeen = s.job; jobSince = s.time_; }
   $('jobs').hidden = !!s.job && s.time_ - jobSince > 7; // 일시정지에서 다시 볼 수 있다
-  $('job-now').textContent = s.job ? CARDS[s.job].name : '전직';
-  $('job-effect').textContent = s.job ? CARDS[s.job].text(s) : '';
+  put($('job-now'), s.job ? CARDS[s.job].name : '전직');
+  put($('job-effect'), s.job ? CARDS[s.job].text(s) : '');
   $('job-effect').hidden = !s.job;
   const again = s.canRewind(), act = again ? 'rewind' : s.active();
   if ($('active').className !== act) { $('active').className = act; $('active-icon').innerHTML = iconOf(act); }
   const shade = s.active() === 'shade';
-  $('active-name').textContent = s.active() === 'charge' ? '방패 돌진' : again ? '되감기' : '대시';
-  $('active-wait').style.height = (again || (shade && s.steps) ? 0 : s.activeIn / s.activeWait() * 100) + '%';
+  put($('active-name'), s.active() === 'charge' ? '방패 돌진' : again ? '되감기' : '대시');
+  fit($('active-wait'), 'Y', again || (shade && s.steps) ? 0 : s.activeIn / s.activeWait());
   $('steps').hidden = !shade;
   if (shade) [...$('steps').children].forEach((b, i) => b.classList.toggle('on', i < s.steps));
   const can = s.canUlt(), ready = can && s.gauge >= 100;
@@ -1821,14 +1834,14 @@ function jobHud(s) {
   if (can) {
     $('ult').classList.toggle('ready', ready);
     $('ult').classList.toggle('on', !!s.ult);
-    $('ult-wait').style.height = s.ult ? clamp(1 - s.ult.left / s.ult.c.time, 0, 1) * 100 + '%' : 100 - s.gauge + '%';
-    $('ult-name').textContent = touch ? '궁극기' : 'E';
+    fit($('ult-wait'), 'Y', s.ult ? clamp(1 - s.ult.left / s.ult.c.time, 0, 1) : 1 - s.gauge / 100);
+    put($('ult-name'), touch ? '궁극기' : 'E');
   }
   s.char.promotions.forEach((j, i) => {
     const rows = Object.entries(CONFIG.promotions[j].goals).map(([goal, need]) => [Math.min(need, s.progress(goal)), need]), { minLevel } = CONFIG.promotions;
     $('job-' + i).hidden = !!s.job;
-    $(`job-${i}-count`).textContent = !s.jobReady(j) ? rows.map(([have, need]) => rows.length > 1 ? `${have}/${need}` : `${have} / ${need}`).join(', ') : s.level + 1 < minLevel ? `레벨 ${minLevel}에 전직` : '다음 레벨에 전직';
-    $(`job-${i}-fill`).style.width = rows.reduce((sum, [have, need]) => sum + have / need, 0) / rows.length * 100 + '%';
+    put($(`job-${i}-count`), !s.jobReady(j) ? rows.map(([have, need]) => rows.length > 1 ? `${have}/${need}` : `${have} / ${need}`).join(', ') : s.level + 1 < minLevel ? `레벨 ${minLevel}에 전직` : '다음 레벨에 전직');
+    fit($(`job-${i}-fill`), 'X', rows.reduce((sum, [have, need]) => sum + have / need, 0) / rows.length);
   });
 }
 function setRunning(on) {
