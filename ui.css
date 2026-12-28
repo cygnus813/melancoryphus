@@ -170,7 +170,7 @@ details label{display:flex;justify-content:space-between}details input{width:100
 #who-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 30px}
 #who-stats div{display:grid;grid-template-columns:1fr auto}#who-stats i{grid-column:1/-1;height:6px;background:#2a2a2e}#who-stats u{display:block;height:100%;background:#bcbcc3}
 #who-skills{display:flex;flex-wrap:wrap;gap:6px 24px}#who-skills span{display:flex;align-items:center;gap:9px;white-space:nowrap}#app #who-skills svg{width:32px;height:32px}
-#regions{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}#regions .locked:not([aria-pressed=true]){color:#7c7c84}
+#regions{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px 12px}#regions .locked:not([aria-pressed=true]){color:#7c7c84}
 #place-facts div{display:grid;grid-template-columns:90px 1fr;padding:3px 0}
 #modes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:auto}
 .lock{display:flex;align-items:center;gap:12px;color:var(--dim)}.lock svg{width:32px;height:32px;flex:none}
@@ -422,3 +422,4 @@ details label{display:flex;justify-content:space-between}details input{width:100
 .rank{grid-template-columns:48px 72px 1fr auto auto}.rank .avatar{width:72px;height:72px}
 .narrow .rank{grid-template-columns:24px 54px 1fr auto;padding:9px 12px}.narrow .rank .avatar{width:54px;height:54px}
 .short .rank{grid-template-columns:36px 36px 1fr auto auto}.short .rank .avatar{width:36px;height:36px}
+.short #regions{grid-template-columns:repeat(6,1fr);gap:8px}.short #regions button{padding:0;min-width:0;white-space:nowrap}

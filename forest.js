@@ -40,7 +40,7 @@ function beastPose(g, p, time) {
   if (g.state === 'down') return 'down';
   if (BEASTS[g.type].slime) return slimePose(g, p, time);
   if (g.type === 'drummer' && g.state === 'chase') return Math.sin(time * 9) > 0 ? 'ready' : 'stand'; // 걸으면서도 북을 친다
-  if (g.state === 'windup' || g.state === 'charge' || g.state === 'aim' || g.z) return 'ready';
+  if (g.state === 'windup' || g.state === 'charge' || g.state === 'aim' || g.state === 'zero' || g.state === 'bind' || g.z) return 'ready';
   if (g.state === 'rush' || (g.state === 'rest' && g.big)) return 'strike';
   if (!g.big && !g.stun && Math.hypot(p.x - g.x, p.y - g.y) < PLAYER_R + g.r + 10) return Math.sin(time * 11 + g.r + g.maxHp) > 0 ? 'ready' : 'strike'; // 붙으면 단검을 휘두른다
   return ['stepL', 'stand', 'stepR', 'stand'][Math.floor(g.walk / (Math.PI / 2)) % 4];
@@ -91,7 +91,7 @@ function forestTexture(s, place) {
   for (let i = 0; i < W * H / (look.floor ? 2600 : 330); i++) {
     const x = 3 + Math.floor(rnd() * (W - 9)), y = 4 + Math.floor(rnd() * (H - 8)), c = look.tuft[i % 3];
     if (inPool(x, y, 7)) continue;
-    if (onPath(x, y) < 24) { if (i % 3 === 0 && onPath(x, y) < 13) { dot(x, y, look.pebble, 2); dot(x + 1, y + 1, look.path[0]); } continue; }
+    if (onPath(x, y) < 24) { if (look.path && i % 3 === 0 && onPath(x, y) < 13) { dot(x, y, look.pebble, 2); dot(x + 1, y + 1, look.path[0]); } continue; }
     if (i % 9 === 0 && !look.floor) { const b = look.bloom[i % 27 / 9]; dot(x - 1, y, b, 3); dot(x, y - 1, b, 1, 3); dot(x, y, '#e08a3a'); continue; }
     dot(x, y - 1, c, 1, 2); dot(x + 2, y - 2, c, 1, 3); dot(x + 4, y - 1, c, 1, 2); dot(x + 1, y, c, 3);
   }
@@ -100,7 +100,7 @@ function forestTexture(s, place) {
   // 덤불과 돌은 가장자리에만, 버섯은 아무 데나 두고, 나무는 경기장을 둘러싼다
   const ink = {};
   [['abcde', look.leaf], ['ABCDE', look.leaf2], ['fghij', look.trunk || TRUNK], ['klmno', STONE]].forEach(([keys, colors]) => [...keys].forEach((k, i) => { ink[k] = colors[i]; }));
-  Object.assign(ink, { r: look.cap?.[0] || '#e0525a', R: look.cap?.[1] || '#a52c38', w: '#fff6dc', P: '#8a5a3a', q: '#f5b8d8', Q: '#e07ab0', v: '#d8ceb4', V: '#a89a80', x: '#2a2430', y: '#f7c04a', Y: '#b87a2a', z: '#fff3b8' });
+  Object.assign(ink, { r: look.cap?.[0] || '#e0525a', R: look.cap?.[1] || '#a52c38', w: '#fff6dc', P: '#8a5a3a', ...look.ink, q: '#f5b8d8', Q: '#e07ab0', v: '#d8ceb4', V: '#a89a80', x: '#2a2430', y: '#f7c04a', Y: '#b87a2a', z: '#fff3b8' });
   const things = [], add = (key, x, y, r = 0) => things.push({ key, x: Math.round(x), y: Math.round(y), r });
   for (let i = 0; i < 60; i++) {
     const x = EDGE + 10 + rnd() * (W - EDGE * 2 - 20), y = EDGE + 26 + rnd() * (H - EDGE * 2 - 40), rim = Math.min(x, W - x, y, H - y) - EDGE;
@@ -117,6 +117,7 @@ function forestTexture(s, place) {
     if (i % 3 === 2) add(rnd() < .5 ? 'lily' : 'lilyBloom', x + Math.cos(a) * r * .66, y + Math.sin(a) * r * .66);
     else add('reed', x + Math.cos(a) * (r + 1), y + Math.sin(a) * (r + 1) + 3);
   }
+  for (const p of landOf(place).thorns || []) briars(dot, rnd, add, look, ...p.map(v => v / DOT)); // 가시덤불 (blood.js)
   const wood = (x, y, i) => add(look.edge ? look.edge[i % 4] : 'tree' + (i % 4 + 1), x + rnd() * 6 - 3, y + rnd() * 4 - 2, 16);
   if (look.floor) { // 돌벽과 기둥이 둘러싼다
     const band = (x, y, w, h) => { for (let j = 0; j < h; j += 6) for (let i = 0; i < w; i += 12) { const c = look.ground[(i / 12 * 7 + j / 6 * 5) % 3]; dot(x + i, y + j, tint(c, .62), Math.min(12, w - i), Math.min(6, h - j)); dot(x + i, y + j, tint(c, .8), Math.min(11, w - i), 1); } };

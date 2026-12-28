@@ -47,10 +47,10 @@ function makeTextures(s) {
   });
 }
 const PLACES = Object.keys(CONFIG.places);
-const BOSSES = [...PLACES.map(p => CONFIG.places[p].boss), 'twinAxe', ...RULE.bosses.types], ELITES = ['hob', 'spike', 'ghoul', 'knight', 'berserk', 'drummer', ...RULE.elites.types], BIG = [...BOSSES, ...ELITES];
+const BOSSES = [...PLACES.map(p => CONFIG.places[p].boss), 'twinAxe', ...RULE.bosses.types], ELITES = ['hob', 'spike', 'ghoul', 'knight', 'berserk', 'drummer', 'giant', 'hexer', 'vknight', 'gargoyle', ...RULE.elites.types], BIG = [...BOSSES, ...ELITES];
 // 부채꼴의 테두리 점
 const fan = ({ x, y, a, half }, r) => [{ x, y }, ...Array.from({ length: 19 }, (_, i) => { const b = a + half * (i / 9 - 1); return { x: x + Math.cos(b) * r, y: y + Math.sin(b) * r }; })];
-const BLOOD = { slime: 0x6fcf5a, small: 0x94e06a, blue: 0x3f8fe0, spike: 0xa45ad0, king: 0x2fae7a, toxic: 0xd4649f, abyss: 0x40559c, undead: 0xefe6cf, boneKing: 0xefe6cf, knight: 0xb9c2d6, ghost: 0xd8eef6, echo: 0xd8eef6, banshee: 0xaab4d4, ghoul: 0x8a3a4a, keeper: 0x8a3a4a, ...ORC_DUST, ...GOLEM_DUST };
+const BLOOD = { slime: 0x6fcf5a, small: 0x94e06a, blue: 0x3f8fe0, spike: 0xa45ad0, king: 0x2fae7a, toxic: 0xd4649f, abyss: 0x40559c, undead: 0xefe6cf, boneKing: 0xefe6cf, knight: 0xb9c2d6, ghost: 0xd8eef6, echo: 0xd8eef6, banshee: 0xaab4d4, ghoul: 0x8a3a4a, keeper: 0x8a3a4a, ...ORC_DUST, ...GOLEM_DUST, ...FROST_DUST, ...BLOOD_DUST };
 
 /* ---------- 게임 ---------- */
 class Arena extends Phaser.Scene {
@@ -105,6 +105,7 @@ class Arena extends Phaser.Scene {
     this.forest.setTexture('forest-' + this.where);
     this.pools = (this.land.pools || []).map(([x, y, r]) => ({ x, y, r, left: Infinity })); // 웅덩이
     this.buildWalls();
+    this.readyRealm(); // 눈보라, 빙판, 붉은 달 (frost.js, blood.js)
     this.goblins = []; this.bits = []; this.numbers = []; this.orbs = []; this.bolts = [];
     this.marks = [];      // 지금 보이는 스킬 효과 (fx.js)
     this.dropShades();    // 그림자 군주의 분신 (shades.js)
@@ -205,6 +206,7 @@ class Arena extends Phaser.Scene {
     this.time_ += dt;
     if ((this.keepIn -= dt) <= 0) { this.keepIn = 5; bank(this); noteRun(this); } // 페이지가 갑자기 닫혀도 얻은 재화가 남는다
     if (this.rival) this.rivalStep(dt);
+    this.tendRealm(dt);
     this.movePlayer(dt, dir);
     this.spawn(dt);
     this.moveGoblins(dt);
@@ -256,6 +258,7 @@ class Arena extends Phaser.Scene {
     this.boss = this.addElite(type, clamp(p.x + 230 * side, 80, arena.width - 80), clamp(p.y, 80, arena.height - 80), c.health);
     this.bossMax = this.boss.maxHp;
     this.startJump(this.boss, this.boss.x, this.boss.y, 1.6, { drop: true, r: CONFIG.lord.landRadius, damage: CONFIG.lord.landDamage });
+    if (c.arrive) this[c.arrive + 'Arrive'](this.boss); // 서리뱀은 얼음 밑에서 나타난다
     this.say(`${withSubject(c.name)} 나타났다!`);
     sound('roar');
   }
@@ -506,8 +509,9 @@ class Arena extends Phaser.Scene {
     this.pools = this.pools.filter(o => (o.left -= dt) > 0);
     p.wet = this.pools.some(o => !o.poison && Math.hypot(o.x - p.x, o.y - p.y) < o.r);
     const v = p.dash || this.ult?.still ? 0 : this.moveSpeed() * (p.wet ? 1 - CONFIG.pool.slow : 1);
-    p.x = clamp(p.x + dir.x * v * dt, PLAYER_R, arena.width - PLAYER_R);
-    p.y = clamp(p.y + dir.y * v * dt, PLAYER_R, arena.height - PLAYER_R);
+    const [walkX, walkY] = this.stride(dir, v, dt);
+    p.x = clamp(p.x + walkX, PLAYER_R, arena.width - PLAYER_R);
+    p.y = clamp(p.y + walkY, PLAYER_R, arena.height - PLAYER_R);
     if (p.yank) { // 두꺼비의 혀에 끌려간다
       const k = Math.min(1, dt / p.yank.left);
       p.x += (p.yank.x - p.x) * k; p.y += (p.yank.y - p.y) * k;
@@ -538,7 +542,7 @@ class Arena extends Phaser.Scene {
     if ((k === 'shade' ? !this.steps : this.activeIn) || p.dash || this.ult?.still || this.result || this.choices) return;
     const d = p.dir || { x: p.flip ? -1 : 1, y: 0 };
     sound(k);
-    p.dash = { k, x: d.x, y: d.y, left: CONFIG[k].time, hit: new Set(), safe: k === 'charge' };
+    p.dash = { k, x: d.x, y: d.y, left: CONFIG[k].time * this.glide(k), hit: new Set(), safe: k === 'charge' };
     this.dashStart(p.dash);
     if (k !== 'shade') { this.activeIn = this.activeWait(); return; }
     this.steps--;
@@ -607,7 +611,9 @@ class Arena extends Phaser.Scene {
     if (this.rival) return this.addRivalGolem();
     const { extra, monster } = this.land;
     const other = [].concat(extra || []).find(e => this.time_ >= e.from && Math.random() < e.share && this.few(e.type, e.most));
-    return this.addSmall(other ? other.type : monster, ...this.spawnPoint());
+    const g = this.addSmall(other ? other.type : monster, ...this.spawnPoint());
+    this.packOf(g);
+    return g;
   }
   addSmall(type, x, y) {
     const wave = this.wave(), { land } = this, c = CONFIG[type], per = CONFIG.goblin.healthPerPoint;
@@ -660,7 +666,7 @@ class Arena extends Phaser.Scene {
           p.x = clamp(g.x - dx / d * touch, PLAYER_R, arena.width - PLAYER_R);
           p.y = clamp(g.y - dy / d * touch, PLAYER_R, arena.height - PLAYER_R);
         } else if (!g.big) { g.x = p.x + dx / d * touch; g.y = p.y + dy / d * touch; }
-        if (!p.hurt && !this.immune && !this.result && !(g.iced && !g.big) && !(g.swept > this.time_)) this.playerHit(g.state === 'rush' ? CONFIG[g.type].rush.damage : g.strength);
+        if (!p.hurt && !this.immune && !this.result && !(g.iced && !g.big) && !(g.swept > this.time_)) this.bitten(g, () => this.playerHit(g.state === 'rush' ? CONFIG[g.type].rush.damage : g.strength));
       }
       this.bumpMinions(g);
       if (g.fixed) Object.assign(g, g.fixed); // 포탑은 밀려나지 않는다
@@ -889,7 +895,7 @@ class Arena extends Phaser.Scene {
       if (m.chase) { m.chase = false; m.x = p.x; m.y = p.y; }
       m.k = Math.min(1, m.age / m.time);
       if (m.k < 1) return true;
-      this.slam(m, m.damage);
+      if (m.soft) this.softSlam(m); else this.slam(m, m.damage);
       this.marks.push({ x: m.x, y: m.y, r: m.r, age: 0, color: 0xe0459f, rim: m.rim });
       m.after?.(m);
       return false;
@@ -948,6 +954,7 @@ class Arena extends Phaser.Scene {
     this.shake = Math.max(this.shake, CONFIG.feel.shake * .8);
     this.number(this.player.x, this.player.y - 46, `-${damage}`, '#ff6b6b');
     this.burst(this.player.x, this.player.y - 12, 0xd8344a, 5);
+    this.chillPlayer();
     if (!p.hp) this.finish('lose');
   }
 
@@ -1521,6 +1528,7 @@ class Arena extends Phaser.Scene {
       }
       return;
     }
+    this.remains(g);
     if (c.puddle) this.pools.push({ x: g.x, y: g.y, r: c.puddle.radius, left: c.puddle.time, poison: c.puddle.poison });
     this.drop(g.x, g.y, elite ? 'shardRare' : c.shards ? 'shardBig' : 'shard', { value: c.shards || 1 });
     this.reward(g, elite ? 'elite' : 'small');
@@ -1638,7 +1646,7 @@ class Arena extends Phaser.Scene {
     for (const o of this.orbs) if (o.gems) { const k = (t * .8 + o.phase) % 1; this.ground.lineStyle(DOT * 1.4, 0xd9b8ff, 1 - k).strokeEllipse(o.x, o.y + 10, 24 + k * 34, 10 + k * 14); } // 보석은 빛이 퍼져 눈에 띈다
     for (const o of this.pools) if (o.left < Infinity) { // 늘 있는 웅덩이는 배경에 그려져 있다
       const alpha = Math.min(1, o.left * 2);
-      const [deep, light, rim] = o.lava ? [0xb8321c, 0xffc24a, 0xff8a3a] : o.poison ? [0x8a2a6a, 0xff8ad0, 0xff7ac0] : [0x2f7fb0, 0x7fd0e8, 0x8fdcee];
+      const [deep, light, rim] = o.hole ? [0x0e2440, 0x2f6a9a, 0xeaf6ff] : o.blood ? [0x7a1020, 0xe0485a, 0xff7a86] : o.lava ? [0xb8321c, 0xffc24a, 0xff8a3a] : o.poison ? [0x8a2a6a, 0xff8ad0, 0xff7ac0] : [0x2f7fb0, 0x7fd0e8, 0x8fdcee];
       this.ground.fillStyle(deep, .5 * alpha).fillCircle(o.x, o.y, o.r).fillStyle(light, .18 * alpha).fillCircle(o.x - o.r * .25, o.y - o.r * .25, o.r * .45).lineStyle(DOT * 1.4, rim, .5 * alpha).strokeCircle(o.x, o.y, o.r);
     }
     for (const { x, y, r, k } of [...this.goblins.map(g => g.mark).filter(Boolean), ...this.dangers.filter(m => m.age >= 0)])
@@ -1656,6 +1664,7 @@ class Arena extends Phaser.Scene {
 
     this.drawTraps(dt); // 경쟁전의 함정과 골렘의 빛 (rival.js)
     this.drawOrcs(); // 북소리, 기절, 분노 (orcs.js)
+    this.drawRealm(); // 눈, 한기, 서리뱀의 그림자, 붉은 달 (frost.js, blood.js)
 
     // 화살비: 떨어질 곳과 내려오는 화살
     for (const { x, y, r, left } of this.rains) if (left < CONFIG.rain.delay) {
@@ -1744,13 +1753,13 @@ class Arena extends Phaser.Scene {
   }
 }
 
-Object.assign(Arena.prototype, SUMMONS, FOES, FX, BREWS, SHADES, HEROES3, RIVAL, ORC_FOES);
+Object.assign(Arena.prototype, SUMMONS, FOES, FX, BREWS, SHADES, HEROES3, RIVAL, ORC_FOES, REALM, FROST_FOES, BLOOD_FOES);
 Object.defineProperties(Arena.prototype, Object.getOwnPropertyDescriptors(ULTS)); // get이 있어 그대로 옮긴다
 
-const ACT = Object.fromEntries(['hob', 'lord', 'archer', 'wizard', 'goblinKing', 'spike', 'king', 'undead', 'ghost', 'ghoul', 'knight', 'toad', 'abyss', 'keeper', 'banshee', 'echo', 'boneKing', 'berserk', 'drummer', 'boar', 'twinShield', 'twinAxe', 'chief', 'turret', 'golemR', 'golemBomb', 'golemBlink', ...RULE.elites.types, ...RULE.bosses.types].map(k => [k, Arena.prototype[k + 'Act']]));
-const ELITE_NAME = { hob: '홉고블린이', spike: '가시 슬라임이', ghoul: '구울이', knight: '해골 기사가', berserk: '오크 광전사가', drummer: '오크 북잡이가' };
+const ACT = Object.fromEntries(['hob', 'lord', 'archer', 'wizard', 'goblinKing', 'spike', 'king', 'undead', 'ghost', 'ghoul', 'knight', 'toad', 'abyss', 'keeper', 'banshee', 'echo', 'boneKing', 'berserk', 'drummer', 'boar', 'twinShield', 'twinAxe', 'chief', 'flake', 'giant', 'hexer', 'yeti', 'serpent', 'queen', 'bat', 'maid', 'vknight', 'gargoyle', 'greatBat', 'bishop', 'vcount', 'turret', 'golemR', 'golemBomb', 'golemBlink', ...RULE.elites.types, ...RULE.bosses.types].map(k => [k, Arena.prototype[k + 'Act']]));
+const ELITE_NAME = { hob: '홉고블린이', spike: '가시 슬라임이', ghoul: '구울이', knight: '해골 기사가', berserk: '오크 광전사가', drummer: '오크 북잡이가', giant: '서리 거인이', hexer: '얼음 주술사가', vknight: '흡혈 기사가', gargoyle: '가고일이' };
 // 흐려지는 몬스터의 진하기
-const SEEN = { ghost: g => g.faint ? .32 : .9, echo: (g, t) => .5 + Math.sin(t * 6) * .12, abyss: g => g.state === 'under' ? 0 : g.state === 'sink' ? g.t / .5 : 1, banshee: g => g.state === 'gone' ? 0 : 1, gDriller: g => g.state === 'under' ? 0 : g.state === 'sink' ? g.t / .5 : 1 };
+const SEEN = { ...FROST_SEEN, ...BLOOD_SEEN, ghost: g => g.faint ? .32 : .9, echo: (g, t) => .5 + Math.sin(t * 6) * .12, abyss: g => g.state === 'under' ? 0 : g.state === 'sink' ? g.t / .5 : 1, banshee: g => g.state === 'gone' ? 0 : 1, gDriller: g => g.state === 'under' ? 0 : g.state === 'sink' ? g.t / .5 : 1 };
 // 이름 뒤에 받침에 맞는 이/가를 붙인다
 const withSubject = name => name + ((name.charCodeAt(name.length - 1) - 0xac00) % 28 ? '이' : '가');
 const withObject = name => name + ((name.charCodeAt(name.length - 1) - 0xac00) % 28 ? '을' : '를');

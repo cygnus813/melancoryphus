@@ -81,6 +81,7 @@ const SFX = {
   prune: { gap: .1, h: [{ type: 'highpass', f: 3000, to: 5200, time: .06, vol: .2 }, { f: 1400, to: 700, time: .12, vol: .2, at: .04 }] },
   puff: { gap: .1, h: [{ type: 'lowpass', f: 1300, to: 260, time: .26, vol: .36, rise: .03 }], t: [{ wave: 'sine', f: 520, to: 240, time: .18, vol: .1 }] },
   stream: { h: [{ f: 1500, to: 3400, time: .16, vol: .26, rise: .03 }], t: [{ wave: 'sine', f: 620, to: 1040, time: .1, vol: .07 }] },
+  gale: { gap: .3, h: [{ f: 500, to: 1900, time: 1.1, vol: .34, rise: .5 }, { type: 'highpass', f: 2600, to: 4200, time: .9, vol: .1, rise: .4, at: .15 }] },
   tide: { h: [{ type: 'lowpass', f: 350, to: 2400, time: .6, vol: .7, rise: .2 }], t: [{ wave: 'triangle', f: 70, to: 130, time: .5, vol: .3 }] },
   splash: { gap: .1, h: [{ f: 2400, to: 500, time: .32, vol: .5 }], t: [{ wave: 'triangle', f: 130, to: 50, time: .22, vol: .24 }] },
   tendril: { gap: .1, h: [{ type: 'lowpass', f: 700, to: 220, time: .2, vol: .34, rise: .04 }], t: [{ wave: 'triangle', f: 95, to: 210, time: .18, vol: .16 }] },
@@ -155,6 +156,18 @@ SONGS.orc1 = { bpm: 112, key: 0, chords: 'Dm Dm C Dm Dm A# C A'.split(' '),
   bass: '0...0.0.0...2.0.', arp: '0...1...2...1...', drum: 'k..kk.s.k..kk.s.' };
 SONGS.orc2 = { ...SONGS.orc1, bpm: 122, key: -2, bass: '0.0.0.0.0.0.2.0.', arp: '0.1.2.1.0.1.2.1.', drum: 'k.kkk.s.k.kks.ss' };
 SONGS.orc3 = { ...SONGS.orc1, bpm: 132, key: -4, bass: '0.000.0.0.000.2.', arp: '0.1.2.1.3.2.1.2.', drum: 'k.kks.hkk.kks.ss' };
+// 얼어붙은 왕국: 차갑고 맑은 종소리 같은 가락. 성채로 갈수록 무거워진다
+SONGS.frost1 = { bpm: 104, key: 2, chords: 'Am F C G Am F Dm E'.split(' '),
+  lead: 'e5/6 a5/2 g5/4 e5/4  f5/6 a5/2 c6/8  g5/4 e5/2 c5/2 e5/8  d5/4 g5/4 b5/8  a5/4 e5/4 c5/4 e5/4  f5/6 e5/2 c5/8  d5/4 f5/4 a5/6 f5/2  e5/4 g#5/4 b4/8',
+  bass: '0.....0.0...2...', arp: '0.2.3.2.1.2.3.2.', drum: 'k..h..h.s..h..h.' };
+SONGS.frost2 = { ...SONGS.frost1, bpm: 112, key: -1, bass: '0...0.0.0..02...', arp: '0.1.2.3.2.1.2.3.', drum: 'k..h.kh.s..h.kh.' };
+SONGS.frost3 = { ...SONGS.frost1, bpm: 124, key: -3, bass: '0.0.0.0.0.00..2.', arp: '0123.1230123.123', drum: 'k.h.s.hkk.h.s.hh' };
+// 핏빛 성채: 어두운 성의 오르간. 알현실에서는 몰아친다
+SONGS.blood1 = { bpm: 114, key: 0, chords: 'Dm A# Gm A Dm A# C A'.split(' '),
+  lead: 'd5/4 f5/2 a5/2 g#5/4 a5/4  a#5/4 a5/2 f5/2 d5/8  g5/4 a#5/4 a5/2 g5/2 d5/4  c#5/4 e5/4 a5/8  f5/2 e5/2 d5/4 a5/4 f5/4  d5/4 f5/4 a#5/8  c6/4 g5/4 e5/4 g5/4  a5/4 g5/2 e5/2 c#5/8',
+  bass: '0..00.0.0..00.2.', arp: '0.1.2.1.3.1.2.1.', drum: 'k..hs..hk.khs..h' };
+SONGS.blood2 = { ...SONGS.blood1, bpm: 106, key: -5, bass: '0...0...0.0.2.0.', arp: '0.2.1.2.3.2.1.2.', drum: 'k...s..hk..ks..h' };
+SONGS.blood3 = { ...SONGS.blood1, bpm: 134, key: -2, bass: '0.00.00.0.00.02.', arp: '0123212301232123', drum: 'k.hks.hkk.hks.hh' };
 // 고대 골렘 유적 (경쟁전)
 SONGS.ruins = { bpm: 116, key: -2, chords: 'Em Em C D Em G A B'.split(' '),
   lead: 'e5/4 b4/2 e5/2 g5/4 f#5/4  e5/6 d5/2 b4/8  c5/4 e5/4 g5/6 e5/2  d5/4 f#5/4 a5/8  b5/4 a5/2 g5/2 e5/4 g5/4  d5/6 g5/2 b5/8  c#5/4 e5/4 a5/6 g5/2  f#5/4 d#5/4 b4/8',
