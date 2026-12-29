@@ -544,6 +544,7 @@ class Arena extends Phaser.Scene {
     sound(k);
     p.dash = { k, x: d.x, y: d.y, left: CONFIG[k].time * this.glide(k), hit: new Set(), safe: k === 'charge' };
     this.dashStart(p.dash);
+    if (this.sk('shot', 'volley') && !this.perk('drop')) this.dashVolley();
     if (k !== 'shade') { this.activeIn = this.activeWait(); return; }
     this.steps--;
     p.dash.path = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
@@ -1352,9 +1353,18 @@ class Arena extends Phaser.Scene {
     else for (let i = 0, arrow = k === 'shot'; i < 1 + this.sk(k, 'count') + (arrow ? this.perk('shots') : 0); i++) {
       // 여러 발이면 가까운 몬스터부터 하나씩 노리고, 모자라면 옆으로 벌려 쏜다
       const g = near[i] || near[0], fan = near[i] ? 0 : (i % 2 ? 1 : -1) * .22;
-      fire(Math.atan2(g.y - p.y, g.x - p.x) + fan, this.piercing(k) + (arrow ? this.perk('pierce') : 0));
+      fire(Math.atan2(g.y - p.y, g.x - p.x) + fan, this.piercing(k));
     }
     return true;
+  }
+
+  // 대시 사격: 대시하는 순간 가까운 몬스터 쪽으로 부채꼴로 쏜다
+  dashVolley() {
+    const p = this.player, [g] = this.nearest(this.reach('shot') * 1.3), n = this.sk('shot', 'volley');
+    if (!g) return;
+    const a = Math.atan2(g.y - p.y, g.x - p.x);
+    for (let i = 0; i < n; i++) this.launch('shot', p.x, p.y, a + (i - (n - 1) / 2) * .17, 0).damage = this.damage('shot') * this.sk('shot', 'share');
+    sound('shot');
   }
 
   // 처음부터 꿰뚫는 수에 스킬 레벨로 늘어난 수를 더한다
@@ -1974,7 +1984,7 @@ const CARDS = {
   power: { name: '강화 화살', skill: true, text: () => '모두 꿰뚫는 큰 화살을 쏩니다' },
   spirit: { name: '정령', skill: true, text: () => '바람의 정령이 곁을 돌며 몬스터를 따라가는 바람을 쏩니다' },
   rain: { name: '화살비', skill: true, text: () => '몬스터가 모인 곳에 화살이 쏟아집니다' },
-  reaper: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.reaper.bonus)}, 체력이 ${percent(CONFIG.promotions.reaper.finish)} 아래인 몬스터를 바로 처치. 엘리트와 보스에게는 대신 피해 +${percent(CONFIG.promotions.reaper.finishBig)}` },
+  reaper: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.reaper.bonus)}, 방어 +${CONFIG.promotions.reaper.defense}, 체력이 ${percent(CONFIG.promotions.reaper.finish)} 아래인 몬스터를 바로 처치. 엘리트와 보스에게는 대신 피해 +${percent(CONFIG.promotions.reaper.finishBig)}` },
   puppeteer: { job: true, text: () => `마법 피해 +${percent(CONFIG.promotions.puppeteer.bonus)}, 몬스터를 끌어모아 막는 방패 인형과 멀리서 쏘는 마녀 인형이 나옴` },
   necromancer: { job: true, text: () => `마법 피해 +${percent(CONFIG.promotions.necromancer.bonus)}, 인형 대신 쓰러진 몬스터가 되살아나 싸움. 보스전에서는 해골이 일어남` },
   cryo: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.cryo.bonus)}, 고리칼에 ${CONFIG.promotions.cryo.freeze}번 맞은 몬스터가 ${CONFIG.promotions.cryo.ice}초 동안 얼고, 언 몬스터는 피해를 ${percent(CONFIG.promotions.cryo.shatter)} 더 받음. 엘리트와 보스는 얼지 않고 느려짐` },
@@ -1983,7 +1993,7 @@ const CARDS = {
   gale: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.gale.bonus)}, 공격 속도 +${percent(CONFIG.promotions.gale.haste)}, 이동 속도 +${percent(CONFIG.promotions.gale.speed)}` },
   volt: { job: true, text: () => `인챈트 확률 +${percent(CONFIG.promotions.volt.chance)}, 번개가 ${CONFIG.promotions.volt.jumps}마리 더 이음, 베기마다 전격파를 날리고 대시로 스친 몬스터에게 번개가 침` },
   spiritist: { job: true, text: () => `활을 내려놓고 정령으로만 공격. 정령 +${CONFIG.promotions.spiritist.spirits}마리, 정령 피해 +${percent(CONFIG.promotions.spiritist.boost.spirit)}` },
-  marksman: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.marksman.bonus)}, 활쏘기 화살 +${CONFIG.promotions.marksman.shots}발, 몬스터 ${CONFIG.promotions.marksman.pierce}마리 더 꿰뚫음` },
+  marksman: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.marksman.bonus)}, 활쏘기 화살 +${CONFIG.promotions.marksman.shots}발` },
   swordsman: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.swordsman.bonus)}, 공격 범위 +${percent(CONFIG.promotions.swordsman.reach)}` },
   hunter: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.hunter.bonus)}, 이동 속도 +${percent(CONFIG.promotions.hunter.speed)}, 공격 속도 +${percent(CONFIG.promotions.hunter.haste)}` },
   paladin: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.paladin.bonus)}, 1초마다 체력 ${num(CONFIG.promotions.paladin.heal * 100)}% 회복` },
@@ -2011,7 +2021,8 @@ function showCards(s) {
     $(`card-${i}-name`).textContent = c.name;
     const level = s.stats[key]; // 스킬이면 지금 레벨
     $(`card-${i}-text`).textContent = c.skill && level ? CONFIG.skills[key][level].text + (CONFIG.skills[key][level].fork ? `: ${CONFIG.forks[key].map(f => f.name).join(', ')}` : '') : c.text(s) + (c.job && s.grown >= CONFIG.growth.ultAt && CONFIG.ultimates[key] ? `. 궁극기 ${CONFIG.ultimates[key].name}` : '')
-      + (c.job && CONFIG.promotions[key].merge && s.char.skills.slice(0, 2).some(k => s.forks[k]) ? '. 두 스킬에서 고른 5레벨 효과는 사라집니다' : '');
+      + (c.job && CONFIG.promotions[key].merge && s.char.skills.slice(0, 2).some(k => s.forks[k]) ? '. 두 스킬에서 고른 5레벨 효과는 사라집니다' : '')
+      + (c.job && CONFIG.promotions[key].drop?.some(k => s.forks[k]) ? '. 활쏘기에서 고른 5레벨 효과는 사라집니다' : '');
     $(`card-${i}-change`).textContent = turn ? CARDS[c.fork].name : c.job ? '전직' : c.skill ? (level ? `레벨 ${level} → ${level + 1}` : '새 스킬') : `${c.show(c.now(s))} → ${c.show(c.now(s) + s.gain(key))}`;
     $(`card-${i}-count`).textContent = turn ? `${kind(s, c.fork)} 스킬` : c.job ? '한 판에 한 번' : c.skill ? `${kind(s, key)} 스킬` : times > max ? '스탯, 추가 강화' : `스탯, ${max}번 중 ${times}번째`;
   }

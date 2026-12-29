@@ -212,6 +212,7 @@ const SUMMONS = {
       }
       m.left -= dt;
       if (m.left <= 0) return this.dropMinion(m);
+      if (m.left === Infinity && !this.boon('giant')) { m.hp -= m.maxHp * CONFIG.doll.wither * dt; if (m.hp <= 0) return this.dropMinion(m); } // 인형은 가만히 있어도 닳는다
       m.hurt = Math.max(0, m.hurt - dt); m.wait = Math.max(0, m.wait - dt); m.act = Math.max(0, m.act - dt);
       // 상대 고르기: 가깝고, 메리에게서 너무 멀지 않고, 아직 아무도 노리지 않는 몬스터
       // 한 번 고른 상대는 잠시 지킨다. 매 순간 새로 고르면 두 몬스터 사이에서 갈팡질팡하며 떨린다
