@@ -1071,7 +1071,7 @@ CONFIG.rival = {
   bosses: { types: ['gTitan', 'gPrism', 'gMagma', 'gClock'], more: 0.35, potion: 0.5 }, // more: 보스를 쓰러뜨릴 때마다 다음 보스의 체력이 늘어나는 비율
   // 패스: 달마다 새로 시작한다. need는 한 레벨에 필요한 포인트. 끝까지 올린 뒤에는 need마다 tail을 준다
   pass: {
-    first: 'y2027m1', // 첫 시즌. 이보다 앞선 날짜도 첫 시즌으로 센다 (서버 규칙의 season()과 같아야 한다)
+    first: 'y2027m1', // 첫 시즌의 이름. 이름과 달리 2026년 12월 31일에 끝난다 (lobby.js의 monthOf)
     need: 1000, tail: ['silver', 15],
     rewards: [
       ['coins', 300], ['silver', 30], ['gems', 5], ['coins', 400], ['souls', 20], ['silver', 40], ['gems', 5], ['coins', 500], ['silver', 40], ['gems', 15],

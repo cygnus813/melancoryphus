@@ -5,12 +5,15 @@
 const PASS = RULE.pass;
 
 /* ---------- 시즌 ---------- */
-// 한국 시간의 달마다 새 시즌. 이름은 y2027m1 같은 꼴
-const monthOf = key => { const [, y, m] = /^y(\d{4})m(\d{1,2})$/.exec(key) || []; return y ? y * 12 + (m - 1) : 0; };
-const keyOfMonth = n => `y${Math.floor(n / 12)}m${n % 12 + 1}`;
+// 한국 시간의 달마다 새 시즌. 이름은 y2027m01 같은 꼴
+// 첫 시즌만 예외다: 이름은 y2027m1이지만 2026년 12월에 끝난다 (2026-12-31에 끝내기로 바꿈). 그 뒤는 y2027m01, y2027m02처럼 두 자리로 적어 구별한다
+// 서버에서는 앞의 0을 떼고 쓴다 (ranks.js)
+const FIRST_MONTH = 2026 * 12 + 11;
+const monthOf = key => { if (key === PASS.first) return FIRST_MONTH; const [, y, m] = /^y(\d{4})m(\d{1,2})$/.exec(key) || []; return y ? y * 12 + (m - 1) : 0; };
+const keyOfMonth = n => n <= FIRST_MONTH ? PASS.first : `y${Math.floor(n / 12)}m${String(n % 12 + 1).padStart(2, '0')}`;
 function seasonNow(at = Date.now()) {
   const d = new Date(at + 9 * 36e5);
-  return keyOfMonth(Math.max(monthOf(PASS.first), d.getUTCFullYear() * 12 + d.getUTCMonth()));
+  return keyOfMonth(d.getUTCFullYear() * 12 + d.getUTCMonth());
 }
 const seasonsSoFar = () => Array.from({ length: monthOf(seasonNow()) - monthOf(PASS.first) + 1 }, (_, i) => keyOfMonth(monthOf(PASS.first) + i));
 const seasonName = key => `${monthOf(key) % 12 + 1}월 시즌`;
