@@ -8,6 +8,7 @@
 const Cloud = (() => {
   const LATE = 8000, SOON = 1500, RUNNING = 20000, ROOM = 200000; // 시작할 때 기다리는 시간, 모아서 저장하는 간격(평소, 게임 중), 문서 크기 한도
   const mem = {}; // localStorage를 쓸 수 없을 때를 위해 함께 적어 둔다
+  const FORM = 2; // 1: 모르는 것을 지우던 판(stage73까지)이 저장한 것
   const put = (key, v) => { try { v === null ? localStorage.removeItem(key) : localStorage.setItem(key, v); } catch {} };
   const note = (key, v) => { mem[key] = v; put(key, v); };
   const read = key => load(key) ?? mem[key] ?? null;
@@ -19,8 +20,10 @@ const Cloud = (() => {
   const ready = new Promise(done => { open = done; });
 
   /* ---------- 다른 기록 (저장 코드 화면) ---------- */
+  const rawShelf = name => { const d = readOwn(name); for (const key of PLAY) try { d[key] = JSON.parse(load(keyOf(key, name))) ?? d[key]; } catch {} return d; }; // 모르는 것도 그대로
+  const stamp = name => { const d = DAYNAME.exec(name); return d ? +new Date(d[1], d[2] - 1, d[3]) : +(SAVED.exec(name)?.[1] || 0); };
   function shelfList() {
-    const list = shelves().map(name => ({ name, own: readOwn(name) })).sort((a, b) => (SAVED.exec(b.name)?.[1] || 0) - (SAVED.exec(a.name)?.[1] || 0));
+    const list = shelves().map(name => ({ name, own: rawShelf(name) })).sort((a, b) => stamp(b.name) - stamp(a.name));
     while (list.length && JSON.stringify(list).length > ROOM) list.pop();
     return list;
   }
@@ -28,33 +31,50 @@ const Cloud = (() => {
   function takeShelves(doc) {
     if (load('settled') === null) put('settled', doc.settled || '-'); // 없으면 예전 닉네임의 기록이 지금 기록을 덮는다 (leaveAccounts)
     const have = shelves();
-    for (const s of Array.isArray(doc.shelves) ? doc.shelves : []) if (s?.name && s.own && !have.includes(s.name)) putShelf(s.name, tidyOwn(s.own));
-    shelves().filter(n => SAVED.test(n)).sort().slice(0, -KEEP).forEach(dropShelf);
+    for (const s of Array.isArray(doc.shelves) ? doc.shelves : []) if (s?.name && s.own && !have.includes(s.name)) putShelf(s.name, { ...tidyOwn(s.own), ...s.own });
+    trimShelves();
   }
 
   /* ---------- 맞추기 ---------- */
   function adopt(doc) { // 계정의 기록을 이 기기로
-    const d = tidyOwn(doc.own);
-    for (const key of PLAY) put(key, JSON.stringify(d[key]));
+    const now = own();
+    let d = tidyOwn(doc.own);
+    const less = loses(now, d);
+    if (less) keepCopy(now); // 이 기기에 있던 것이 줄어든다: 줄기 전의 것을 남긴다
+    noteUnknown(doc.own, d);
+    const mend = less && doc.v < FORM; // 옛 화면이 새 캐릭터나 의상을 지우고 저장한 것이다: 이 기기에 있는 것으로 되살린다
+    if (mend) d = withLooks(d, now);
+    for (const key of PLAY) put(key, JSON.stringify(withUnknown(d)[key]));
     for (const key of ['hero', 'mode']) if (typeof doc[key] === 'string') put(key, doc[key]);
     takeShelves(doc);
     showOwn(d);
     if (MODES.includes(doc.mode)) mode = doc.mode;
     if (scene && !$('title').hidden) setupPick();
-    note('cloud-rev', doc.rev); note('cloud-dirty', null);
+    note('cloud-rev', doc.rev); note('cloud-dirty', mend ? '1' : null);
+    if (mend) plan();
   }
-  // 양쪽에서 산 의상과 장식을 모두 가진 기록. 한쪽 기록만 쓰더라도 산 것은 사라지지 않게 한다 (early에 넣으면 tidy가 가진 캐릭터에게 옮긴다)
+  // 양쪽에서 얻은 캐릭터, 의상, 장식, 맵을 모두 가진 기록. 한쪽 기록만 쓰더라도 산 것은 사라지지 않게 한다 (early에 넣으면 tidy가 가진 캐릭터에게 옮긴다)
   // 이벤트는 더 많이 깬 쪽을 쓴다
   const bestEvent = (a = {}, b = {}) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, { wins: Math.max(a[k]?.wins || 0, b[k]?.wins || 0), steps: (a[k]?.steps || 0) | (b[k]?.steps || 0) }]));
   // 기간 한정 상자는 더 많이 연 쪽을 쓴다 (무료로 두 번 열지 못하게)
   const mostOpened = (a = {}, b = {}) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, (a[k]?.opens || 0) >= (b[k]?.opens || 0) ? a[k] : b[k]]));
+  // 퀘스트는 더 새로운 날과 주의 것, 같은 날이면 더 많이 한 쪽. 받은 보상은 둘을 합친다
+  const most = (a, b) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, Math.max(a[k] || 0, b[k] || 0)]));
+  const span = (a, b, at, sums, got) => a[at] !== b[at] ? (a[at] > b[at] ? a : b) : { [at]: a[at], [sums]: most(a[sums], b[sums]), [got]: a[got] | b[got] };
+  function bestQuests(a, b) {
+    const d = span(a, b, 'day', 'days', 'dayGot'), w = span(a, b, 'week', 'weeks', 'weekGot');
+    return { day: d.day, days: d.days, dayGot: d.dayGot, week: w.week, weeks: w.weeks, weekGot: w.weekGot };
+  }
   function withLooks(d, other) {
     const early = {};
     for (const { wallet: w } of [d, other]) for (const id of CONFIG.order) early[id] = [...(early[id] || []), ...(w.heroes[id]?.looks || []), ...(w.early[id] || [])];
-    return tidyOwn({ ...d, wallet: { ...d.wallet, early, profile: { ...d.wallet.profile, have: [...d.wallet.profile.have, ...other.wallet.profile.have] }, event: bestEvent(d.wallet.event, other.wallet.event), banner: mostOpened(d.wallet.banner, other.wallet.banner) } });
+    const heroes = Object.fromEntries([...new Set([...Object.keys(d.wallet.heroes), ...Object.keys(other.wallet.heroes)])].map(id => { const a = d.wallet.heroes[id], b = other.wallet.heroes[id]; return [id, { ...b, ...a, level: Math.max(a?.level || 1, b?.level || 1) }]; }));
+    const cleared = { ...other.cleared }; for (const k in d.cleared) cleared[k] = Math.max(d.cleared[k], cleared[k] ?? 0);
+    return tidyOwn({ ...d, cleared, places: [...new Set([...d.places, ...other.places])], wallet: { ...d.wallet, heroes, gift: Math.max(d.wallet.gift, other.wallet.gift), quests: bestQuests(d.wallet.quests, other.wallet.quests), coupons: [...new Set([...d.wallet.coupons, ...other.wallet.coupons])], early, profile: { ...d.wallet.profile, have: [...d.wallet.profile.have, ...other.wallet.profile.have] }, event: bestEvent(d.wallet.event, other.wallet.event), banner: mostOpened(d.wallet.banner, other.wallet.banner) } });
   }
   function settle() {
     if (!known || busy) return;
+    if (!scene || !$('title').hidden) keepToday();
     const now = own(), mine = text(now);
     if (!seen?.own || text(seen.own) === BLANK) { if (mine !== BLANK) send(); return; } // 계정에 아직 없다: 이 기기의 것을 올린다
     if (seen.rev === base() && mine !== BLANK) { if (dirty()) plan(); return; }
@@ -64,8 +84,8 @@ const Cloud = (() => {
     // 양쪽에서 따로 플레이했다: 더 많이 한 쪽을 쓰고, 다른 쪽은 '다른 기록'에 남긴다
     const theirs = tidyOwn(seen.own), played = d => d.record.plays + d.pass.runs, keepMine = played(now) > played(theirs), name = `-${Date.now()}`;
     putShelf(name, keepMine ? theirs : now);
-    if (keepMine) { const d = withLooks(now, theirs); for (const key of PLAY) put(key, JSON.stringify(d[key])); showOwn(d); takeShelves(seen); note('cloud-rev', seen.rev); }
-    else adopt({ ...seen, own: withLooks(theirs, now) });
+    if (keepMine) { const d = withLooks(now, theirs); noteUnknown(seen.own, theirs); for (const key of PLAY) put(key, JSON.stringify(withUnknown(d)[key])); showOwn(d); takeShelves(seen); note('cloud-rev', seen.rev); }
+    else { noteUnknown(seen.own, theirs); adopt({ ...seen, own: withUnknown(withLooks(theirs, now)) }); }
     send();
   }
 
@@ -81,7 +101,7 @@ const Cloud = (() => {
     const to = remote; busy = true; last = Date.now(); const was = edits;
     const rev = sending = `${last.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     note('cloud-try', rev); // 올리는 도중에 페이지가 닫혀도 다음에 내가 올린 것인지 알 수 있다
-    const doc = { v: 1, rev, at: last, own: own(), hero: load('hero') || '', mode: load('mode') || '', settled: load('settled') || '', shelves: shelfList() };
+    const doc = { v: FORM, rev, at: last, own: withUnknown(own()), hero: load('hero') || '', mode: load('mode') || '', settled: load('settled') || '', shelves: shelfList() };
     try {
       await to.save(doc);
       if (to !== remote) throw 0; // 그사이에 저장하는 곳이 바뀌었다
@@ -149,6 +169,7 @@ const Cloud = (() => {
   } else open();
   document.addEventListener('visibilitychange', () => document.hidden && dirty() && send());
   addEventListener('pagehide', () => dirty() && send());
+  keepToday();
   show();
   return { ready, settle, plug, unplug, changed() { edits++; note('cloud-dirty', '1'); plan(); } };
 })();

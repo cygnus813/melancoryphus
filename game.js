@@ -2304,8 +2304,37 @@ const canSave = () => { try { localStorage.setItem('try', '1'); localStorage.rem
 const keyOf = (key, shelf = '') => shelf ? `@${shelf}/${key}` : key;
 // 관리자 모드에서 한 일은 연습용 자리(admin/)에 따로 저장한다. 원래 기록은 건드리지 않는다
 const PLAY = ['wallet', 'places', 'cleared', 'record', 'pass'];
+// 더 새로운 판이 저장한 것 중 이 판이 모르는 것(새 캐릭터, 새 의상 등). 켜 둔 옛 화면이 저장할 때 지우지 않도록, 읽을 때 따로 적어 두었다가 저장할 때 다시 넣는다
+let unknown = {};
+const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
+function leftOver(raw, known) { // raw에 있는데 known에는 없는 것
+  if (Array.isArray(raw)) { const list = raw.filter(v => typeof v === 'string' && !(Array.isArray(known) && known.includes(v))); return list.length ? list : undefined; }
+  const out = {};
+  for (const k of Object.keys(raw)) {
+    if (!(k in known)) out[k] = raw[k];
+    else if ((isMap(raw[k]) && isMap(known[k])) || (Array.isArray(raw[k]) && Array.isArray(known[k]))) { const v = leftOver(raw[k], known[k]); if (v) out[k] = v; }
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+function putBack(d, more) {
+  if (more === undefined) return d;
+  if (Array.isArray(d)) return Array.isArray(more) ? [...new Set([...d, ...more])] : d;
+  if (!isMap(d) || !isMap(more)) return d;
+  const out = { ...d };
+  for (const k of Object.keys(more)) out[k] = k in d ? putBack(d[k], more[k]) : more[k];
+  return out;
+}
+function noteUnknown(raw, d) {
+  const more = {};
+  for (const key of PLAY) if (raw?.[key] && typeof raw[key] === 'object') { const v = leftOver(raw[key], d[key]); if (v) more[key] = v; }
+  if (more.wallet?.early) for (const id of CONFIG.order) delete more.wallet.early[id]; // 가진 캐릭터에게 옮긴 의상
+  unknown = more;
+}
+const withUnknown = d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, putBack(v, unknown[k])]));
 function save(key, value) {
-  const real = !testing && PLAY.includes(key), same = real && load(key) === value;
+  const real = !testing && PLAY.includes(key);
+  if (real && unknown[key]) value = JSON.stringify(putBack(JSON.parse(value), unknown[key]));
+  const same = real && load(key) === value;
   try { localStorage.setItem(testing && PLAY.includes(key) ? 'admin/' + key : key, value); } catch {}
   if (real && !same && typeof Cloud !== 'undefined') Cloud.changed(); // Claude 계정에도 저장한다 (cloud.js)
 }
@@ -2505,7 +2534,9 @@ let record = { plays: 0, wins: 0, time: 0, fast: 0, kills: 0 }, pass = null;
 // 저장된 기록을 읽어 지금 형식으로 맞춘다. shelf가 있으면 따로 보관한 기록
 function readOwn(shelf) {
   const get = key => { try { return JSON.parse(load(keyOf(key, shelf))); } catch { return null; } };
-  return tidyOwn({ wallet: get('wallet'), places: get('places'), cleared: get('cleared'), record: get('record'), pass: get('pass') });
+  const raw = { wallet: get('wallet'), places: get('places'), cleared: get('cleared'), record: get('record'), pass: get('pass') }, d = tidyOwn(raw);
+  if (!shelf) noteUnknown(raw, d);
+  return d;
 }
 function tidyOwn(d) {
   const r = {}, c = {};
@@ -2552,7 +2583,9 @@ useOwn(readOwn());
 function catchUp() {
   if (load('wallet') === null) return;
   const d = readOwn(), now = realOwn(), same = JSON.stringify([d.wallet, d.places, d.cleared, d.record, d.pass]) === JSON.stringify([now.wallet, now.places, now.cleared, now.record, now.pass]);
-  if (!same) showOwn(d);
+  if (same) return;
+  if (typeof keepCopy !== 'undefined' && loses(now, d)) keepCopy(now); // 줄어들면 줄기 전의 것을 남긴다 (savecode.js)
+  showOwn(d);
 }
 // 밖에서 바뀐 기록을 지금 기록으로 하고 보이는 화면을 고친다
 function showOwn(d) {

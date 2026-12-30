@@ -4,7 +4,7 @@ const unpack = text => new TextDecoder().decode(Uint8Array.from(atob(text), c =>
 // 코드 = MELAN-검사 숫자-기록. 검사 숫자로 잘리거나 틀린 코드를 가려낸다
 const checkSum = text => { let n = 7; for (const c of text) n = (n * 31 + c.charCodeAt(0)) % 2176782336; return n.toString(36); };
 function makeCode() {
-  const body = pack(JSON.stringify({ v: 3, ...realOwn() }));
+  const body = pack(JSON.stringify({ v: 3, ...withUnknown(realOwn()) }));
   return `MELAN-${checkSum(body)}-${body}`;
 }
 // 예전 코드도 읽는다. 닉네임과 비밀번호가 들어 있던 코드(v 2)는 기록만 꺼내고, 비밀번호는 묻지 않는다
@@ -18,10 +18,32 @@ const summary = d => `코인 ${comma(d.wallet.coins)}, 보석 ${comma(d.wallet.g
 /* ---------- 따로 보관한 기록 ---------- */
 const KEEP = 10; // 바꾸기 전의 기록을 이만큼 남긴다
 const SAVED = /^-(\d+)$/; // 바꾼 시각으로 이름을 붙인다. 닉네임에는 -를 쓸 수 없었다
-const labelOf = name => name === '-before' ? '가입하기 전 기록'
-  : SAVED.test(name) ? `${new Date(+SAVED.exec(name)[1]).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}에 바꾸기 전 기록` : `${name}의 기록`;
+const DAYNAME = /^-day(\d{4})(\d\d)(\d\d)$/, DAYS = 7; // 날마다 처음 열 때의 기록을 이레 치 남긴다
+const labelOf = name => DAYNAME.test(name) ? `${+DAYNAME.exec(name)[2]}월 ${+DAYNAME.exec(name)[3]}일에 처음 열었을 때의 기록` : name === '-before' ? '가입하기 전 기록'
+  : SAVED.test(name) ? `${new Date(+SAVED.exec(name)[1]).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}에 보관한 기록` : `${name}의 기록`;
 const others = () => shelves().filter(name => name !== load('settled'));
 function dropShelf(name) { for (const key of OWN) localStorage.removeItem(keyOf(key, name)); }
+// 저절로 하는 보관. 열린 것이나 산 것이 줄어들기 전과, 날마다 처음 열었을 때
+const sameOwn = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function loses(now, next) { // now에 있던 캐릭터, 의상, 장식, 맵이 next에는 없는지
+  const has = d => [...Object.entries(d.wallet.heroes).flatMap(([id, h]) => [id, ...h.looks.map(k => id + '/' + k)]), ...d.wallet.profile.have.map(k => '*' + k), ...d.places.map(k => '#' + k)], after = new Set(has(next));
+  return has(now).some(k => !after.has(k)) || Object.entries(now.wallet.heroes).some(([id, h]) => h.level > (next.wallet.heroes[id]?.level || 0));
+}
+function trimShelves() {
+  shelves().filter(n => SAVED.test(n)).sort().slice(0, -KEEP).forEach(dropShelf);
+  shelves().filter(n => DAYNAME.test(n)).sort().slice(0, -DAYS).forEach(dropShelf);
+}
+function keepCopy(d, name = `-${Date.now()}`) {
+  try {
+    if (sameOwn(tidyOwn(d), tidyOwn({})) || shelves().some(n => sameOwn(readOwn(n), tidyOwn(d)))) return; // 빈 기록이거나 이미 있다
+    for (const key of PLAY) localStorage.setItem(keyOf(key, name), JSON.stringify(d[key]));
+    trimShelves();
+  } catch { dropShelf(name); } // 자리가 모자라면 반쪽만 남기지 않는다
+}
+function keepToday() {
+  const t = new Date(), name = `-day${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, '0')}${String(t.getDate()).padStart(2, '0')}`;
+  if (!shelves().includes(name)) keepCopy(tidyOwn(realOwn()), name);
+}
 // 지금 기록을 따로 보관한다. 저장하지 못하면 false이고, 그때는 기록을 바꾸지 않는다
 function shelve() {
   const now = tidyOwn(realOwn());
@@ -30,14 +52,14 @@ function shelve() {
   try {
     for (const key of ['places', 'cleared', 'record', 'pass', 'wallet']) localStorage.setItem(keyOf(key, name), JSON.stringify(now[key]));
     if (JSON.stringify(readOwn(name)) !== JSON.stringify(now)) return false;
-    shelves().filter(n => SAVED.test(n)).sort().slice(0, -KEEP).forEach(dropShelf);
+    trimShelves();
     return true;
   } catch { return false; }
 }
 // 기록을 바꾼다. shelf는 보관함에서 꺼낸 기록의 이름
 function swapTo(d, shelf) {
   if (!shelve()) return false;
-  useOwn(d); saveOwn();
+  unknown = {}; useOwn(d); saveOwn();
   if (JSON.stringify(readOwn()) !== JSON.stringify(d)) return false;
   if (shelf) dropShelf(shelf); // 지금 기록이 되었으므로 보관함에서는 뺀다
   setupPick();
