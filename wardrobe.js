@@ -183,7 +183,7 @@ class FitPen {
 }
 // 미리 보기에 쓰는 가짜 무대: 효과 목록만 있다
 const Fit = Object.assign(Object.create(FX), { timer: 0, light() {} });
-const FIT_KIND = { slash: 'slash', lance: 'thrust', reap: 'slash' };
+const FIT_KIND = { slash: 'slash', lance: 'thrust', reap: 'slash', hammer: 'clang' };
 function openFitting(id, costume, again) {
   const jobs = promotionsOf(id, jobOf(id)), pick = job => {
     Object.assign(Fit, { id, costume, job, who: id, marks: [], shots: [], charms: [], shot: null, time_: 0, fxCount: 0, lite: false, next: .3, bolts: [], player: { x: 0, y: 0, walk: 0, fall: 1 }, textures: scene.textures });
@@ -221,7 +221,7 @@ function drawFitting() {
   Fit.time_ += dt;
   if ((Fit.next -= dt) <= 0 || (still && !Fit.marks.length && !Fit.shot)) {
     Fit.next = 1.3;
-    if (kind) Fit.flare(kind, 0, 0, { a: 0, r: 105, half: kind === 'thrust' ? 20 : 1.15, side: 1, angles: [0], ink, age: still ? .12 : 0 });
+    if (kind) Fit.flare(kind, 0, 0, { a: 0, r: 105, half: kind === 'thrust' ? 20 : 1.15, side: 1, angles: [0], heat: 1, ink, age: still ? .12 : 0 });
     else Fit.shot = { x: 20, y: 0, a: 0, k: first, size: 10, o: { texture: { key: fitShot(first) } } };
   }
   const { shot } = Fit, inks = ink;

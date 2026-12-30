@@ -14,6 +14,8 @@ const EFFECTS = {
   // 녹스의 단검. 전직하면 색이 바뀐다
   ...Object.fromEntries(Object.entries({ knife: ['#ffffff', '#c3d0e0', '#8b9bb3', '#f7c948', '#e02c3a'], knifeShadow: ['#ffffff', '#b9b4ff', '#5a50d8', '#8f86ff', '#2b2a6a'], knifePhantom: ['#ffffff', '#ffd0c4', '#ff5a50', '#dfe3f0', '#9c1a30'] })
     .map(([key, [w, W, x, y, r]]) => [key, { ink: { w, W, x, y, r }, art: ['..y.......', '..yWWWWw..', 'rryWWWWWWw', '..yxxxxx..', '..y.......'] }])),
+  // 모루의 주인의 모루
+  anvil: { ink: { w: '#fff0cc', G: '#a89c98', g: '#7c706e', q: '#544a4c', k: '#2c2428', o: '#ff9a3c', y: '#ffd75e' }, art: ['..wwwwwwwwwwwwww', 'wwGGGGGGGGGGGGGq', '.GggggggoyogggqK'.replace('K', 'q'), '..qqggggyoygqqq.', '....kqggggqk....', '.....qgggqk.....', '.....qgggqk.....', '....qGgggggqk...', '...GGgggggggqk..', '..qqqqqqqqqqqkk.'] },
   // 멜리사의 씨앗과 식인꽃
   seed: { ink: { g: '#b8e87a', G: '#4f9a3c', l: '#8a5a2a', L: '#5a3718', w: '#f0ffd8' }, art: ['.gg......', 'gG.gllL..', '..GllwllL', 'gG.gllL..', '.gg......'] },
   maneater: { ink: { r: '#b07cf4', R: '#7440c4', d: '#4a2488', w: '#fff6ff', k: '#24083c', g: '#3a6430', G: '#8cc454' }, art: ['..rrrr..rr..', '.rRwwRrrwwr.', 'rrwkkwwkkwrr', 'rRkkkkkkkkRr', 'rrwkkwwkkwrd', '.dRwwRrrwwd.', '..dddd..dd..', '....gG......', '.gg.gG..gg..', 'gGGggGggGGg.', '..ggGGgg....'] },

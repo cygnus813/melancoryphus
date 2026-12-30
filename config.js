@@ -13,14 +13,14 @@ const CONFIG = {
   },
 
   // 캐릭터 화면에 보이는 순서
-  order: ['johnson', 'jaina', 'gareth', 'nick', 'eleanor', 'mary', 'lena', 'iris', 'corvo', 'nox', 'ruben', 'melissa', 'nerissa'],
+  order: ['johnson', 'jaina', 'gareth', 'nick', 'eleanor', 'mary', 'lena', 'iris', 'corvo', 'nox', 'ruben', 'melissa', 'nerissa', 'gunter'],
   // 아직 내놓지 않은 캐릭터. 여기에 적으면 캐릭터 목록, 상자, 의상에서 모두 빠진다. 비우면([]) 다시 나온다
   hidden: [],
   // 캐릭터: 시작 스탯과 속성, 직업. 직업은 캐릭터마다 하나로 정해져 있다
   characters: {
     johnson: { name: '존슨', element: 'none', job: 'warrior',
-      strength: 14, health: 14, speed: 7, magic: 0, defense: 0, haste: -0.2,
-      text: '힘과 체력이 높습니다. 스킬은 두 개뿐이지만, 레벨이 오르고 갈림길을 고를 때마다 더 세집니다.' },
+      strength: 12, health: 12, speed: 7, magic: 4, defense: 0, haste: -0.2,
+      text: '공격은 느리지만 체력이 높습니다. 속성 스킬이 없는 대신 모든 피해가 크고, 스킬이 5레벨이 되면 크게 세집니다.' },
     nick: { name: '닉', element: 'electric', job: 'thunder',
       strength: 9, health: 7, speed: 9, magic: 5, defense: 0, haste: 0.1,
       text: '빠르게 움직입니다. 몸이 약해서 치고 빠져야 합니다.' },
@@ -28,7 +28,7 @@ const CONFIG = {
       strength: 4, health: 5, speed: 7, magic: 14, defense: 0, haste: 0,
       text: '마력이 가장 높습니다. 몸이 약해서 거리를 벌려야 합니다.' },
     eleanor: { name: '엘레노어', element: 'wind', job: 'ranger',
-      strength: 7, health: 5, speed: 7, magic: 7, defense: 0, haste: -0.2,
+      strength: 7, health: 7, speed: 7, magic: 7, defense: 0, haste: 0,
       text: '엘프입니다. 몸이 약해서 멀리 떨어져 싸웁니다.' },
     gareth: { name: '가레스', element: 'none', job: 'knight',
       strength: 14, health: 12, speed: 6, magic: 0, defense: 4, haste: -0.2,
@@ -57,6 +57,9 @@ const CONFIG = {
     nerissa: { name: '네리사', element: 'water', job: 'tidecaller',
       strength: 3, health: 7, speed: 8, magic: 10, defense: 0, haste: 0,
       text: '물줄기로 적시고 해일로 쓸어 냅니다. 대시와 해일이 하나라서 방향을 잘 골라야 합니다.' },
+    gunter: { name: '군터', element: 'fire', job: 'blacksmith',
+      strength: 11, health: 8, speed: 6, magic: 0, defense: 0, haste: 0,
+      text: '느리지만 묵직한 망치로 땅을 내리칩니다. 칠수록 망치가 달아올라 세지고, 끝까지 달아오르면 불기둥이 솟습니다.' },
   },
   starters: ['johnson', 'jaina'], // 처음부터 쓸 수 있는 캐릭터. 나머지는 잠겨 있다 (상점의 상자에서 나온다)
   plainBonus: 0.2,       // 일반 속성: 모든 피해 +20%
@@ -66,8 +69,8 @@ const CONFIG = {
   // skills: 첫 번째는 기본 공격, learn은 레벨 3(learnAt이 있으면 그 레벨)에 배우는 스킬(여러 개면 하나만 고르고 나머지는 못 배운다), 나머지는 카드로 배운다. 'element'는 속성마다 다르다
   // promotions: 전직. 마법사는 속성마다 다르다
   jobs: {
-    // train: 스킬 레벨이 오를 때마다 그 스킬의 피해가 이만큼 늘어난다. mastery: 5레벨 갈림길을 하나 고를 때마다 모든 스킬의 피해가 이만큼 늘어난다
-    warrior: { name: '전사', type: 'physical', bonus: 0.2, skills: ['slash', 'spin', 'element'], learn: 'spin', train: 0.05, mastery: 0.1,
+    // peak: 스킬이 마지막 레벨이 되면 그 스킬의 피해가 이만큼 늘어난다
+    warrior: { name: '전사', type: 'physical', bonus: 0.2, skills: ['slash', 'spin', 'element', 'bolt'], learn: 'spin', peak: 0.5,
       element: { fire: 'flame', electric: 'shock' }, promotions: ['swordsman', 'hunter'],
       text: '칼로 넓게 벱니다.' },
     // 전기 검사: 닉
@@ -114,6 +117,10 @@ const CONFIG = {
     tidecaller: { name: '파도술사', type: 'magic', bonus: 0.2, skills: ['stream', 'tide', 'ebb'], start: ['stream', 'tide'], learn: 'ebb', focus: ['stream', 'tide', 'ebb'],
       promotions: ['tidequeen', 'abyssal'],
       text: '물줄기에 맞은 몬스터는 젖습니다. 대시할 때마다 그쪽으로 해일이 나가고, 젖은 몬스터는 더 크게 다칩니다.' },
+    // 지옥 대장장이: 군터. active는 대시 대신 쓰는 스킬
+    blacksmith: { name: '지옥 대장장이', type: 'physical', bonus: 0.2, skills: ['hammer', 'pillar', 'slag'], start: ['hammer', 'pillar'], learn: 'slag', focus: ['hammer', 'pillar', 'slag'], active: 'shoulder',
+      promotions: ['furnace', 'anvilmaster'],
+      text: '망치로 땅을 내리쳐 몬스터를 한꺼번에 다치게 합니다. 대시하면 몬스터를 어깨로 밀쳐 냅니다.' },
     mage:    { name: '마법사', type: 'magic', bonus: 0.2, skills: ['bolt', 'element', 'ward'], learn: 'element',
       element: { fire: 'fireball', electric: 'electric' }, promotions: { fire: ['pyro', 'elementalist'], electric: ['storm', 'elementalist'] },
       intervals: { bolt: 1.5 }, rates: { bolt: 0.75 },
@@ -147,14 +154,14 @@ const CONFIG = {
   // 랜스 찌르기: 길고 좁게 찔러 모두 꿰뚫는다. half는 너비의 절반
   lance:    { type: 'physical', element: 'none', interval: 1.5, rate: 0.87, reach: 165, half: 20 },
   // 활쏘기: 가까운 몬스터에게 화살을 쏜다
-  shot:     { type: 'physical', element: 'none', interval: 2.2, rate: 0.975, reach: 330, speed: 560, size: 9 },
+  shot:     { type: 'physical', element: 'none', interval: 2.2, rate: 1.1, reach: 330, speed: 560, size: 9 },
   // 강화 화살: 모두 꿰뚫는 큰 화살
-  power:    { type: 'physical', element: 'none', interval: 6, rate: 1.95, reach: 360, speed: 640, size: 18 },
+  power:    { type: 'physical', element: 'none', interval: 6, rate: 2.2, reach: 360, speed: 640, size: 18 },
   // 정령: 캐릭터 주위를 돌며 바람 탄을 쏜다. orbit은 도는 거리
   // 유도: 바람 탄이 seek 안의 앞쪽 몬스터를 향해 1초에 turn(라디안)만큼 휜다
-  spirit:   { type: 'magic', element: 'wind', interval: 1.9, rate: 0.975, reach: 360, speed: 420, size: 10, orbit: 44, seek: 190, turn: 2.6 },
+  spirit:   { type: 'magic', element: 'wind', interval: 1.9, rate: 1.1, reach: 360, speed: 420, size: 10, orbit: 44, seek: 190, turn: 2.6 },
   // 화살비: 몬스터가 가장 많이 모인 곳에 delay초 뒤 쏟아진다
-  rain:     { type: 'physical', element: 'none', interval: 10, rate: 1.16, reach: 320, blast: 105, delay: 0.45 },
+  rain:     { type: 'physical', element: 'none', interval: 10, rate: 1.3, reach: 320, blast: 105, delay: 0.45 },
   // 실드: 피해가 얼마든 공격을 한 번 막고 깨진다. 깨진 뒤부터 쿨타임을 센다
   ward:     { type: 'magic', element: 'none', interval: 8, push: 130 },
   // 원소탄: 원소술사가 되면 마력탄과 속성 마법이 하나로 합쳐진다. 약한 탄을 count발 쏜다
@@ -241,6 +248,19 @@ const CONFIG = {
   ebb:      { type: 'magic', element: 'water', rate: 0 },
   // 촉수: 심해의 부름. 흠뻑 젖은 몬스터를 times번 조인다. blast 안의 다른 몬스터도 near만큼 다친다. 같은 몬스터는 rest초 동안 다시 붙잡지 않는다
   tendril:  { type: 'magic', element: 'water', rate: 0.85, times: 3, every: 0.35, blast: 62, near: 0.6, most: 10, rest: 2.5, slow: 0.4 },
+
+  // 망치 내리치기: 군터의 기본 공격. windup초 동안 들었다가 ahead만큼 앞의 radius 안을 친다
+  // 몬스터를 칠 때마다 열이 하나씩 heats까지 오르고, 하나마다 망치 피해가 hot만큼 는다. rest초 동안 치지 못하면 1초에 하나씩 식는다
+  hammer:   { type: 'physical', element: 'none', interval: 1.8, rate: 1.15, reach: 105, ahead: 66, radius: 68, windup: 0.18, heats: 4, hot: 0.12, rest: 5 },
+  // 불기둥: 열이 가득 찬 다음 한 방에 솟고 망치가 식는다. burn초 동안 태운다 (1초마다 burnRate)
+  pillar:   { type: 'physical', element: 'fire', rate: 1.45, blast: 105, burn: 3, burnRate: 0.3 },
+  // 쇳물 튀기기: 망치로 칠 때마다 쇳물이 튀어 time초 동안 웅덩이가 되고, every초마다 다치게 한다. 열이 절반 이상이면 하나, 불기둥이 솟으면 하나 더 튄다
+  // blast, blastRate: 5레벨에서 불기둥과 함께 터지는 크기와 피해. link 안의 웅덩이만 터진다
+  slag:     { type: 'physical', element: 'fire', rate: 0.15, every: 0.5, time: 3.5, radius: 42, throw: 90, fly: 0.3, most: 14, blast: 66, blastRate: 1.1, link: 260 },
+  // 어깨 밀치기: 군터의 대시. 부딪힌 몬스터를 크게 밀어낸다. 피해는 그대로 받는다
+  shoulder: { type: 'physical', element: 'none', interval: 4.5, rate: 1, speed: 720, time: 0.2, size: 30 },
+  // 모루: 모루의 주인. 대시가 끝난 자리에 most개까지, time초 동안 선다. near 안에서 망치를 치면 wave 안의 몬스터가 모두 다친다
+  anvil:    { type: 'physical', element: 'none', rate: 0.9, wave: 135, near: 190, most: 2, time: 12 },
 
   // 타격감
   feel: {
@@ -479,7 +499,7 @@ const CONFIG = {
 
   // 캐릭터 등급. dupe: 이미 있는 캐릭터가 나오면 바뀌는 영혼석 수
   tiers: {
-    rare:   { name: '희귀', heroes: ['nick', 'eleanor', 'iris', 'ruben'], dupe: 30 },
+    rare:   { name: '희귀', heroes: ['nick', 'eleanor', 'iris', 'ruben', 'gunter'], dupe: 30 },
     epic:   { name: '영웅', heroes: ['gareth', 'mary', 'corvo', 'melissa'], dupe: 40 },
     legend: { name: '전설', heroes: ['lena', 'nox', 'nerissa'], dupe: 50 },
   },
@@ -510,6 +530,7 @@ const CONFIG = {
       ruben:   { skills: ['bell'], damage: 0.15, text: '종소리 피해 15% 증가' },
       melissa: { skills: ['flower'], reach: 0.1, text: '식인꽃이 무는 거리 10% 증가' },
       nerissa: { skills: ['tide'], faster: 0.1, text: '대시가 10% 빨리 참' },
+      gunter:  { skills: ['pillar'], damage: 0.15, text: '불기둥 피해 15% 증가' },
     } },
 
   // 궁극기 게이지: 전직한 뒤부터 차고 100이면 쓸 수 있다. bossHurt는 보스의 최대 체력 1%를 깎을 때마다
@@ -524,8 +545,8 @@ const CONFIG = {
     guardian:  { name: '철벽 반격', type: 'physical', element: 'none', rate: 3, more: 0.7, most: 8, big: 0.9, time: 4, radius: 240, block: true, text: '4초 동안 공격을 모두 막고, 막은 만큼 센 충격파로 돌려줍니다' },
     gale:      { name: '질풍 난무', type: 'physical', element: 'none', rate: 1.5, big: 0.5, time: 1.75, every: 0.16, cuts: 10, reach: 290, radius: 72, text: '몬스터 사이를 순간이동하며 10번 벱니다. 그동안 피해를 받지 않습니다' },
     volt:      { name: '뇌전 질주', type: 'magic', element: 'electric', rate: 2.2, big: 0.35, time: 5, every: 0.4, dash: 0.3, linger: 1.6, radius: 40, text: '5초 동안 대시를 연달아 쓰고 지나간 자리에 번개가 남습니다. 대시하는 동안 피해를 받지 않습니다' },
-    spiritist: { name: '정령왕 소환', type: 'magic', element: 'wind', rate: 0.825, big: 0.5, time: 8, reach: 380, pull: 230, radius: 105, speed: 75, force: 190, text: '8초 동안 큰 회오리가 몬스터를 끌어모읍니다' },
-    marksman:  { name: '별을 꿰는 화살', type: 'physical', element: 'none', rate: 11.25, side: 3.75, big: 1, time: 1.4, windup: 0.9, reach: 620, half: 26, text: '체력이 가장 많은 몬스터를 크게 꿰뚫습니다' },
+    spiritist: { name: '정령왕 소환', type: 'magic', element: 'wind', rate: 0.935, big: 0.5, time: 8, reach: 380, pull: 230, radius: 105, speed: 75, force: 190, text: '8초 동안 큰 회오리가 몬스터를 끌어모읍니다' },
+    marksman:  { name: '별을 꿰는 화살', type: 'physical', element: 'none', rate: 12.75, side: 4.25, big: 1, time: 1.4, windup: 0.9, reach: 620, half: 26, text: '체력이 가장 많은 몬스터를 크게 꿰뚫습니다' },
     // below: 이 비율 아래면 바로 처치. 엘리트와 보스는 잃은 체력의 lost만큼, 최대 cap배
     reaper:    { name: '사형 선고', type: 'physical', element: 'dark', rate: 2.5, big: 1, time: 2, reach: 560, below: 0.4, lost: 0.12, cap: 9, text: '모두에게 표식을 남기고, 2초 뒤 체력이 40% 아래면 처치합니다. 엘리트와 보스는 잃은 체력만큼 피해를 받습니다' },
     // heal: 0.5초마다 주위의 몬스터 한 마리당 회복(최대 crowd마리)
@@ -545,6 +566,9 @@ const CONFIG = {
     pollinator: { name: '만개', type: 'magic', element: 'poison', rate: 0.55, big: 0.9, time: 5, every: 0.6, flowers: 8, ring: 150, blast: 100, text: '5초 동안 커다란 꽃 여덟 송이가 피어 꽃가루 독을 뿜습니다' },
     tidequeen: { name: '대홍수', type: 'magic', element: 'water', rate: 0.62, big: 0.9, time: 5, every: 0.4, radius: 320, slow: 0.5, bigSlow: 0.25, force: 95, last: 3.5, text: '5초 동안 물이 차올라 몬스터를 소용돌이로 끌어모으고, 마지막에 솟구칩니다' },
     abyssal:   { name: '크라켄', type: 'magic', element: 'water', rate: 2.1, big: 0.8, time: 4.2, every: 0.3, arms: 6, reach: 330, blast: 90, text: '4초 동안 거대한 촉수가 몬스터가 모인 곳을 내려칩니다' },
+    furnace:   { name: '지옥 용광로', type: 'physical', element: 'fire', rate: 1.15, big: 0.8, time: 5, every: 0.22, reach: 300, blast: 88, text: '5초 동안 땅이 갈라지고 불기둥이 연달아 솟습니다. 끝나면 망치가 가득 달아오릅니다' },
+    // rings번 더 울린다. gap은 사이의 시간
+    anvilmaster: { name: '하늘의 모루', type: 'physical', element: 'none', rate: 5, ringRate: 2.2, big: 0.9, time: 3, delay: 0.7, gap: 0.6, rings: 3, reach: 400, blast: 165, wave: 220, text: '몬스터가 모인 곳에 거대한 모루가 떨어지고, 세 번 더 울려 충격파를 냅니다' },
   },
 
   // 의상 가격(은실). plain은 색을 바꾼 것, special은 모양까지 바꾼 것
@@ -806,6 +830,27 @@ const CONFIG = {
       { drench: 1,   text: '해일에 맞은 몬스터가 흠뻑 젖습니다' },
       { swift: 0.15, text: '대시가 15% 더 빨리 찹니다' },
     ],
+    hammer: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { wide: 0.2,   text: '내리치는 범위가 20% 넓어집니다' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      { faster: 0.2, damage: 0.2, text: '쿨타임 20% 감소, 피해 20% 증가' },
+    ],
+    pillar: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { blast: 0.25, text: '불기둥이 25% 커집니다' },
+      { damage: 0.35, text: '피해 35% 증가' },
+      { again: 0.5,  text: '같은 자리에서 절반의 피해로 한 번 더 솟습니다' },
+    ],
+    slag: [
+      {},
+      { damage: 0.3, text: '피해 30% 증가' },
+      { count: 1,    text: '쇳물이 한 방울 더 튑니다' },
+      { time: 1.5, damage: 0.3, text: '웅덩이가 1.5초 더 남고 피해 30% 증가' },
+      { burst: 1,    text: '불기둥이 솟으면 가까운 쇳물 웅덩이도 모두 함께 터집니다' },
+    ],
     doll: [
       {},
       { count: 1,    text: '칼 인형이 2마리가 됩니다' },
@@ -915,11 +960,11 @@ const CONFIG = {
 
   // 전직: 레벨 minLevel부터, 조건을 채운 뒤 레벨이 오르면 카드가 추가로 나온다. 한 판에 한 번
   // goals(조건)를 모두 채워야 한다: sweeps 한 번에 2마리 이상 처치한 횟수, streak 맞지 않고 연속 처치, level 레벨, hurt 받은 피해,
-  // cast 속성 스킬로 처치, brink 체력이 절반 아래일 때 처치, drained 처치로 회복한 체력, dolls 인형으로 처치, needles 저주 바늘로 처치, backs 돌아오는 고리칼로 처치, spreads 독을 옮긴 횟수, cuts 대시로 처치, tolls 종소리로 처치, blooms 꽃으로 처치, waves 해일로 처치, blend 마력탄과 속성 스킬 레벨의 합, 스킬 이름은 그 스킬의 레벨. path가 있으면 그 스킬을 배운 판에서, 조건을 채우는 순간 카드 없이 바로 전직한다
+  // cast 속성 스킬로 처치, brink 체력이 절반 아래일 때 처치, drained 처치로 회복한 체력, dolls 인형으로 처치, needles 저주 바늘로 처치, backs 돌아오는 고리칼로 처치, spreads 독을 옮긴 횟수, cuts 대시로 처치, tolls 종소리로 처치, blooms 꽃으로 처치, waves 해일로 처치, pillars 불기둥으로 처치, blend 마력탄과 속성 스킬 레벨의 합, 스킬 이름은 그 스킬의 레벨. path가 있으면 그 스킬을 배운 판에서, 조건을 채우는 순간 카드 없이 바로 전직한다
   promotions: {
     minLevel: 5,
-    swordsman: { name: '검사', goals: { sweeps: 15 }, look: 'power', bonus: 0.3, reach: 0.2 },
-    hunter:    { name: '사냥꾼', goals: { streak: 40 }, look: 'swift', bonus: 0.05, speed: 0.1, haste: 0.2 },
+    swordsman: { name: '검사', goals: { sweeps: 15 }, look: 'power', bonus: 0.5, reach: 0.2 },
+    hunter:    { name: '사냥꾼', goals: { streak: 40 }, look: 'swift', bonus: 0.15, speed: 0.1, haste: 0.28 },
     // sturdy: 받는 피해가 줄어드는 비율 (방어로 빼기 전에)
     // 성기사: 1초마다 최대 체력의 heal만큼 회복. 대시하면 dashHeal만큼 회복하고, 대시가 끝나면 aegis초 동안 받는 피해가 aegisCut만큼 줄어든다
     paladin:   { name: '성기사', goals: { level: 10 }, look: 'holy', bonus: 0.1, sturdy: 0.2, heal: 0.011, dashHeal: 0.03, aegis: 1, aegisCut: 0.5 },
@@ -971,6 +1016,10 @@ const CONFIG = {
     tidequeen: { name: '해일의 여왕', goals: { level: 10, waves: 60 }, look: 'tide', bonus: 0.05, back: 0.65 },
     // 심해의 부름: 몬스터가 한 번에 drench만큼 더 젖고, 흠뻑 젖으면 촉수(tendril)가 붙잡아 조인다
     abyssal:   { name: '심해의 부름', goals: { level: 10, stream: 3 }, look: 'abyss', bonus: 0.1, tendrils: true, drench: 1 },
+    // 용광로: 끝까지 달아오른 망치가 식지 않는다(steady). 가득 찬 동안 each번 칠 때마다 불기둥이 솟는다
+    furnace:   { name: '용광로', goals: { level: 10, pillars: 60 }, look: 'forge', bonus: 0.05, steady: true, each: 3 },
+    // 모루의 주인: 대시가 끝난 자리에 모루(anvil)가 서고, 곁에서 망치를 치면 충격파를 낸다
+    anvilmaster: { name: '모루의 주인', goals: { level: 10, hammer: 3 }, look: 'anvil', bonus: 0.25, anvils: true },
     // 원소술사: 마력탄과 속성 마법을 원소탄 하나로 합친다 (merge)
     elementalist: { name: '원소술사', goals: { blend: 4 }, look: 'prism', bonus: 0.15, merge: true },
   },

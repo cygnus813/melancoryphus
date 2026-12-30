@@ -236,6 +236,9 @@ const FX = {
   paceFx(ms) {
     this.frameMs += (Math.min(ms, 60) - this.frameMs) * .02;
     this.lite = this.frameMs > (this.lite ? 20 : 25);
+    // 꾸밈을 줄였는데도 4초 넘게 느리면 화면을 절반 크기로 그린다. 게임을 새로 열 때까지 그대로 둔다
+    this.slowFor = this.frameMs > 25 ? (this.slowFor || 0) + Math.min(ms, 60) / 1000 : 0;
+    if (sharp > 1 && this.slowFor > 4) { sharp = 1; layout(); }
   },
   // 효과 하나를 띄운다
   flare(kind, x, y, more = {}) {
@@ -344,6 +347,7 @@ const FX = {
     this.echo(dt);
     this.ailments();
     this.drawBrands(); // 녹스의 표식 (shades.js)
+    this.drawForge(); // 군터 (gunter.js)
     this.drawHeroes3(); // 루벤, 멜리사, 네리사 (heroes3.js)
     for (let i = this.lit; i < this.halos.length; i++) this.halos[i].setVisible(false);
     // 큰 효과가 위험 표시를 덮으면 테두리를 그 위에 한 번 더 그린다
