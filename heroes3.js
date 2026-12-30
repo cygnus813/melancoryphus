@@ -40,7 +40,7 @@ const HEROES3 = {
   // 대시를 시작한 순간
   dashStart(d) {
     this.steppedAt = this.time_;
-    if (this.stats.tide && !this.wait.tide) this.callTide(Math.atan2(d.y, d.x));
+    if (this.stats.tide) this.callTide(Math.atan2(d.y, d.x));
   },
   // 몬스터가 쓰러진 순간. k는 쓰러뜨린 스킬
   onKill(g) {
@@ -339,14 +339,10 @@ const HEROES3 = {
     g.wet = { n: Math.min(c.wets, (g.wet?.n || 0) + n + this.perk('drench')), left: c.wetTime };
     if (g.wet.n >= c.wets && this.perk('tendrils')) this.grab(g);
   },
-  // 해일이 지나갈 길에 몬스터가 있는지
-  inTide(a, far, half) { const p = this.player; return this.goblins.some(g => { const dx = g.x - p.x, dy = g.y - p.y, d = dx * Math.cos(a) + dy * Math.sin(a); return !g.z && g.hp > 0 && d > -20 && d < far + g.r && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) < half + g.r; }); },
   callTide(a) {
     const p = this.player, c = CONFIG.tide, twin = this.sk('tide', 'twin'), far = c.far * this.reachRate(), half = c.half * (1 + this.sk('tide', 'wide')) * (1 + this.stats.range);
     const ways = twin ? [[a, 1], [a + Math.PI, twin]] : [[a, 1]];
-    if (!ways.some(([b]) => this.inTide(b, far, half))) return; // 닿을 몬스터가 없으면 아껴 둔다
     for (const [b, rate] of ways) this.waves.push({ x: p.x + Math.cos(b) * 30, y: p.y + Math.sin(b) * 30, a: b, gone: 0, far, half, rate, speed: c.speed * (1 - this.sk('tide', 'slow')), age: 0, hit: new Set(), carried: new Set(), seed: b * 9 });
-    this.wait.tide = this.cooldown('tide') * (1 - this.sk('ebb', 'swift'));
     this.shake = Math.max(this.shake, 8);
     sound('tide');
   },
@@ -426,7 +422,7 @@ const HEROES3 = {
       over.fillStyle(deep, 1).fillRect(x - DOT * 2, y - DOT, DOT * 4, DOT * 4).fillRect(x - DOT, y - DOT * 3, DOT * 2, DOT * 6.6).fillStyle(mid, 1).fillRect(x - DOT, y - DOT, DOT * 2, DOT * 3).fillStyle(white, 1).fillRect(x - DOT, y, DOT, DOT);
     }
     for (const q of this.tendrils) this.drawTendril(q.x, q.y, q.g.r, q.age, 1 - q.in / CONFIG.tendril.every);
-    if (this.stats.tide && !this.wait.tide && !this.player.fall) { // 해일이 준비되면 발밑에 물결이 인다
+    if (this.stats.tide && !this.activeIn && !this.player.fall) { // 대시가 차면 발밑에 물결이 인다
       const p = this.player; for (const s of [0, .5]) { const k = (t * .8 + s) % 1; ground.lineStyle(DOT * 1.6, light, .8 * (1 - k)).strokeEllipse(p.x, p.y + 16, 30 + 44 * k, 13 + 19 * k); }
       ground.fillStyle(mid, .3).fillEllipse(p.x, p.y + 16, 40, 17);
     }

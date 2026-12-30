@@ -55,8 +55,8 @@ const CONFIG = {
       strength: 3, health: 5, speed: 8, magic: 11, defense: 0, haste: 0,
       text: '쓰러진 몬스터의 자리에 식인꽃을 피웁니다. 꽃밭을 지키면 강하지만, 자리를 자주 옮기면 약해집니다.' },
     nerissa: { name: '네리사', element: 'water', job: 'tidecaller',
-      strength: 3, health: 7, speed: 8, magic: 13, defense: 0, haste: 0,
-      text: '물줄기로 적시고 해일로 쓸어 냅니다. 해일은 대시한 쪽으로 나가므로 방향을 잘 골라야 합니다.' },
+      strength: 3, health: 7, speed: 8, magic: 10, defense: 0, haste: 0,
+      text: '물줄기로 적시고 해일로 쓸어 냅니다. 대시와 해일이 하나라서 방향을 잘 골라야 합니다.' },
   },
   starters: ['johnson', 'jaina'], // 처음부터 쓸 수 있는 캐릭터. 나머지는 잠겨 있다 (상점의 상자에서 나온다)
   plainBonus: 0.2,       // 일반 속성: 모든 피해 +20%
@@ -113,7 +113,7 @@ const CONFIG = {
     // 파도술사: 네리사
     tidecaller: { name: '파도술사', type: 'magic', bonus: 0.2, skills: ['stream', 'tide', 'ebb'], start: ['stream', 'tide'], learn: 'ebb', focus: ['stream', 'tide', 'ebb'],
       promotions: ['tidequeen', 'abyssal'],
-      text: '물줄기에 맞은 몬스터는 젖습니다. 해일이 준비되면 대시할 때 그쪽으로 나가고, 젖은 몬스터는 더 크게 다칩니다.' },
+      text: '물줄기에 맞은 몬스터는 젖습니다. 대시할 때마다 그쪽으로 해일이 나가고, 젖은 몬스터는 더 크게 다칩니다.' },
     mage:    { name: '마법사', type: 'magic', bonus: 0.2, skills: ['bolt', 'element', 'ward'], learn: 'element',
       element: { fire: 'fireball', electric: 'electric' }, promotions: { fire: ['pyro', 'elementalist'], electric: ['storm', 'elementalist'] },
       intervals: { bolt: 1.5 }, rates: { bolt: 0.75 },
@@ -232,11 +232,11 @@ const CONFIG = {
   pollen:   { type: 'magic', element: 'poison', rate: 0.05, every: 0.5, time: 5, most: 5, burst: 85, burstRate: 1.2, spread: 2 },
 
   // 물줄기: 네리사의 약한 기본 공격. 좁은 곳을 모두 꿰뚫고 조금 밀어낸다. 맞을 때마다 젖음이 wets개까지 쌓여 wetTime초 동안 남는다
-  stream:   { type: 'magic', element: 'water', interval: 1.1, rate: 1.3, push: 0.9, reach: 275, half: 17, wets: 3, wetTime: 6 },
-  // 해일: 준비되어 있을 때 대시하면 그쪽으로 far만큼 밀려간다. 젖음 하나마다 피해가 soak만큼 는다. 휩쓸린 몬스터는 끝에서 부딪혀 crash만큼 더 다친다
+  stream:   { type: 'magic', element: 'water', interval: 1.1, rate: 1.1, push: 0.9, reach: 275, half: 17, wets: 3, wetTime: 6 },
+  // 해일: 대시할 때마다(쿨타임은 대시를 따른다) 그쪽으로 far만큼 밀려간다. 젖음 하나마다 피해가 soak만큼 는다. 휩쓸린 몬스터는 끝에서 부딪혀 crash만큼 더 다친다
   // 엘리트와 보스는 밀려나지 않는 대신 피해가 wall배
-  tide:     { type: 'magic', element: 'water', interval: 6.5, rate: 2.2, far: 330, speed: 440, half: 110, soak: 0.3, crash: 0.6, wall: 1.5 },
-  // 썰물: 해일이 지나간 곳의 경험치와 보석이 끌려온다. swift만큼 해일이 빨리 찬다
+  tide:     { type: 'magic', element: 'water', rate: 0.9, far: 330, speed: 440, half: 110, soak: 0.15, crash: 0.6, wall: 1 },
+  // 썰물: 해일이 지나간 곳의 경험치와 보석이 끌려온다. swift만큼 대시가 빨리 찬다
   ebb:      { type: 'magic', element: 'water', rate: 0 },
   // 촉수: 심해의 부름. 흠뻑 젖은 몬스터를 times번 조인다. blast 안의 다른 몬스터도 near만큼 다친다. 같은 몬스터는 rest초 동안 다시 붙잡지 않는다
   tendril:  { type: 'magic', element: 'water', rate: 0.85, times: 3, every: 0.35, blast: 62, near: 0.6, most: 10, rest: 2.5, slow: 0.4 },
@@ -508,7 +508,7 @@ const CONFIG = {
       nox:     { skills: ['shade'], faster: 0.1, text: '그림자 대시가 10% 빨리 참' },
       ruben:   { skills: ['bell'], damage: 0.15, text: '종소리 피해 15% 증가' },
       melissa: { skills: ['flower'], reach: 0.1, text: '식인꽃이 무는 거리 10% 증가' },
-      nerissa: { skills: ['tide'], faster: 0.1, text: '해일이 10% 빨리 참' },
+      nerissa: { skills: ['tide'], faster: 0.1, text: '대시가 10% 빨리 참' },
     } },
 
   // 궁극기 게이지: 전직한 뒤부터 차고 100이면 쓸 수 있다. bossHurt는 보스의 최대 체력 1%를 깎을 때마다
@@ -576,13 +576,13 @@ const CONFIG = {
   // 스탯 카드: add = 한 번에 오르는 양, max = 최대 횟수
   // 고를 카드가 3장보다 적으면 max를 넘긴 카드도 나오고, 그때는 extra만큼 오른다
   cards: {
-    strength: { add: 2,    max: 5, extra: 1 },
-    health:   { add: 2,    max: 5, extra: 1 },  // 최대 체력이 늘어난 만큼 회복
-    speed:    { add: 1,    max: 3 },
-    defense:  { add: 1,    max: 5 },  // 1당 받는 피해 1 감소, 최소 1은 받음
-    haste:    { add: 0.15, max: 5, extra: 0.05 },  // 쿨타임 = 원래 쿨타임 / 공격 속도
-    range:    { add: 0.1,  max: 5, extra: 0.05 },
-    magic:    { add: 2,    max: 5, extra: 1 },
+    strength: { add: 5,    max: 5, extra: 2 },
+    health:   { add: 5,    max: 5, extra: 2 },  // 최대 체력이 늘어난 만큼 회복
+    speed:    { add: 1.5,  max: 3 },
+    defense:  { add: 1.5,  max: 5 },  // 1당 받는 피해 1 감소, 최소 1은 받음
+    haste:    { add: 0.3,  max: 5, extra: 0.1 },  // 쿨타임 = 원래 쿨타임 / 공격 속도
+    range:    { add: 0.2,  max: 5, extra: 0.05 },
+    magic:    { add: 5,    max: 5, extra: 2 },
   },
 
   // 5레벨 갈림길: 스킬이 5레벨이 되면 둘 중 하나를 고른다. 한 판 동안 바꿀 수 없다
@@ -801,9 +801,9 @@ const CONFIG = {
     ebb: [
       { swift: 0.1 },
       { slow: 0.3,   text: '해일에 맞은 몬스터가 3초 동안 30% 느려집니다' },
-      { swift: 0.1,  text: '해일이 10% 더 빨리 찹니다' },
+      { swift: 0.1,  text: '대시가 10% 더 빨리 찹니다' },
       { drench: 1,   text: '해일에 맞은 몬스터가 흠뻑 젖습니다' },
-      { swift: 0.15, text: '해일이 15% 더 빨리 찹니다' },
+      { swift: 0.15, text: '대시가 15% 더 빨리 찹니다' },
     ],
     doll: [
       {},

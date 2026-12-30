@@ -541,7 +541,7 @@ class Arena extends Phaser.Scene {
   // 대시: 움직이는 방향으로 빠르게 이동한다. 피해는 그대로 받는다
   // 수호기사의 방패 돌진(charge)은 부딪힌 몬스터를 날리고, 달리는 동안 피해를 받지 않는다
   active() { return this.perk('active') || CONFIG.jobs[this.work].active || 'dash'; }
-  activeWait() { return this.active() === 'dash' ? this.boon('dash') || CONFIG.dash.interval * (1 - this.sk('prune', 'quick')) : this.cooldown(this.active()); }
+  activeWait() { return this.active() === 'dash' ? this.boon('dash') || CONFIG.dash.interval * (1 - this.sk('prune', 'quick') - this.sk('ebb', 'swift') - this.sk('tide', 'faster')) : this.cooldown(this.active()); }
   useActive() {
     const p = this.player, k = this.active();
     if (this.canRewind()) return this.turnBack(); // 루벤: 대시한 뒤 한 번 더
@@ -2001,8 +2001,8 @@ const CARDS = {
   thornqueen: { job: true, text: () => `마법 피해 +${percent(CONFIG.promotions.thornqueen.bonus)}, 가까운 꽃끼리 가시덩굴로 이어져 닿은 몬스터를 찌르고 ${percent(CONFIG.vine.slow)} 느리게 함` },
   pollinator: { job: true, text: () => `마법 피해 +${percent(CONFIG.promotions.pollinator.bonus)}, 꽃에 물리면 꽃가루 독이 쌓이고 ${CONFIG.pollen.most}개가 되면 터져 주위로 퍼짐. 독으로 쓰러진 자리에 꽃이 핌` },
   stream: { name: '물줄기', skill: true, text: () => `약한 물줄기로 꿰뚫고 조금 밀어냅니다. 맞은 몬스터는 ${CONFIG.stream.wets}번까지 젖습니다` },
-  tide: { name: '해일', skill: true, text: () => `준비되면 대시한 쪽으로 해일이 나갑니다. 젖은 만큼 피해가 ${percent(CONFIG.tide.soak)}씩 늘어납니다` },
-  ebb: { name: '썰물', skill: true, text: () => `해일이 ${percent(CONFIG.skills.ebb[0].swift)} 빨리 차고, 지나간 곳의 경험치와 보석이 끌려옵니다` },
+  tide: { name: '해일', skill: true, text: () => `대시할 때마다 그쪽으로 해일이 나갑니다. 젖은 만큼 피해가 ${percent(CONFIG.tide.soak)}씩 늘어납니다` },
+  ebb: { name: '썰물', skill: true, text: () => `대시가 ${percent(CONFIG.skills.ebb[0].swift)} 빨리 차고, 해일이 지나간 곳의 경험치와 보석이 끌려옵니다` },
   tidequeen: { job: true, text: () => `마법 피해 +${percent(CONFIG.promotions.tidequeen.bonus)}, 해일이 끝까지 간 뒤 ${percent(CONFIG.promotions.tidequeen.back)}의 피해로 돌아옴` },
   abyssal: { job: true, text: () => `마법 피해 +${percent(CONFIG.promotions.abyssal.bonus)}, 몬스터가 두 배로 빨리 젖고, 흠뻑 젖은 몬스터를 심해의 촉수가 붙잡아 주위와 함께 조임. 엘리트와 보스는 느려짐` },
   doll: { name: '소환', skill: true, text: () => '인형이 대신 싸웁니다' },
