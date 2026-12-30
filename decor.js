@@ -226,5 +226,6 @@ const DecorArt = (() => {
     if (item?.map && typeof scene !== 'undefined' && scene) { bg.imageSmoothingEnabled = false; const land = landscape(scene, item.map); bg.drawImage(land, 0, 0, land.width, land.width * H / W, 0, 0, W, H); } else art.still(pen(bg));
     return put(c, art.live && !item?.map, t => { g.drawImage(base, 0, 0); art.move?.(pen(g), t); });
   }
-  return { avatar, backdrop };
+  // kit: 다른 파일이 그림을 더할 때 쓴다 (decor2.js). 프레임은 kit.frames[id], 배경은 kit.backs[id]
+  return { avatar, backdrop, kit: { frames: FRAME_ART, backs: BACK_ART, around, rnd, wash, hills, pine, stars, disc, pen, paper, SIDE, W, H, E } };
 })();

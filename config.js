@@ -511,6 +511,22 @@ const CONFIG = {
     fine:  { name: '고급 상자',   price: { coins: 900 }, hero: { rare: 0.2, epic: 0.12, legend: 0.03 },  souls: [0.4, 25],  silver: [0.25, 30] },
     best:  { name: '최고급 상자', price: { gems: 60 },    any: 0.5, again: 100, hero: {}, souls: [0.3, 50], silver: [0.2, 100], sure: 3 },
   },
+  // 기간 한정 상자: from부터 to까지(해, 달, 날. 두 날 모두 포함) 한 번만 열린다. 처음 한 번은 무료. 확률을 모두 더하면 1 (special.js)
+  // hero: [확률이 높은 캐릭터, 확률], others: 나머지 캐릭터 중 하나, again: 이미 있는 캐릭터면 주는 영혼석, looks와 decor: 한정 의상과 장식 [..., 확률]
+  // 이미 가진 의상이나 장식의 확률은 같은 종류의 남은 것으로 가고, 다 모으면 은실 spare개로 바뀐다. sure: 이만큼 여는 동안 한정 의상이 꼭 한 번 나온다
+  // 새 상자를 더하는 법: 여기에 한 줄을 넣고, 의상에는 box: '이름'을, 장식은 decor-box.js에 적는다. id는 저장되므로 바꾸지 않는다
+  banners: {
+    dawn: { name: '해돋이 상자', from: [2026, 12, 30], to: [2027, 1, 31], price: { gems: 60 }, back: 'box-dawn-back',
+      hero: ['nerissa', 0.25], others: 0.15, again: 100,
+      looks: [['nerissa', 'dawnsea', 0.05], ['ruben', 'bellman', 0.08]], decor: [['box-dawn-title', 0.05], ['box-dawn-frame', 0.05], ['box-dawn-back', 0.05]],
+      souls: [0.2, 50], silver: [0.12, 100], spare: { looks: 150, decor: 60 }, sure: 6 },
+  },
+  // 특별한 물건. looks: 의상 상자(아직 없는 의상만, 등급별 확률), lamp: 고른 캐릭터의 영혼석, luck: 다음 판의 코인이 times배 (코인을 least개 이상 번 판에서만 쓰인다)
+  special: {
+    looks: { name: '의상 상자', price: { gems: 40 }, odds: { plain: 0.3, special: 0.35, epic: 0.25, legend: 0.1 } },
+    lamp:  { name: '영혼의 등불', price: { coins: 1000 }, souls: 25 },
+    luck:  { name: '행운의 부적', price: { gems: 10 }, times: 2, least: 100, most: 99 },
+  },
   // 캐릭터 강화: 레벨마다 영혼석 cost개, 아래 스탯이 step씩 오른다 (공격 속도와 공격 범위는 오르지 않는다)
   // 스킬도 함께 강해진다. ultAt 레벨(처음 강화했을 때): 궁극기, basicAt 레벨: 기본 공격 피해 +basic, 4레벨: special(캐릭터마다 다름), 최고 레벨: 궁극기 게이지가 faster만큼 더 참
   // special의 숫자는 아래 skills의 효과와 같은 이름이고, skills에 적은 스킬에 더해진다
@@ -581,7 +597,8 @@ const CONFIG = {
   // 프로필 장식의 값(은실). 등급은 의상과 같다. title: 수식언, other: 프레임과 배경
   decor: { title: { plain: 30, special: 50, epic: 90, legend: 150 }, other: { plain: 40, special: 70, epic: 120, legend: 200 } },
   // 날마다 파는 의상의 수, 하루 한 번 받는 은실
-  daily: { looks: 6, gift: 20 },
+  // decor: 날마다 파는 장식의 수 (수식언, 프레임, 배경)
+  daily: { looks: 6, gift: 20, decor: { title: 4, frame: 3, back: 3 } },
   // 기간 한정: from부터 to까지(달, 날. 두 날 모두 포함) 해마다 열린다. gift는 그동안의 선물
   // 새 시즌을 더하는 법: 여기에 한 줄을 넣고, skins.js의 의상에 season: '이름'을 적는다
   seasons: {
@@ -1071,7 +1088,7 @@ CONFIG.rival = {
   bosses: { types: ['gTitan', 'gPrism', 'gMagma', 'gClock'], more: 0.35, potion: 0.5 }, // more: 보스를 쓰러뜨릴 때마다 다음 보스의 체력이 늘어나는 비율
   // 패스: 달마다 새로 시작한다. need는 한 레벨에 필요한 포인트. 끝까지 올린 뒤에는 need마다 tail을 준다
   pass: {
-    first: 'y2027m1', // 첫 시즌. 이보다 앞선 날짜도 첫 시즌으로 센다 (서버 규칙의 season()과 같아야 한다)
+    first: 'y2027m1', // 첫 시즌의 이름. 이름과 달리 2026년 12월 31일에 끝난다 (lobby.js의 monthOf)
     need: 1000, tail: ['silver', 15],
     rewards: [
       ['coins', 300], ['silver', 30], ['gems', 5], ['coins', 400], ['souls', 20], ['silver', 40], ['gems', 5], ['coins', 500], ['silver', 40], ['gems', 15],

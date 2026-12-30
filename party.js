@@ -10,7 +10,7 @@ const PARTY = {
   revive: { reach: 62, time: 3, longer: 1, health: 0.4, safe: 1.5 }, // 곁의 거리, 걸리는 시간, 쓰러질 때마다 늘어나는 시간, 일어날 때의 체력, 맞지 않는 시간
   rate: 15,              // 1초에 보내는 횟수
   lost: 15,              // 이만큼(초) 소식이 없으면 나간 것으로 본다
-  version: 2,            // 두 사람의 판이 다르면 잇지 않는다
+  version: 3,            // 두 사람의 판이 다르면 잇지 않는다
 };
 
 const Party = (() => {

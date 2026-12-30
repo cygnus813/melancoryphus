@@ -1,0 +1,20 @@
+/* 퀘스트 (quests.js) */
+#menu-quests{position:absolute;right:18px;top:78px;min-width:96px;gap:9px}
+#menu-quests .count{min-width:24px;padding:0 6px;background:#b02831;color:#fff;font:15px/24px var(--bold);text-align:center}
+#quests>header .money{margin-left:auto}#app #quests>header svg{width:32px;height:32px}
+.quests{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.quest{display:grid;grid-template-columns:1fr auto;align-items:center;gap:9px 15px;padding:12px 18px;background:#1b1b1e;box-shadow:inset 0 0 0 3px #2f2f34}
+.quest>b{font-size:18px;line-height:1.3;color:#fff}.quest>i{height:12px;background:#2a2a2e}.quest u{display:block;height:100%;background:#a0a0a8}.quest small{min-width:96px;text-align:right;color:#b6b6bd}
+.quest.done{box-shadow:inset 0 0 0 3px #ffd75a}.quest.done u{background:#ffd75a}.quest.done small{color:#ffd75a}
+.quest .money{justify-self:end}
+.quest.got{opacity:.55}
+#quest-claim{min-width:300px;min-height:54px;gap:9px;font:24px/1 var(--bold)}
+#quest-got{color:#ffd75a}
+.narrow #menu-quests{position:static;flex:none}
+/* 좁은 화면에서는 프로필, 친구, 퀘스트를 한 줄에 둔다. 자리가 모자라면 프로필만 윗줄로 */
+.narrow #lobby{flex-flow:row wrap;align-content:safe center;justify-content:center}.narrow #lobby>:not(button){flex:0 0 100%}.narrow #lobby>button{min-width:0}.narrow #say{text-align:center}.narrow #menu-friends,.narrow #menu-quests{min-height:54px}
+.narrow .quests{grid-template-columns:1fr;gap:9px}.narrow .quest{padding:12px 15px}
+.narrow #quest-claim{min-width:0;flex:1}
+.short #menu-quests{right:126px;top:9px}.short .quests{gap:9px}.short .quest{padding:9px 15px;gap:6px 12px}.short .quest>b{font-size:15px}.short #quest-claim{min-height:44px}
+.short.slim #menu-quests{right:auto;left:78px;min-width:0;padding:0;font-size:12px}
+@media (max-width:359px){.narrow #lobby{column-gap:6px}.narrow #lobby>button{font-size:12px;padding:0}}

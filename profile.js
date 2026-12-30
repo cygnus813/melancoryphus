@@ -7,8 +7,30 @@ const NOBODY = '방랑자'; // 닉네임을 정하지 않았을 때
 const nickNow = () => typeof myNick === 'function' && myNick() || NOBODY;
 const decorPrice = d => CONFIG.decor[d.kind === 'title' ? 'title' : 'other'][d.cost];
 const hasDecor = d => d.earn ? testing || d.earn.done({ wallet, cleared, record }) : wallet.profile.have.includes(d.id);
-const decorOnSale = d => !d.earn && !d.pass && (!d.season || seasonOn()?.key === d.season);
-const canBuyDecor = d => !hasDecor(d) && decorOnSale(d) && canPay({ silver: decorPrice(d) });
+const forSale = d => !d.earn && !d.pass;
+const decorOnSale = (d, day = dayOf()) => forSale(d) && (d.season ? seasonOn(day)?.key === d.season : decorToday(d.kind, day).includes(d));
+/* 오늘의 장식: 종류마다 한 바퀴 도는 동안 모두 한 번씩 판다. 날짜만으로 정하고 저장하지 않는다 (오늘의 의상과 같은 규칙) */
+// 한 바퀴를 하루치씩 나눈다. 비싼 장식이 하루에 몰리지 않게 등급 순서로 돌린다
+const decorDeals = {};
+function dealDecor(kind, turn) {
+  return decorDeals[kind + turn] ||= (() => {
+    let seed = Math.abs(turn * 7919 + kind.length * 104729 + 13) % 2147483647 || 1;
+    const next = () => (seed = seed * 48271 % 2147483647) / 2147483647, pool = DECOR.filter(d => d.kind === kind && forSale(d) && !d.season);
+    const days = Array.from({ length: Math.ceil(pool.length / CONFIG.daily.decor[kind]) }, () => []);
+    pool.map(d => [GRADES.indexOf(d.cost) + next() * .9, d]).sort((a, b) => b[0] - a[0]).forEach(([, d], i) => days[i % days.length].push(d));
+    return days.map(list => [next(), list]).sort((a, b) => a[0] - b[0]).map(([, list]) => list);
+  })();
+}
+function decorToday(kind, day = dayOf()) {
+  const n = dealDecor(kind, 0).length, turn = Math.floor(day / n), list = [...dealDecor(kind, turn)];
+  // 바퀴가 바뀔 때 어제와 겹치지 않게, 겹치는 것이 가장 적은 날을 첫날로 한다. 마지막 날은 옮기지 않으므로 앞 바퀴의 마지막 날은 언제나 그대로다
+  const before = dealDecor(kind, turn - 1).at(-1), same = i => list[i].filter(d => before.includes(d)).length;
+  let first = 0;
+  for (let i = 1; i < n - 1; i++) if (same(i) < same(first)) first = i;
+  [list[0], list[first]] = [list[first], list[0]];
+  return list[day - turn * n];
+}
+const canBuyDecor = d => !hasDecor(d) && (decorOnSale(d) || testing && forSale(d)) && canPay({ silver: decorPrice(d) });
 // 팔지 않는 장식도 이것으로 준다 (패스 보상). 이미 있으면 false
 function giveDecor(id) {
   const d = DECOR.find(v => v.id === id);
@@ -44,7 +66,7 @@ const framed = (key, frame) => DecorArt.avatar(key, frame);
 // try: 아직 쓰지 않는 장식을 입혀 본 모습 { title, frame, back }
 function nameCard(tried = {}) {
   const p = { ...wallet.profile, ...tried }, card = document.createElement('div'), text = document.createElement('div');
-  card.className = 'namecard';
+  card.className = 'namecard' + (['title', 'frame', 'back'].every(k => p[k] === 'dev-' + k) ? ' dev' : ''); // 개발자 전용 세트를 모두 쓰면 빛난다
   const nick = Object.assign(document.createElement('b'), { textContent: nickNow() });
   const facts = Object.assign(document.createElement('small'), { textContent: `승리 ${comma(record.wins)} · 캐릭터 ${Object.keys(wallet.heroes).length}명` });
   text.append(titleText(p.title), nick, facts);
@@ -101,13 +123,13 @@ function showProfile() {
   $('profile-list').className = 'pickcells ' + faceKind;
   $('profile-list').replaceChildren(...cells);
   $('profile-shop').hidden = faceKind === 'face';
-  $('profile-shop').textContent = `상점에서 ${KINDS[faceKind] || ''} 보기`;
+  $('profile-shop').textContent = '오늘의 장식 보기';
 }
-$('profile-shop').addEventListener('click', () => { decorKind = faceKind; tryOn = null; openShop(); shopTab('decor'); });
+$('profile-shop').addEventListener('click', () => { tryOn = null; openShop(); shopTab('decor'); });
 $('profile-nick').addEventListener('click', () => Ranks.on && !testing ? openNick() : openRival()); // 로그인하지 않았으면 경쟁전 화면이 안내한다
 
 /* ---------- 상점의 장식 칸 ---------- */
-let decorKind = 'title', tryOn = null; // tryOn: 눌러서 입혀 본 장식
+let decorDay = 0, tryOn = null; // tryOn: 눌러서 입혀 본 장식
 function decorCard(d) {
   const have = hasDecor(d), on = wallet.profile[d.kind] === d.id, grade = CONFIG.looks[d.cost], price = decorPrice(d);
   const box = Object.assign(document.createElement('div'), { className: `look ${d.cost}` }), see = document.createElement('button'), b = document.createElement('button');
@@ -132,14 +154,27 @@ function decorCard(d) {
   return box;
 }
 function showDecor() {
+  const day = decorDay = dayOf(), season = seasonOn(day);
   $('own-silver').textContent = owned(wallet.silver);
-  if (tryOn?.kind !== decorKind) tryOn = null;
   $('decor-card').replaceChildren(nameCard(tryOn ? { [tryOn.kind]: tryOn.id } : {}));
   $('decor-say').textContent = tryOn ? `${tryOn.name}: 입혀 본 모습입니다` : '지금 내 프로필입니다. 그림을 누르면 입혀 볼 수 있습니다';
-  pickRow($('decor-kinds'), KINDS, decorKind, k => { decorKind = k; showDecor(); });
-  const rank = d => (d.season ? 10 : 0) + GRADES.indexOf(d.cost);
-  $('decor-list').className = 'looks ' + decorKind;
-  $('decor-list').replaceChildren(...DECOR.filter(d => d.kind === decorKind && decorOnSale(d)).sort((a, b) => rank(b) - rank(a)).map(decorCard));
+  const part = (title, note, list) => {
+    const head = Object.assign(document.createElement('div'), { className: 'shelf' }), grid = Object.assign(document.createElement('div'), { className: 'looks' });
+    head.innerHTML = `<h3>${title}</h3><span>${note}</span>`;
+    grid.append(...list.map(decorCard));
+    return [head, grid];
+  };
+  const kinds = Object.keys(KINDS), byKind = (a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind) || GRADES.indexOf(b.cost) - GRADES.indexOf(a.cost), left = season && season.last - day;
+  const limited = DECOR.filter(d => forSale(d) && d.season && d.season === season?.key);
+  $('decor-list').replaceChildren(
+    ...part('오늘의 장식', `<span class="until">${untilNight()}</span> 뒤에 바뀜`, kinds.flatMap(k => decorToday(k, day)).sort(byKind)),
+    ...(limited.length ? part(`${season.name} 한정`, `${monthDay(season.last)}까지${left ? `, ${left}일 남음` : ', 오늘이 마지막'}`, limited.sort(byKind)) : []),
+    ...(testing ? part('모든 장식', '관리자 모드에서만 보임', DECOR.filter(d => forSale(d) && !decorOnSale(d)).sort(byKind)) : []));
 }
-TABS.decor = [() => showDecor(), '장식은 프로필에 보이는 것이고 세기는 그대로입니다. 한 번 산 장식은 계속 가집니다. 조건을 채우면 그냥 받는 수식언과 배경은 프로필 화면에 있습니다.'];
+// 켜 둔 채 자정이 지나면 새로 보여 준다
+setInterval(() => {
+  if ($('shop').hidden || $('decor').hidden || document.hidden) return;
+  if (dayOf() !== decorDay) { tryOn = null; showDecor(); } else { const el = $('decor-list').querySelector('.until'); if (el) el.textContent = untilNight(); }
+}, 20000);
+TABS.decor = [() => showDecor(), '장식은 날마다 바뀌고, 며칠에 걸쳐 모두 한 번씩 나옵니다. 프로필에 보이는 것이라 세기는 그대로입니다. 한 번 산 장식은 계속 가집니다. 조건을 채우면 그냥 받는 수식언과 배경은 프로필 화면에 있습니다.'];
 $('tab-decor').addEventListener('click', () => { tryOn = null; shopTab('decor'); });

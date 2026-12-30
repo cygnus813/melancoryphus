@@ -441,3 +441,16 @@ details label{display:flex;justify-content:space-between}details input{width:100
 #event-view canvas:nth-child(2){height:58%;left:6%;bottom:9%}#event-view canvas:nth-child(3){height:66%;right:6%;bottom:9%}
 #event-say.can{color:#ffd75a}#event-got{color:#ffd75a}
 .narrow #event-view{width:100%;height:165px}.short #event-view{width:270px;height:171px}
+
+/* ---------- 오늘의 장식과 개발자 전용 세트 ---------- */
+#decor-list{display:grid;gap:15px}#decor-list .looks{align-items:stretch}#decor .look .epithet{align-self:center}
+.short #decor:not([hidden]){grid-template:1fr/258px 1fr}.short #decor .mine{grid-area:1/1}.short #decor-list{grid-area:1/2;grid-template-columns:1fr}
+.short #decor-list .looks{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+/* 개발자 전용: 수식언은 오색으로 흐르고, 셋을 다 쓰면 명함 테두리와 닉네임도 빛난다 */
+.epithet.dev,.namecard.dev b{background:linear-gradient(90deg,#ff8aa0,#ffd27a,#fff3a0,#9af0a8,#7ae8f0,#9ab8ff,#d0a0ff,#ff8aa0) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:prism 3s steps(24) infinite}
+.namecard.dev b{background-image:linear-gradient(90deg,#ffd75a,#fffbe0,#ffd75a,#d99a2b,#ffd75a)}
+.namecard.dev{box-shadow:none}
+.namecard.dev::after{content:"";position:absolute;inset:0;pointer-events:none;border:6px solid;border-image:linear-gradient(90deg,#ff5a7a,#ffd75a,#7af08a,#4ae0e8,#a06aff,#ff5a7a) 6;box-shadow:inset 0 0 0 3px #0b0b0e,inset 0 0 24px rgba(255,215,90,.5);animation:hue 3s steps(24) infinite}
+.namecard.dev div{background:linear-gradient(90deg,rgba(6,5,12,.86) 60%,rgba(6,5,12,0));box-shadow:inset 3px 0 0 #ffd75a}
+@keyframes prism{to{background-position:-200% 0}}@keyframes hue{to{filter:hue-rotate(360deg)}}
+@media (hover:hover){.pickcell:not(:disabled):hover .epithet.dev{background:none;color:#0e0e10!important}}.pickcell[aria-pressed=true] .epithet.dev{background:none;color:#0e0e10!important}

@@ -110,6 +110,7 @@ class Arena extends Phaser.Scene {
     endRun(this); // 도중에 그만둔 경쟁전도 버틴 만큼 기록한다 (lobby.js)
     if (this.purse) bank(this); // 도중에 그만둬도 그때까지 얻은 재화는 남는다
     this.purse = { coins: 0, gems: 0, points: 0, kept: { coins: 0, gems: 0 } }; // 이번 판에 얻은 코인과 보석. kept는 그중 이미 저장한 것
+    this.lucky = 0; // 행운의 부적으로 더 받은 코인 (special.js)
     this.keepIn = 5;      // 다음 저장까지 남은 시간
     for (const g of this.goblins) { g.body.destroy(); g.shadow.destroy(); }
     for (const b of [...this.bits, ...this.numbers, ...this.orbs, ...this.bolts]) b.o.destroy();
@@ -1969,6 +1970,7 @@ function settleRun(s) {
   if (s.rival) return settleRival(s);
   const win = s.result === 'win', at = PLACES.indexOf(s.place), { event } = s.land;
   for (const o of s.orbs) if (win && o.gems && !o.paid) { s.purse.gems += o.gems; o.paid = true; } // 이기면 땅에 남은 보석도 모두 받는다
+  useLuck(s); // 행운의 부적 (special.js)
   bank(s);
   if (event) settleEvent(s); // 이벤트 맵은 맵 기록과 따로 센다 (event.js)
   s.soul = paySouls(s);
@@ -1994,7 +1996,7 @@ function showResult(s) {
   $('loot-gems').textContent = `+${gems}`;
   $('loot-souls').textContent = `+${soul.souls}`;
   $('loot-soul').hidden = !soul.souls;
-  $('loot-all').textContent = testing ? '관리자 모드라서 원래 기록에는 더하지 않습니다' : `지금 가진 코인 ${comma(wallet.coins)}, 보석 ${comma(wallet.gems)}${soul.text}`;
+  $('loot-all').textContent = testing ? '관리자 모드라서 원래 기록에는 더하지 않습니다' : `지금 가진 코인 ${comma(wallet.coins)}, 보석 ${comma(wallet.gems)}${soul.text}${s.lucky ? `. 행운의 부적으로 코인 ${comma(s.lucky)}개를 더 받았습니다` : ''}`;
   $('loot').hidden = false;
   $('build').innerHTML = build(s);
   $('build').hidden = false;
@@ -2206,7 +2208,7 @@ function onTitle(on) {
   for (const o of [scene.player.body, scene.player.sword, scene.player.shadow]) o.setVisible(!on);
   if (on) scene.player.off.setVisible(false);
 }
-const VIEWS = ['home', 'lobby', 'kinds', 'event', 'place', 'pick', 'shop', 'options', 'how', 'record', 'backup', 'profile', 'rival', 'room', 'pass'];
+const VIEWS = ['home', 'lobby', 'kinds', 'event', 'place', 'pick', 'shop', 'options', 'how', 'record', 'backup', 'coupon', 'profile', 'rival', 'room', 'pass'];
 let picking = false; // 플레이를 눌러 고르는 중인지, 설명만 보는 중인지. 경쟁전에 쓸 캐릭터를 고르면 'rival'
 function view(name) {
   $('title').classList.toggle('deep', !['home', 'lobby'].includes(name));
@@ -2292,20 +2294,29 @@ function tidyPlaces(saved, done) {
 const hasHero = id => testing || !!wallet.heroes[id];
 const tierOf = id => Object.values(CONFIG.tiers).find(t => t.heroes.includes(id));
 // 재화와 가진 캐릭터: 이번 판에 얻은 것은 몇 초마다, 멈출 때, 판이 끝날 때, 페이지를 닫을 때 더해 저장한다
-// heroes: 가진 캐릭터의 레벨, 영혼석, 산 의상(looks), 입은 의상(wear). early: 아직 없는 캐릭터의 의상. gift: 오늘의 선물을 마지막으로 받은 날. misses: 최고급 상자에서 새 캐릭터가 안 나온 횟수. profile: 프로필 장식 (decor.js)
+// heroes: 가진 캐릭터의 레벨, 영혼석, 산 의상(looks), 입은 의상(wear). early: 아직 없는 캐릭터의 의상. gift: 오늘의 선물을 마지막으로 받은 날. misses: 최고급 상자에서 새 캐릭터가 안 나온 횟수. profile: 프로필 장식 (decor.js). banner: 기간 한정 상자를 연 횟수. luck: 행운의 부적 (special.js)
 const count = (v, top = 1e9) => clamp(Math.floor(Number(v)) || 0, 0, top);
 function tidy(raw) { // 예전에 저장한 것이나 저장 코드를 지금 형식으로 맞춘다
-  const { coins, gems, silver, misses, heroes, early, gift, profile, event } = raw || {}, own = {}, wait = {};
+  const { coins, gems, silver, misses, heroes, early, gift, profile, event, banner, luck, coupons, quests } = raw || {}, own = {}, wait = {};
   const lookIds = (id, ...lists) => (COSTUMES[id] || []).map(c => c.id).filter(k => lists.some(list => Array.isArray(list) && list.includes(k)));
   for (const id of CONFIG.order) if (CONFIG.starters.includes(id) || heroes?.[id]) {
     const { level, souls, looks, wear } = heroes?.[id] || {}, have = lookIds(id, looks, early?.[id]);
     own[id] = { level: Math.max(1, count(level, CONFIG.growth.max)), souls: count(souls), looks: have, wear: have.includes(wear) ? wear : '' };
   }
   for (const id of CONFIG.order) if (!own[id]) { const have = lookIds(id, early?.[id]); if (have.length) wait[id] = have; }
-  return { coins: count(coins), gems: count(gems), silver: count(silver), misses: count(misses), heroes: own, early: wait, gift: count(gift, 1e6), profile: tidyProfile(profile), event: tidyEvent(event) };
+  return { coins: count(coins), gems: count(gems), silver: count(silver), misses: count(misses), heroes: own, early: wait, gift: count(gift, 1e6), profile: tidyProfile(profile), event: tidyEvent(event), banner: tidyBanner(banner), luck: count(luck, CONFIG.special.luck.most), coupons: tidyCoupons(coupons), quests: tidyQuests(quests) };
 }
+// 기간 한정 상자마다 연 횟수와, 한정 의상이 나오지 않고 연 횟수 (special.js)
+function tidyBanner(raw) { return Object.fromEntries(Object.keys(CONFIG.banners).filter(k => raw?.[k]).map(k => [k, { opens: count(raw[k].opens), dry: count(raw[k].dry) }])); }
+// 받은 쿠폰의 이름표. 모르는 것도 남겨 두어 다시 받지 못하게 한다 (coupons.js)
+function tidyCoupons(raw) { return [...new Set((Array.isArray(raw) ? raw : []).filter(k => typeof k === 'string' && k.length <= 24))].slice(0, 200); }
 // 이벤트마다 깬 횟수와 받은 단계 (event.js)
 function tidyEvent(raw) { return Object.fromEntries(Object.keys(CONFIG.events).filter(k => raw?.[k]).map(k => [k, { wins: count(raw[k].wins), steps: count(raw[k].steps, 3) }])); }
+// 퀘스트: 세고 있는 날과 주, 그동안 한 일, 보상을 받은 칸 (quests.js)
+function tidyQuests(raw) {
+  const { day, days, dayGot, week, weeks, weekGot } = raw || {}, sums = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => /^[a-z]{1,12}$/.test(k)).slice(0, 20).map(([k, n]) => [k, count(n)]));
+  return { day: count(day, 1e6), days: sums(days), dayGot: count(dayGot, 255), week: count(week, 1e6), weeks: sums(weeks), weekGot: count(weekGot, 255) };
+}
 let wallet = tidy();
 const keep = () => save('wallet', JSON.stringify(wallet));
 function bank(s) {
@@ -2521,6 +2532,7 @@ function showOwn(d) {
   if (at === 'place') showPlace();
   if (at === 'pick') showHero($('who').querySelector('[aria-pressed=true]')?.id.slice(5) || scene.who);
   if (at === 'record') showRecord();
+  if (at === 'coupon') showCoupon();
   if (at === 'lobby') showBadge();
   if (at === 'profile') showProfile();
   if (at === 'rival') showRival();

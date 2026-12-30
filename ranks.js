@@ -1,9 +1,12 @@
 // 경쟁전의 방과 순위표(Firestore). 게임의 lobby.js(Ranks)에 끼운다. login.js가 로그인했을 때 부른다
 // 비밀번호 확인, 닉네임 겹침, 기록의 조건은 이 코드가 아니라 firestore.rules가 지킨다
 // 이름과 이메일은 올리지 않는다. 다른 사람에게 보이는 것은 닉네임, 캐릭터, 초뿐이다
+// 시즌 이름의 앞 0은 떼고 저장한다(y2027m01은 y2027m1). 첫 시즌(이름 y2027m1, 2026년 12월에 끝남)과 1월 시즌은 서버에서 같은 자리를 쓰므로,
+// 1월 시즌에서는 1월이 되기 전의 기록을 없는 것으로 본다. 규칙의 now()가 1월에도 y2027m1만 받기 때문이다
 function firebaseRanks(db, uid) {
+  const [placeOf, began] = [s => s.replace(/m0(\d)$/, 'm$1'), s => { const [, y, m] = /^y(\d{4})m(\d{2})$/.exec(s) || []; return y ? Date.UTC(y, m - 1, 1) - 9 * 36e5 : 0; }];
   const at = (...path) => FB.doc(db, ...path), now = FB.serverTimestamp, data = async ref => { const d = await FB.getDoc(ref); return d.exists() ? d.data() : null; };
-  const member = room => at('rooms', room, 'members', uid), nickAt = (room, nick) => at('rooms', room, 'nicks', nick.toLowerCase()), score = (room, season, who = uid) => at('rooms', room, 'seasons', season, 'scores', who);
+  const member = room => at('rooms', room, 'members', uid), nickAt = (room, nick) => at('rooms', room, 'nicks', nick.toLowerCase()), score = (room, season, who = uid) => at('rooms', room, 'seasons', placeOf(season), 'scores', who);
   return {
     uid,
     async room(id) {
@@ -34,13 +37,15 @@ function firebaseRanks(db, uid) {
     // 최고 기록보다 오래 버텼을 때만 바꾼다
     async submit(id, season, run) { // run: { secs, hero, skin }, 더해도 되는 것은 title, frame (장식)
       const [best, own] = await Promise.all([data(score(id, season)), data(member(id))]);
-      if (best && best.secs >= run.secs) return;
-      if (!own) throw { code: 'permission-denied' };
+      if (!own || season !== seasonNow()) throw { code: 'permission-denied' }; // 지난 시즌에 보내지 못한 기록은 새 시즌에 올리지 않는다
+      const old = best && best.at.toMillis() < began(season);
+      if (best && !old && best.secs >= run.secs) return;
+      if (old) await FB.deleteDoc(score(id, season)); // 규칙은 더 긴 기록으로만 바꾸게 하므로, 지난 시즌의 것을 지우고 새로 적는다
       await FB.setDoc(score(id, season), { ...run, nick: own.nick, at: now() });
     },
     async top(id, season) {
-      const list = await FB.getDocs(FB.query(FB.collection(db, 'rooms', id, 'seasons', season, 'scores'), FB.orderBy('secs', 'desc'), FB.limit(200)));
-      return list.docs.map(d => ({ uid: d.id, ...d.data(), at: d.data().at.toMillis() }));
+      const list = await FB.getDocs(FB.query(FB.collection(db, 'rooms', id, 'seasons', placeOf(season), 'scores'), FB.orderBy('secs', 'desc'), FB.limit(200)));
+      return list.docs.map(d => ({ uid: d.id, ...d.data(), at: d.data().at.toMillis() })).filter(r => r.at >= began(season));
     },
     drop: (id, season, who) => FB.deleteDoc(score(id, season, who)),
     // 계정을 지울 때: 들어간 방마다 닉네임과 기록을 지운다
@@ -49,7 +54,7 @@ function firebaseRanks(db, uid) {
         const own = await data(member(id));
         if (!own) continue;
         const all = FB.writeBatch(db);
-        for (const season of seasons) all.delete(score(id, season));
+        for (const season of new Set(seasons.map(placeOf))) all.delete(score(id, season));
         all.delete(member(id)); all.delete(nickAt(id, own.nick));
         await all.commit();
       }

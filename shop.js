@@ -45,6 +45,14 @@ function giveSouls(id, n) {
   wallet.silver += n - souls;
   return { id, souls, silver: n - souls };
 }
+// 뽑은 것을 준다. again: 이미 있는 캐릭터면 주는 영혼석(없으면 등급대로)
+function handOver(got, again) {
+  if (got.hero && !wallet.heroes[got.hero]) { wallet.heroes[got.hero] = { level: 1, souls: 0, looks: wallet.early[got.hero] || [], wear: '' }; delete wallet.early[got.hero]; return { hero: got.hero }; }
+  if (got.hero) return { again: true, ...giveSouls(got.hero, again || tierOf(got.hero).dupe) };
+  if (got.id) return giveSouls(got.id, got.souls);
+  wallet.silver += got.silver;
+  return { silver: got.silver };
+}
 // 관리자 모드에서는 재화가 무한이라 값을 치르지 않는다
 const canPay = price => testing || Object.entries(price).every(([k, n]) => wallet[k] >= n);
 // 값을 치르고 상자를 연다. 결과까지 저장한 뒤에 보여 주므로 도중에 꺼도 잃지 않는다
@@ -53,11 +61,7 @@ function buyBox(key) {
   if (!canPay(box.price)) return null;
   const waiting = missing().length > 0, got = rollBox(key);
   for (const [k, n] of Object.entries(box.price)) spend(k, n);
-  let out;
-  if (got.hero && !wallet.heroes[got.hero]) { wallet.heroes[got.hero] = { level: 1, souls: 0, looks: wallet.early[got.hero] || [], wear: '' }; delete wallet.early[got.hero]; out = { hero: got.hero }; }
-  else if (got.hero) out = { again: true, ...giveSouls(got.hero, box.again || tierOf(got.hero).dupe) };
-  else if (got.id) out = giveSouls(got.id, got.souls);
-  else { wallet.silver += got.silver; out = { silver: got.silver }; }
+  const out = handOver(got, box.again);
   if (box.sure) wallet.misses = out.hero || !waiting ? 0 : wallet.misses + 1;
   keep();
   return out;
@@ -86,11 +90,12 @@ function showShop() {
   for (const key in BOXES) $('buy-' + key).addEventListener('click', () => openBox(key));
 }
 let lastBox = null, revealing = 0;
+// key: 상자의 이름이나 special.js의 STALL에 있는 것
 function openBox(key) {
-  const out = buyBox(key);
+  const out = STALL[key] ? STALL[key].buy() : buyBox(key);
   if (!out) return;
   lastBox = key;
-  showShop();
+  showShop(); if (!$('special').hidden) showSpecial();
   $('reveal-art').innerHTML = svg(key);
   $('reveal').className = 'wait';
   $('reveal').hidden = false;
@@ -101,18 +106,24 @@ function openBox(key) {
 function reveal(out) {
   const name = id => CONFIG.characters[id].name, full = out.id && !out.souls, spare = out.id && out.silver ? ` 남는 ${out.silver}개는 은실로 바뀌었습니다.` : '';
   const face = out.hero || out.id;
+  $('reveal').dataset.grade = '';
+  if (out.look || out.decor) return revealGift(out); // 의상과 장식 (special.js)
   if (face) $('reveal-art').replaceChildren(portrait(face)); else $('reveal-art').innerHTML = svg('silver');
   $('reveal-name').textContent = out.hero ? `새 캐릭터 ${name(out.hero)}` : out.id && !full ? `${name(out.id)}의 영혼석 ${out.souls}개` : `은실 ${out.silver}개`;
   $('reveal-text').textContent = out.hero ? `${tierOf(out.hero).name} 캐릭터를 얻었습니다! 이제 고를 수 있습니다.`
     : full ? `${withSubject(name(out.id))} 이미 있고 영혼석도 더 필요하지 않아 은실로 바뀌었습니다.`
     : out.again ? `이미 있는 캐릭터라 영혼석으로 바뀌었습니다.${spare}`
     : out.id ? `지금 ${wallet.heroes[out.id].souls}개를 가지고 있습니다.${spare}` : '의상을 살 때 씁니다.';
-  const { name: box, price } = BOXES[lastBox], [k, n] = Object.entries(price)[0];
+  readyAgain();
+  sound(out.hero ? 'promote' : out.id ? 'levelup' : 'potion');
+}
+// 결과 창의 "한 번 더"
+function readyAgain() {
+  const { name: box, price, can = () => true } = STALL[lastBox] || BOXES[lastBox], [k, n] = Object.entries(price)[0];
   $('reveal-again').innerHTML = `한 번 더 ${svg(MONEY[k][1])}${comma(n)}`;
   $('reveal-again').setAttribute('aria-label', `${box} 한 번 더 열기, ${MONEY[k][0]} ${comma(n)}`);
-  $('reveal-again').disabled = !canPay(price);
+  $('reveal-again').disabled = !canPay(price) || !can();
   $('reveal').className = '';
-  sound(out.hero ? 'promote' : out.id ? 'levelup' : 'potion');
 }
 $('reveal-close').addEventListener('click', () => { $('reveal').hidden = true; });
 $('reveal-again').addEventListener('click', () => openBox(lastBox));

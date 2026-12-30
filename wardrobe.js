@@ -2,7 +2,7 @@
 // 서버가 없어 날짜는 기기의 시계를 따른다. 파는 것은 날짜만으로 정하고 저장하지 않으므로, 시계를 바꿔도 산 의상은 그대로다
 const GRADES = Object.keys(CONFIG.looks);
 const ALL_LOOKS = CONFIG.order.filter(id => !CONFIG.hidden.includes(id)).flatMap(id => (COSTUMES[id] || []).map(costume => ({ id, costume })));
-const DAILY = CONFIG.made.flatMap(id => ALL_LOOKS.filter(v => v.id === id)).filter(({ costume }) => !costume.season && !costume.pass && !costume.event); // pass: 경쟁전 패스에서만 얻는 의상
+const DAILY = CONFIG.made.flatMap(id => ALL_LOOKS.filter(v => v.id === id)).filter(({ costume }) => !costume.season && !costume.pass && !costume.event && !costume.box); // pass: 경쟁전 패스에서만 얻는 의상
 const priceOf = costume => CONFIG.looks[costume.cost].price;
 
 /* ---------- 날짜 ---------- */
@@ -57,7 +57,7 @@ function stockOn(day = dayOf()) {
   for (let i = 0; list.length < CONFIG.daily.looks && more.length; i++) list.push(...more.splice((day * 7 + i) % more.length, 1));
   return stocks[day] = list;
 }
-const onSale = (id, costume, day = dayOf()) => costume.pass || costume.event ? false : costume.season ? seasonOn(day)?.key === costume.season : stockOn(day).some(v => v.id === id && v.costume === costume);
+const onSale = (id, costume, day = dayOf()) => costume.pass || costume.event || costume.box ? false : costume.season ? seasonOn(day)?.key === costume.season : stockOn(day).some(v => v.id === id && v.costume === costume);
 // 다음에 파는 날까지 며칠
 function waitFor(id, costume) {
   const today = dayOf();
@@ -69,11 +69,15 @@ function waitFor(id, costume) {
 // 아직 없는 캐릭터의 의상도 살 수 있다. 그 캐릭터를 얻으면 바로 입을 수 있다 (wallet.early)
 const hasLook = (id, costume) => !!(wallet.heroes[id]?.looks || wallet.early[id])?.includes(costume.id);
 const canBuy = (id, costume) => !hasLook(id, costume) && canPay({ silver: priceOf(costume) }) && (testing || onSale(id, costume));
+// 의상을 준다. 가진 캐릭터면 wear일 때 바로 입힌다. 저장은 부른 쪽에서 한다
+function giveLook(id, costume, wear) {
+  const h = wallet.heroes[id];
+  if (h) { h.looks.push(costume.id); if (wear) h.wear = costume.id; } else (wallet.early[id] ||= []).push(costume.id);
+}
 function buyLook(id, costume) {
   if (!canBuy(id, costume)) return false;
   spend('silver', priceOf(costume));
-  const h = wallet.heroes[id];
-  if (h) { h.looks.push(costume.id); h.wear = costume.id; } else (wallet.early[id] ||= []).push(costume.id);
+  giveLook(id, costume, true);
   keep();
   return true;
 }
@@ -94,6 +98,7 @@ const byGrade = (a, b) => GRADES.indexOf(b.costume.cost) - GRADES.indexOf(a.cost
 const waitText = (id, costume) => {
   if (costume.pass) return '경쟁전 패스 보상';
   if (costume.event) return '이벤트 보상';
+  if (costume.box) return bannerOn()?.key === costume.box ? '상자에서 나옴' : '지난 한정 상자';
   const n = waitFor(id, costume);
   if (n === null) return '지금은 팔지 않음';
   return !n ? '오늘 판매 중' : costume.season ? `${monthDay(dayOf() + n)}부터 판매` : n === 1 ? '내일 판매' : `${n}일 뒤 판매`;
@@ -198,7 +203,7 @@ function openFitting(id, costume, again) {
   const grade = CONFIG.looks[costume.cost], have = hasLook(id, costume), h = wallet.heroes[id], buy = $('fit-buy');
   $('fitting').className = `over ${costume.cost}`;
   $('fit-name').textContent = costume.name;
-  $('fit-text').innerHTML = `${grade.name} · ${CONFIG.characters[id].name}${costume.season ? ` · ${CONFIG.seasons[costume.season].name} 한정` : ''}<br>${costume.fx ? `공격 이펙트: ${costume.fx.note}` : '모습만 바뀌고 공격 이펙트는 그대로입니다'}`;
+  $('fit-text').innerHTML = `${grade.name} · ${CONFIG.characters[id].name}${costume.season ? ` · ${CONFIG.seasons[costume.season].name} 한정` : costume.box ? ` · ${CONFIG.banners[costume.box].name} 한정` : ''}<br>${costume.fx ? `공격 이펙트: ${costume.fx.note}` : '모습만 바뀌고 공격 이펙트는 그대로입니다'}`;
   $('fit-jobs').replaceChildren(...['', ...jobs].map(j => { const b = document.createElement('button'); b.dataset.job = j; b.textContent = j ? CARDS[j].name : '전직 전'; b.addEventListener('click', () => pick(j)); return b; }));
   pick('');
   buy.innerHTML = have ? !h ? '샀습니다' : h.wear === costume.id ? '벗기' : '입기' : testing || onSale(id, costume) ? `${svg('silver')}은실 ${grade.price}` : waitText(id, costume);
@@ -257,9 +262,9 @@ function shopTab(name) {
   const moved = $(name).hidden;
   for (const k in TABS) { $(k).hidden = k !== name; $('tab-' + k).setAttribute('aria-pressed', k === name); }
   $('shop-note').textContent = TABS[name][1];
-  if (testing && name !== 'boxes') $('shop-note').textContent = '관리자 모드에서 산 의상은 관리자 모드를 끄면 사라집니다. ' + TABS[name][1];
+  if (testing && !['boxes', 'special'].includes(name)) $('shop-note').textContent = '관리자 모드에서 산 의상은 관리자 모드를 끄면 사라집니다. ' + TABS[name][1];
   TABS[name][0]();
   if (moved) $('shop').querySelector('.body').scrollTop = 0; // 앞 칸에서 내려 둔 만큼 내려간 채 열리지 않게 한다
 }
 for (const k in TABS) $('tab-' + k).addEventListener('click', () => shopTab(k));
-function openShop() { $('reveal').hidden = true; closeFitting(); showShop(); shopTab('boxes'); view('shop'); }
+function openShop() { $('reveal').hidden = true; closeFitting(); showShop(); shopTab(freeBanner() ? 'special' : 'boxes'); view('shop'); }
