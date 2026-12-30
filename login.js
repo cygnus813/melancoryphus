@@ -45,9 +45,9 @@
     for (const k of ['account-owner', 'cloud-rev', 'cloud-try']) drop(k);
     tell('계정과 저장된 기록, 순위표의 기록, 친구를 지웠습니다. 이 기기의 기록은 남아 있습니다.');
   }
-  // 친구 (friends.js가 있는 판에서만)
-  const plugFriends = who => { if (typeof Friends !== 'undefined') Friends.plug(firebaseFriends(db, who.uid)); };
-  const unplugFriends = () => { if (typeof Friends !== 'undefined') Friends.unplug(); };
+  // 친구와 다인 플레이 (friends.js, party.js가 있는 판에서만)
+  const plugFriends = who => { if (typeof Friends !== 'undefined') Friends.plug(firebaseFriends(db, who.uid)); if (typeof Party !== 'undefined') Party.plug(firebaseParty(db, who.uid)); };
+  const unplugFriends = () => { if (typeof Friends !== 'undefined') Friends.unplug(); if (typeof Party !== 'undefined') Party.unplug(); };
   const tell = text => { $('account-say').textContent = text; $('login-say').textContent = text; };
 
   // 계정의 기록 하나. 다른 기기가 그사이에 저장했으면 덮지 않고 그 기록을 게임에 넘긴다

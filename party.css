@@ -1,0 +1,12 @@
+/* 다인 플레이: 방 만들기와 들어가기, 게임 중의 친구 표시 (party.js) */
+#party-ways{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:18px}#party-ways .way{align-content:start}
+#party-code{font:36px/1 "Dot Bold",var(--text);letter-spacing:.12em;color:#ffd75a;user-select:text;-webkit-user-select:text}
+#party-two{display:grid;grid-template-columns:1fr 1fr;gap:18px}#party-two .way{align-content:start}#party-two .way:last-child{grid-column:1/-1}#party-two[hidden],#party-ways[hidden]{display:none}
+#party-modes{display:flex;gap:9px;flex-wrap:wrap}
+#mate{position:absolute;z-index:3;left:18px;top:84px;min-width:150px;padding:6px 10px;border:3px solid #55555c;background:#111113d9;color:#e9e9ee;font:15px/1.4 var(--text);pointer-events:none}
+#mate[hidden]{display:none}#mate i{display:block;height:6px;margin:5px 0;background:#2a2a30}#mate u{display:block;height:100%;background:#5fbf62;transform-origin:left}
+#mate.down{border-color:#d8344a}#mate span{display:block;color:#b6b6bd}
+#together{position:absolute;z-index:30;left:50%;top:30%;transform:translateX(-50%);padding:15px 24px;border:3px solid #ffd75a;background:#111113;color:#fff;font:18px/1.5 var(--text);text-align:center}
+#together[hidden]{display:none}#together button{margin-top:9px}
+.narrow #party-ways,.narrow #party-two{grid-template-columns:1fr;gap:12px}.narrow #party-two .way:last-child{grid-column:auto}.short #party-ways{gap:12px}.short #party-ways .way{padding:12px 18px;gap:6px}
+.short #mate,.narrow #mate{left:9px;top:66px;font-size:13px}
