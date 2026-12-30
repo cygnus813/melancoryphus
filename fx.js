@@ -340,7 +340,7 @@ const FX = {
     for (const b of this.bolts) this.trail(b);
     this.drawCharms(dt);
     for (const s of this.shots) this.light(s.x, s.y, 46, 0xff4a7a, .6); // 몬스터가 쏜 것도 바닥에 비쳐 더 잘 보인다
-    if (this.ward > 0 || this.veil > 0) this.light(this.player.x, this.player.y, 70, GLOW.guard[1], .4);
+    if (this.ward > 0 || this.veil > 0 || this.aegis > 0) this.light(this.player.x, this.player.y, 70, this.aegis > 0 ? GLOW.holy[1] : GLOW.guard[1], .4);
     this.echo(dt);
     this.ailments();
     this.drawBrands(); // 녹스의 표식 (shades.js)

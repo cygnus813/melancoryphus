@@ -72,9 +72,9 @@ button:disabled{opacity:.7;cursor:default}
 .touch #pad{display:block}
 
 /* ---------- 타로 카드 ---------- */
-#tarot button,#cards button,.list button{position:relative;isolation:isolate;border:0;background:none;color:var(--ink)}
-#tarot button::before,#cards button::before,.list button::before,.note::before,#menu section::before{content:"";position:absolute;inset:0;z-index:-1;border:48px solid;border-image:var(--ornate) 48 fill;pointer-events:none}
-#tarot .on::before,#cards button:is(:focus-visible,.job)::before,.list [aria-pressed=true]::before{border-image-source:var(--ornate-on)}
+:is(#tarot,#kind-cards) button,#cards button,.list button{position:relative;isolation:isolate;border:0;background:none;color:var(--ink)}
+:is(#tarot,#kind-cards) button::before,#cards button::before,.list button::before,.note::before,#menu section::before{content:"";position:absolute;inset:0;z-index:-1;border:48px solid;border-image:var(--ornate) 48 fill;pointer-events:none}
+:is(#tarot,#kind-cards) .on::before,#cards button:is(:focus-visible,.job)::before,.list [aria-pressed=true]::before{border-image-source:var(--ornate-on)}
 #levelup{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:24px;background:rgba(6,6,7,.74);overflow:auto;touch-action:auto;text-align:center}
 #levelup h2{margin:auto 0 0;font-size:48px;line-height:1.1}
 #levelup p{margin:9px 0 27px}
@@ -82,7 +82,7 @@ button:disabled{opacity:.7;cursor:default}
 #cards button{flex:0 1 270px;flex-direction:column;justify-content:flex-start;min-height:408px;padding:24px 24px 27px;line-height:1.5}
 #cards button:focus-visible{transform:translateY(-9px);outline:0;color:#fff}
 @media (hover:hover){#cards button:hover{transform:translateY(-9px);color:#fff}#cards button:hover::before{border-image-source:var(--ornate-on)}}
-#tarot button,.list button{color:var(--ink)!important}
+:is(#tarot,#kind-cards) button,.list button{color:var(--ink)!important}
 #cards .num{line-height:18px;color:var(--dim)}
 #cards .arch{display:grid;place-items:center;width:100%;max-width:174px;height:159px;margin:12px 0 21px;background:linear-gradient(#34343a,#101012);clip-path:polygon(0 42px,9px 42px,9px 27px,24px 27px,24px 15px,42px 15px,42px 6px,66px 6px,66px 0,calc(100% - 66px) 0,calc(100% - 66px) 6px,calc(100% - 42px) 6px,calc(100% - 42px) 15px,calc(100% - 24px) 15px,calc(100% - 24px) 27px,calc(100% - 9px) 27px,calc(100% - 9px) 42px,100% 42px,100% 100%,0 100%)}
 #cards svg{width:96px;height:96px}
@@ -129,11 +129,11 @@ details label{display:flex;justify-content:space-between}details input{width:100
 #play{min-width:264px;min-height:78px;font:36px/1 var(--bold)}#play:disabled{font-size:24px}
 #home .turn{margin-top:12px}
 #lobby{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:27px;padding:18px;overflow:auto}
-#tarot{display:flex;justify-content:center;gap:18px;width:min(1200px,100%)}
-#tarot button{flex:0 1 195px;flex-direction:column;justify-content:space-between;height:330px;margin-top:24px;padding:27px 0 33px}
-#tarot .on{margin:0 0 24px}
-#tarot button:active{transform:none}
-#tarot small{line-height:15px;color:var(--dim)}#tarot svg{width:96px;height:96px}#tarot b{font-size:24px;line-height:1.2}
+:is(#tarot,#kind-cards){display:flex;justify-content:center;gap:18px;width:min(1200px,100%)}
+:is(#tarot,#kind-cards) button{flex:0 1 195px;flex-direction:column;justify-content:space-between;height:330px;margin-top:24px;padding:27px 0 33px}
+:is(#tarot,#kind-cards) .on{margin:0 0 24px}
+:is(#tarot,#kind-cards) button:active{transform:none}
+:is(#tarot,#kind-cards) small{line-height:15px;color:var(--dim)}:is(#tarot,#kind-cards) svg{width:96px;height:96px}:is(#tarot,#kind-cards) b{font-size:24px;line-height:1.2}
 #say{min-height:24px;color:#b6b6bd}
 
 /* 고르는 화면: 제목, 목록, 설명, 아래 버튼 */
@@ -253,7 +253,7 @@ details label{display:flex;justify-content:space-between}details input{width:100
 .narrow #cards .num{display:none}.narrow #cards .arch{grid-row:1/5;align-self:center;width:72px;height:84px;margin:0;clip-path:none}.narrow #cards svg{width:64px;height:64px}
 .narrow #cards b{margin:0}.narrow #cards small:last-child{padding:0}
 .narrow #play{min-width:234px;min-height:72px}
-.narrow #tarot{flex-wrap:wrap;gap:12px}.narrow #tarot button,.narrow #tarot .on{flex:0 0 calc(33.3% - 9px);height:186px;margin:0;padding:21px 0 24px}.narrow #tarot svg{width:64px;height:64px}
+.narrow :is(#tarot,#kind-cards){flex-wrap:wrap;gap:12px}.narrow :is(#tarot,#kind-cards) button,.narrow :is(#tarot,#kind-cards) .on{flex:0 0 calc(33.3% - 9px);height:186px;margin:0;padding:21px 0 24px}.narrow :is(#tarot,#kind-cards) svg{width:64px;height:64px}
 .narrow .book h2,.narrow h3{font-size:24px}
 /* 낮은 화면(가로로 든 휴대폰) */
 .short #hud{padding:12px 15px 0 18px;height:90px}
@@ -270,7 +270,7 @@ details label{display:flex;justify-content:space-between}details input{width:100
 .short #cards .num{display:none}.short #cards .arch{height:72px;margin:0 0 9px;clip-path:none}.short #cards svg{width:64px;height:64px}
 .short #cards b{margin:0 0 3px}.short #cards small:last-child{padding-top:3px}
 .short #home .logo{top:38%}.short #play{min-width:210px;min-height:60px;font-size:24px}.short #home{padding-bottom:18px}.short #home .turn{position:absolute;right:15px;bottom:18px;margin:0}
-.short #lobby{gap:9px;padding:9px}.short #tarot button,.short #tarot .on{height:210px;margin:0}.short #tarot button{flex-basis:138px;padding:18px 0 24px}.short #tarot svg{width:64px;height:64px}
+.short #lobby{gap:9px;padding:9px}.short :is(#tarot,#kind-cards) button,.short :is(#tarot,#kind-cards) .on{height:210px;margin:0}.short :is(#tarot,#kind-cards) button{flex-basis:138px;padding:18px 0 24px}.short :is(#tarot,#kind-cards) svg{width:64px;height:64px}
 /* 세로: 전직 칸을 두 칸으로 나란히. 보스전에는 보스 체력 아래로 */
 .narrow #jobs{left:15px;right:15px;top:84px;bottom:auto;width:auto;padding:6px 12px 9px;background:rgba(27,27,30,.8);font:12px/1.3 var(--bold)}
 .narrow #jobs:has(#job-effect[hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.narrow #jobs:has(#job-1[hidden]):has(#job-effect[hidden]){grid-template-columns:1fr}
@@ -423,3 +423,9 @@ details label{display:flex;justify-content:space-between}details input{width:100
 .narrow .rank{grid-template-columns:24px 54px 1fr auto;padding:9px 12px}.narrow .rank .avatar{width:54px;height:54px}
 .short .rank{grid-template-columns:36px 36px 1fr auto auto}.short .rank .avatar{width:36px;height:36px}
 .short #regions{grid-template-columns:repeat(6,1fr);gap:8px}.short #regions button{padding:0;min-width:0;white-space:nowrap}
+
+/* 플레이의 네 모드 */
+#kinds>.body{align-items:center;justify-content:safe center;gap:27px}#kind-cards{flex:none}#kind-say{min-height:24px;color:#b6b6bd;text-align:center}
+#kind-cards b{white-space:nowrap}#kind-cards .soon :is(svg,b){opacity:.38}#kind-cards .soon small{visibility:hidden}#kind-cards .soon::after{content:"준비 중";position:absolute;left:50%;top:21px;transform:translateX(-50%);padding:6px 12px;background:#0e0e10;box-shadow:inset 0 0 0 3px #55555c;color:#d4d4d8;font:15px/1.2 var(--bold);white-space:nowrap}
+.narrow #kind-cards button,.narrow #kind-cards .on{flex-basis:calc(50% - 6px);height:192px}
+.short #kinds>.body{gap:9px}:is(.narrow,.short) #kind-cards b{font-size:18px}:is(.narrow,.short) #kind-cards .soon::after{top:15px;font-size:12px}

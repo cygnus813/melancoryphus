@@ -19,8 +19,8 @@ const CONFIG = {
   // 캐릭터: 시작 스탯과 속성, 직업. 직업은 캐릭터마다 하나로 정해져 있다
   characters: {
     johnson: { name: '존슨', element: 'none', job: 'warrior',
-      strength: 12, health: 12, speed: 7, magic: 4, defense: 0, haste: -0.2,
-      text: '공격은 느리지만 체력이 높습니다. 속성 스킬이 없는 대신 모든 피해가 큽니다.' },
+      strength: 15, health: 15, speed: 8, magic: 0, defense: 0, haste: -0.2,
+      text: '힘과 체력이 높습니다. 스킬은 두 개뿐이지만, 레벨이 오르고 갈림길을 고를 때마다 더 세집니다.' },
     nick: { name: '닉', element: 'electric', job: 'thunder',
       strength: 9, health: 7, speed: 9, magic: 5, defense: 0, haste: 0.1,
       text: '빠르게 움직입니다. 몸이 약해서 치고 빠져야 합니다.' },
@@ -28,8 +28,8 @@ const CONFIG = {
       strength: 4, health: 5, speed: 7, magic: 14, defense: 0, haste: 0,
       text: '마력이 가장 높습니다. 몸이 약해서 거리를 벌려야 합니다.' },
     eleanor: { name: '엘레노어', element: 'wind', job: 'ranger',
-      strength: 7, health: 5, speed: 8, magic: 7, defense: 0, haste: 0,
-      text: '엘프입니다. 발이 빠르고 떨어져서 싸웁니다.' },
+      strength: 7, health: 5, speed: 7, magic: 7, defense: 0, haste: -0.2,
+      text: '엘프입니다. 몸이 약해서 멀리 떨어져 싸웁니다.' },
     gareth: { name: '가레스', element: 'none', job: 'knight',
       strength: 14, health: 12, speed: 6, magic: 0, defense: 4, haste: -0.2,
       text: '갑옷이 두껍고 힘이 가장 세지만 발이 느립니다.' },
@@ -66,7 +66,8 @@ const CONFIG = {
   // skills: 첫 번째는 기본 공격, learn은 레벨 3(learnAt이 있으면 그 레벨)에 배우는 스킬(여러 개면 하나만 고르고 나머지는 못 배운다), 나머지는 카드로 배운다. 'element'는 속성마다 다르다
   // promotions: 전직. 마법사는 속성마다 다르다
   jobs: {
-    warrior: { name: '전사', type: 'physical', bonus: 0.2, skills: ['slash', 'spin', 'element', 'bolt'], learn: 'spin',
+    // train: 스킬 레벨이 오를 때마다 그 스킬의 피해가 이만큼 늘어난다. mastery: 5레벨 갈림길을 하나 고를 때마다 모든 스킬의 피해가 이만큼 늘어난다
+    warrior: { name: '전사', type: 'physical', bonus: 0.2, skills: ['slash', 'spin', 'element'], learn: 'spin', train: 0.05, mastery: 0.1,
       element: { fire: 'flame', electric: 'shock' }, promotions: ['swordsman', 'hunter'],
       text: '칼로 넓게 벱니다.' },
     // 전기 검사: 닉
@@ -144,16 +145,16 @@ const CONFIG = {
   // 파이어볼: 처음 맞은 곳에서 blast 크기로 터진다
   fireball: { type: 'magic', element: 'fire', interval: 3.5, rate: 1.4, reach: 380, speed: 330, size: 14, blast: 95 },
   // 랜스 찌르기: 길고 좁게 찔러 모두 꿰뚫는다. half는 너비의 절반
-  lance:    { type: 'physical', element: 'none', interval: 1.5, rate: 0.95, reach: 165, half: 20 },
+  lance:    { type: 'physical', element: 'none', interval: 1.5, rate: 0.87, reach: 165, half: 20 },
   // 활쏘기: 가까운 몬스터에게 화살을 쏜다
-  shot:     { type: 'physical', element: 'none', interval: 1.9, rate: 1.3, reach: 330, speed: 560, size: 9 },
+  shot:     { type: 'physical', element: 'none', interval: 2.2, rate: 0.975, reach: 330, speed: 560, size: 9 },
   // 강화 화살: 모두 꿰뚫는 큰 화살
-  power:    { type: 'physical', element: 'none', interval: 4, rate: 2.6, reach: 360, speed: 640, size: 18 },
+  power:    { type: 'physical', element: 'none', interval: 6, rate: 1.95, reach: 360, speed: 640, size: 18 },
   // 정령: 캐릭터 주위를 돌며 바람 탄을 쏜다. orbit은 도는 거리
   // 유도: 바람 탄이 seek 안의 앞쪽 몬스터를 향해 1초에 turn(라디안)만큼 휜다
-  spirit:   { type: 'magic', element: 'wind', interval: 1.5, rate: 1.3, reach: 360, speed: 420, size: 10, orbit: 44, seek: 190, turn: 2.6 },
+  spirit:   { type: 'magic', element: 'wind', interval: 1.9, rate: 0.975, reach: 360, speed: 420, size: 10, orbit: 44, seek: 190, turn: 2.6 },
   // 화살비: 몬스터가 가장 많이 모인 곳에 delay초 뒤 쏟아진다
-  rain:     { type: 'physical', element: 'none', interval: 7, rate: 1.55, reach: 320, blast: 105, delay: 0.45 },
+  rain:     { type: 'physical', element: 'none', interval: 10, rate: 1.16, reach: 320, blast: 105, delay: 0.45 },
   // 실드: 피해가 얼마든 공격을 한 번 막고 깨진다. 깨진 뒤부터 쿨타임을 센다
   ward:     { type: 'magic', element: 'none', interval: 8, push: 130 },
   // 원소탄: 원소술사가 되면 마력탄과 속성 마법이 하나로 합쳐진다. 약한 탄을 count발 쏜다
@@ -522,8 +523,8 @@ const CONFIG = {
     guardian:  { name: '철벽 반격', type: 'physical', element: 'none', rate: 3, more: 0.7, most: 8, big: 0.9, time: 4, radius: 240, block: true, text: '4초 동안 공격을 모두 막고, 막은 만큼 센 충격파로 돌려줍니다' },
     gale:      { name: '질풍 난무', type: 'physical', element: 'none', rate: 1.5, big: 0.5, time: 1.75, every: 0.16, cuts: 10, reach: 290, radius: 72, text: '몬스터 사이를 순간이동하며 10번 벱니다. 그동안 피해를 받지 않습니다' },
     volt:      { name: '뇌전 질주', type: 'magic', element: 'electric', rate: 2.2, big: 0.35, time: 5, every: 0.4, dash: 0.3, linger: 1.6, radius: 40, text: '5초 동안 대시를 연달아 쓰고 지나간 자리에 번개가 남습니다. 대시하는 동안 피해를 받지 않습니다' },
-    spiritist: { name: '정령왕 소환', type: 'magic', element: 'wind', rate: 1.1, big: 0.5, time: 8, reach: 380, pull: 230, radius: 105, speed: 75, force: 190, text: '8초 동안 큰 회오리가 몬스터를 끌어모읍니다' },
-    marksman:  { name: '별을 꿰는 화살', type: 'physical', element: 'none', rate: 15, side: 5, big: 1, time: 1.4, windup: 0.9, reach: 620, half: 26, text: '체력이 가장 많은 몬스터를 크게 꿰뚫습니다' },
+    spiritist: { name: '정령왕 소환', type: 'magic', element: 'wind', rate: 0.825, big: 0.5, time: 8, reach: 380, pull: 230, radius: 105, speed: 75, force: 190, text: '8초 동안 큰 회오리가 몬스터를 끌어모읍니다' },
+    marksman:  { name: '별을 꿰는 화살', type: 'physical', element: 'none', rate: 11.25, side: 3.75, big: 1, time: 1.4, windup: 0.9, reach: 620, half: 26, text: '체력이 가장 많은 몬스터를 크게 꿰뚫습니다' },
     // below: 이 비율 아래면 바로 처치. 엘리트와 보스는 잃은 체력의 lost만큼, 최대 cap배
     reaper:    { name: '사형 선고', type: 'physical', element: 'dark', rate: 2.5, big: 1, time: 2, reach: 560, below: 0.4, lost: 0.12, cap: 9, text: '모두에게 표식을 남기고, 2초 뒤 체력이 40% 아래면 처치합니다. 엘리트와 보스는 잃은 체력만큼 피해를 받습니다' },
     // heal: 0.5초마다 주위의 몬스터 한 마리당 회복(최대 crowd마리)
@@ -604,9 +605,50 @@ const CONFIG = {
       { name: '집중탄', focus: 1, ramp: 0.1, most: 0.5, text: '모든 탄이 한 몬스터에게 모이고, 이어서 맞힐수록 피해가 50%까지 늘어납니다' },
     ],
     shot: [
-      { name: '꿰뚫는 화살', pierce: 2, text: '화살이 몬스터 2마리를 더 꿰뚫습니다' },
+      // heft: 밀어내는 세기 (보통 화살은 0.35)
+      { name: '묵직한 화살', damage: 0.4, heft: 1.1, text: '피해가 40% 늘고 맞은 몬스터를 크게 밀어냅니다' },
       // 대시하는 순간 volley발을 share의 피해로 부채꼴로 쏜다
       { name: '대시 사격', volley: 5, share: 0.8, text: '대시하면 곧바로 부채꼴로 화살 5발을 쏩니다. 하나의 피해는 80%입니다' },
+    ],
+    fireball: [
+      // chain: 폭발의 크기(파이어볼 기본 범위의 배), share: 피해의 비율, most: 한 번에 터지는 수
+      { name: '연쇄 폭발', chain: 0.75, share: 0.5, most: 6, faster: 0.15, text: '폭발로 쓰러진 몬스터가 절반의 피해로 한 번 더 터집니다. 쿨타임 15% 감소' },
+      // path초 동안 남고, 0.5초마다 heat의 피해를 준다. wide는 불의 반지름
+      { name: '불의 길', path: 3, wide: 24, heat: 0.1, text: '날아간 자리에 불이 3초 동안 남아 지나는 몬스터를 태웁니다' },
+    ],
+    ward: [
+      // boom: 마력의 몇 배로 터지는지, radius: 폭발의 반지름
+      { name: '폭발 실드', boom: 3, radius: 170, burst: 0.4, text: '실드가 깨질 때 크게 터져 주위에 큰 피해를 주고 더 멀리 밀어냅니다' },
+      // slower: 둘째 실드가 차는 시간의 배
+      { name: '두 겹 실드', layers: 1, slower: 1.7, text: '실드를 두 개까지 모아 둡니다. 둘째 실드는 천천히 찹니다' },
+    ],
+    orbs: [
+      { name: '세 원소', trio: 1, count: 2, damage: 0.15, chill: 0.3, chillBig: 0.15, text: '2발을 더 쏘고 불, 전기, 얼음 탄이 섞여 나갑니다. 태우고, 이어지고, 느리게 합니다' },
+      { name: '융합탄', fuse: 4, share: 0.45, blast: 120, text: '4번 쏠 때마다 모든 탄이 하나로 뭉쳐 크게 터집니다' },
+    ],
+    shock: [
+      { name: '연쇄 번개', jumps: 2, text: '번개가 2마리에게 더 이어집니다' },
+      { name: '벼락', every: 3, smite: 1.2, blast: 70, text: '번개를 3번 맞은 몬스터에게 큰 벼락이 떨어져 가까운 몬스터까지 때립니다' },
+    ],
+    electric: [
+      // bolts: 구름이 한 번에 때리는 수
+      { name: '번개 구름', cloud: 2, radius: 95, bolts: 4, share: 0.2, text: '번개가 마지막에 닿은 자리에 2초 동안 구름이 남아 번개가 칩니다' },
+      // 더 이을 몬스터가 없으면 back번까지 share의 피해로 되돌아온다
+      { name: '되돌이 번개', jumps: 2, back: 2, share: 0.25, text: '번개가 2마리에게 더 이어집니다. 이을 몬스터가 없으면 되돌아와 25%의 피해로 두 번 더 때립니다' },
+    ],
+    power: [
+      { name: '부채꼴 화살', count: 2, share: 0.7, text: '부채꼴로 3발을 쏩니다. 하나의 피해는 70%입니다' },
+      // draft: 끌려오는 거리
+      { name: '바람길', draft: 130, damage: 0.5, text: '화살이 지나는 길로 주위의 몬스터가 빨려 들어갑니다. 피해 50% 증가' },
+    ],
+    spirit: [
+      { name: '돌풍탄', gust: 1, text: '바람 탄이 맞은 몬스터를 크게 밀어냅니다' },
+      // orbit: 도는 거리가 늘어나는 양, rest: 공격을 한 번 막은 정령이 다시 막을 때까지
+      { name: '수호 정령', shield: 1, orbit: 26, share: 0.35, rest: 3, text: '정령이 닿은 몬스터를 베고 날아오는 공격을 막습니다. 막은 정령은 3초를 쉽니다' },
+    ],
+    rain: [
+      { name: '따라가는 비', follow: 3, beat: 0.5, share: 0.25, text: '3초 동안 몬스터를 따라다니며 내립니다. 한 번의 피해는 25%로 줄어듭니다' },
+      { name: '못 박기', pin: 1, pinBig: 2, slow: 0.35, damage: 0.25, text: '맞은 몬스터의 발이 1초 동안 묶입니다. 엘리트와 보스는 느려집니다. 피해 25% 증가' },
     ],
     hands: [
       { name: '초침', third: 0.3, text: '아주 빠르게 도는 가느다란 바늘이 하나 더 생깁니다. 피해는 긴 바늘의 30%입니다' },
@@ -622,9 +664,9 @@ const CONFIG = {
       { name: '높은 파도', wide: 0.7, slow: 0.35, damage: 0.35, haul: 1, text: '느리지만 훨씬 크고 35% 더 아픈 해일입니다. 엘리트도 밀어냅니다' },
     ],
     lance: [
-      { name: '세 갈래 창', prongs: 0.5, share: 1, text: '세 방향을 한꺼번에 찌릅니다. 피해는 줄어들지 않습니다' },
+      { name: '세 갈래 창', prongs: 0.5, share: 1.5, text: '세 방향을 한꺼번에 찌릅니다. 하나의 피해는 150%입니다' },
       // thrusts번 찌른다. 마지막은 grow만큼 길고 swell만큼 넓다
-      { name: '연속 찌르기', thrusts: 3, share: 0.55, grow: 0.25, swell: 0.6, text: '빠르게 3번 찌르고 마지막은 더 길고 넓습니다. 한 번의 피해는 55%로 줄어듭니다' },
+      { name: '연속 찌르기', thrusts: 3, share: 0.75, grow: 0.25, swell: 0.6, text: '빠르게 3번 찌르고 마지막은 더 길고 넓습니다. 한 번의 피해는 75%로 줄어듭니다' },
     ],
   },
 
@@ -803,21 +845,21 @@ const CONFIG = {
       { chance: 0.15, text: '발동 확률 45%로 증가' },
       { jumps: 1,     text: '번개가 1마리에게 더 이어집니다' },
       { chance: 0.15, damage: 0.3, text: '발동 확률 60%로 증가, 피해 30% 증가' },
-      { jumps: 1, damage: 0.3, text: '번개가 1마리에게 더 이어지고 피해 30% 증가' },
+      FORK,
     ],
     electric: [
       {},
       { jumps: 1,    text: '번개가 1마리에게 더 이어집니다' },
       { damage: 0.3, text: '피해 30% 증가' },
       { jumps: 2,    text: '번개가 2마리에게 더 이어집니다' },
-      { jumps: 2, faster: 0.2, text: '번개가 2마리에게 더 이어지고 쿨타임 20% 감소' },
+      FORK,
     ],
     fireball: [
       {},
       { damage: 0.25, text: '피해 25% 증가' },
       { blast: 0.25,  text: '폭발 범위 25% 증가' },
       { damage: 0.35, text: '피해 35% 증가' },
-      { blast: 0.35, faster: 0.2, text: '폭발 범위 35% 증가, 쿨타임 20% 감소' },
+      FORK,
     ],
     lance: [
       {},
@@ -838,35 +880,35 @@ const CONFIG = {
       { damage: 0.3, text: '피해 30% 증가' },
       { faster: 0.2, text: '쿨타임 20% 감소' },
       { damage: 0.4, text: '피해 40% 증가' },
-      { count: 2,    text: '부채꼴로 3발을 쏩니다' },
+      FORK,
     ],
     spirit: [
       {},
       { damage: 0.25, text: '피해 25% 증가' },
       { count: 1,     text: '정령이 2마리가 됩니다' },
       { faster: 0.2,  text: '쿨타임 20% 감소' },
-      { pierce: 1, damage: 0.35, text: '몬스터 1마리를 꿰뚫고 피해 35% 증가' },
+      FORK,
     ],
     rain: [
       {},
       { damage: 0.25, text: '피해 25% 증가' },
       { blast: 0.25,  text: '범위 25% 증가' },
       { faster: 0.2,  text: '쿨타임 20% 감소' },
-      { again: 0.6,   text: '60%의 피해로 한 번 더 쏟아집니다' },
+      FORK,
     ],
     ward: [
       {},
       { faster: 0.2, text: '쿨타임 20% 감소' },
       { burst: 1,    text: '깨질 때 주위를 밀어냅니다' },
       { faster: 0.2, text: '쿨타임 20% 감소' },
-      { faster: 0.1, burst: 0.5, text: '쿨타임 10% 감소, 50% 더 멀리까지 밀어냅니다' },
+      FORK,
     ],
     orbs: [
       {},
       { count: 1,    text: '1발을 더 쏩니다' },
       { damage: 0.2, text: '피해 20% 증가' },
       { count: 2,    text: '2발을 더 쏩니다' },
-      { count: 2, pierce: 1, text: '2발을 더 쏘고 몬스터 1마리를 꿰뚫습니다' },
+      FORK,
     ],
   },
 
@@ -875,12 +917,13 @@ const CONFIG = {
   // cast 속성 스킬로 처치, brink 체력이 절반 아래일 때 처치, drained 처치로 회복한 체력, dolls 인형으로 처치, needles 저주 바늘로 처치, backs 돌아오는 고리칼로 처치, spreads 독을 옮긴 횟수, cuts 대시로 처치, tolls 종소리로 처치, blooms 꽃으로 처치, waves 해일로 처치, blend 마력탄과 속성 스킬 레벨의 합, 스킬 이름은 그 스킬의 레벨. path가 있으면 그 스킬을 배운 판에서, 조건을 채우는 순간 카드 없이 바로 전직한다
   promotions: {
     minLevel: 5,
-    swordsman: { name: '검사', goals: { sweeps: 15 }, look: 'power', bonus: 0.5, reach: 0.2 },
-    hunter:    { name: '사냥꾼', goals: { streak: 40 }, look: 'swift', bonus: 0.15, speed: 0.1, haste: 0.28 },
-    // 성기사: 1초마다 최대 체력의 heal만큼 회복
-    paladin:   { name: '성기사', goals: { level: 10 }, look: 'holy', bonus: 0.15, heal: 0.009 },
+    swordsman: { name: '검사', goals: { sweeps: 15 }, look: 'power', bonus: 0.3, reach: 0.2 },
+    hunter:    { name: '사냥꾼', goals: { streak: 40 }, look: 'swift', bonus: 0.05, speed: 0.1, haste: 0.2 },
+    // sturdy: 받는 피해가 줄어드는 비율 (방어로 빼기 전에)
+    // 성기사: 1초마다 최대 체력의 heal만큼 회복. 대시하면 dashHeal만큼 회복하고, 대시가 끝나면 aegis초 동안 받는 피해가 aegisCut만큼 줄어든다
+    paladin:   { name: '성기사', goals: { level: 10 }, look: 'holy', bonus: 0.1, sturdy: 0.2, heal: 0.011, dashHeal: 0.03, aegis: 1, aegisCut: 0.5 },
     // 수호기사: 대시가 방패 돌진으로 바뀐다
-    guardian:  { name: '수호기사', goals: { hurt: 50 }, look: 'power', defense: 5, active: 'charge' },
+    guardian:  { name: '수호기사', goals: { hurt: 50 }, look: 'power', defense: 3, sturdy: 0.2, active: 'charge' },
     // 화염 마법사: 파이어볼에 맞은 몬스터가 burn초 동안 불탄다 (1초마다 마력 × burnRate)
     pyro:      { name: '화염 마법사', goals: { cast: 40 }, look: 'fire', bonus: 0.15, burn: 3, burnRate: 0.8 },
     // 전기 마법사: 번개가 더 이어지고, 감전 시간이 stun초 늘어난다

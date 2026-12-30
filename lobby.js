@@ -287,7 +287,7 @@ function setNick() {
     showNick(false); showRanks();
   }, say);
 }
-$('menu-rival').addEventListener('click', openRival);
+$('kind-rival').addEventListener('click', openRival);
 $('go-all').addEventListener('click', () => enterRoom('all'));
 $('rival-in').addEventListener('click', signIn);
 $('room-find').addEventListener('click', findRoom);

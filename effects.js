@@ -27,6 +27,9 @@ const EFFECTS = {
     '...r.....rrooor....', '......r.roooooor...', '.r...rroooyyyyoor..', '...rrooooyyffyyoor.', 'r...rooyyyffwfffyor', '..rroooyyffwwwffyor']) },
   spark: { ink: { a: '#3f8fe8', b: '#8fd2ff', y: '#ffe04a', f: '#fff6b8', w: '#ffffff' }, art: mirror(['...a...ayyy..', '.a...abyyffy.', '...abbyyfwwfy', 'aabbbyyffwwfy']) },
   ember: { ink: { r: '#d9481f', o: '#ff7f2e', y: '#ffc24a', f: '#fff0a8' }, art: mirror(['...r...rooo..', '.r...rooyyyo.', '...rrooyyffyo', 'rrroooyyfffyo']) },
+  sleet: { ink: { r: '#2f6fc0', o: '#6fc4f0', y: '#c8f0ff', f: '#ffffff' }, art: mirror(['...r...rooo..', '.r...rooyyyo.', '...rrooyyffyo', 'rrroooyyfffyo']) },
+  // 융합탄: 세 원소가 섞인 큰 구슬
+  fused: { ink: { r: '#d9481f', o: '#ffc24a', b: '#4aa8ff', c: '#b8f0ff', v: '#8f6bff', w: '#ffffff' }, art: ['......rrrooo......', '...rrrooooooobb...', '..rroovvvvvvobbb..', '.rroovvvwwvvvcbbb.', '.roovvwwwwwwvvcbb.', 'rroovwwwwwwwwvccbb', 'rrovvwwwwwwwwvvcbb', 'rrovvwwwwwwwwvvcbb', 'rrovvwwwwwwwwvvcbb', 'rroovwwwwwwwwvccbb', '.roovvwwwwwwvvcbb.', '.rroovvvwwvvvccbb.', '..rroovvvvvvccbb..', '...rroooccccbbb...', '......ooocbb......'] },
   // 검기: 앞이 볼록한 초승달
   edge: { ink: { a: '#8f9bb8', b: '#d3dbea', w: '#ffffff' }, art: mirror(Array.from({ length: 14 }, (_, i) => {
     const y = (13.5 - i) / 14, far = Math.round(17 * Math.sqrt(1 - y * y)), near = Math.round(11 * Math.sqrt(Math.max(0, 1 - y * y * 1.05)));

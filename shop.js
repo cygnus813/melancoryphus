@@ -125,8 +125,8 @@ function showGrowth(id) {
   $('grow-next').textContent = top ? '강화를 모두 마쳤습니다' : `다음 강화: 스탯 +${percent(GROW.step)}, ${growText(id, level + 1)}`;
   $('growth-title').textContent = `${name} 강화 효과`;
   $('growth-list').innerHTML = Array.from({ length: GROW.max - 1 }, (_, i) => i + 2).map(n => `<li class="${h && n <= level ? 'have' : ''}"><b>${n}레벨</b><span>스탯 +${percent(GROW.step * (n - 1))}</span><span>${growText(id, n)}</span></li>`).join('');
-  const forked = heroOf(id, jobOf(id)).skills.filter(k => CONFIG.forks[k]);
-  $('growth-forks').innerHTML = forked.length ? `<h3>스킬 5레벨 갈림길</h3><p class="dim">판을 하는 동안 스킬이 5레벨이 되면 둘 중 하나를 고릅니다.</p><dl>${forked.map(k => forkKeys(k).map(f => `<div>${svg(f)}<dt>${CARDS[f].name} (${CARDS[k].name})</dt><dd>${CARDS[f].text()}</dd></div>`).join('')).join('')}</dl>` : '';
+  const forked = [...heroOf(id, jobOf(id)).skills, ...(promotionsOf(id, jobOf(id)).some(j => CONFIG.promotions[j].merge) ? ['orbs'] : [])].filter(k => CONFIG.forks[k]); // 원소탄은 원소술사가 되면 생긴다
+  $('growth-forks').innerHTML = forked.length ? `<h3>스킬 5레벨 갈림길</h3><p class="dim">판을 하는 동안 스킬이 5레벨이 되면 둘 중 하나를 고릅니다.${CONFIG.jobs[jobOf(id)].mastery ? ` ${withSubject(name)} 갈림길을 고를 때마다 모든 스킬의 피해가 ${percent(CONFIG.jobs[jobOf(id)].mastery)} 늘어납니다.` : ''}</p><dl>${forked.map(k => forkKeys(k).map(f => `<div>${svg(f)}<dt>${CARDS[f].name} (${CARDS[k].name})</dt><dd>${CARDS[f].text()}</dd></div>`).join('')).join('')}</dl>` : '';
   $('growth-ults').innerHTML = promotionsOf(id, jobOf(id)).filter(j => CONFIG.ultimates[j]).map(j => `<div><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${iconOf(j)}</svg><dt>${CONFIG.ultimates[j].name} (${CARDS[j].name})</dt><dd>${CONFIG.ultimates[j].text}</dd></div>`).join('');
   $('grow').hidden = !h || top;
   $('grow-go').hidden = !h || top;
