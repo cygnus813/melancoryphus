@@ -1,3 +1,4 @@
 #coupon .note{gap:12px}#coupon-gift{display:grid;gap:12px;justify-items:start;padding:15px;border:3px solid #ffd75a;background:#1d1a10}#coupon-gift[hidden]{display:none}
 #coupon-gift h3{margin:0;font-size:24px;color:#ffd75a}#coupon-money{display:flex;flex-wrap:wrap;gap:6px 24px}#coupon-money:empty,#coupon-card:empty,#coupon-decor:empty{display:none}
 #coupon-card{max-width:100%}#coupon-decor{margin:0}.narrow #coupon-card,.narrow #coupon-wear{width:100%}
+#coupon-card{display:flex;flex-wrap:wrap;gap:12px}
