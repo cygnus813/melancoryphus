@@ -11,6 +11,7 @@ const DECOR = (() => {
   add('title', 'legend', [['t-crown', '검은 왕관의'], ['t-edge', '세상 끝에서 돌아온']]);
   add('title', 'special', [['t-snowman', '눈사람을 만든']], { season: 'christmas' });
   add('title', 'epic', [['pass-title-1', '골렘을 부순']], { pass: true });
+  add('title', 'legend', [['t-eve', '밤을 지새운']], { pass: true }); // 이벤트 보상 (event.js)
   add('title', 'legend', [['pass-title-2', '끝까지 버틴']], { pass: true });
   const earn = (id, name, text, done) => all.push({ id, kind: 'title', name, cost: 'plain', earn: { text, done } });
   const maps = Object.keys(CONFIG.places), hard = Object.keys(CONFIG.modes).length - 1, heroes = d => Object.keys(d.wallet.heroes).length;
@@ -29,6 +30,7 @@ const DECOR = (() => {
   add('frame', 'legend', [['f-flame', '꺼지지 않는 불꽃'], ['f-storm', '번개 고리'], ['f-raven', '까마귀의 밤']]);
   add('frame', 'special', [['f-wreath', '크리스마스 리스']], { season: 'christmas' });
   add('frame', 'legend', [['pass-frame-1', '골렘의 심장']], { pass: true });
+  add('frame', 'legend', [['f-lantern', '청사초롱']], { pass: true }); // 이벤트 보상
   // 카드 배경
   add('back', 'plain', [['b-night', '고요한 밤'], ['b-dusk', '해 질 녘']]);
   add('back', 'special', [['b-rain', '비 오는 숲'], ['b-moon', '커다란 달']]);
@@ -150,6 +152,12 @@ const DecorArt = (() => {
       for (let k = 0; k < 216; k++) { const [x, y] = around(k * 7, 3 + k % 3), c = ['#2f7a3d', '#3f9a4a', '#1f5a30', '#58b85c'][Math.floor(rnd(k, 3) * 4)]; dot(x, y, c, 1 + (k % 2), 1); if (k % 5 === 0) dot(x + (x < 6 ? -1 : x > 29 ? 1 : 0), y + (y < 6 ? -1 : y > 29 ? 1 : 0), c); }
       for (let i = 0; i < 12; i++) { const [x, y] = around(5 + i * 9, 4), on = (Math.floor(t * .5) + i) % 3 === 0, c = ['#ffd75a', '#6fc8f0', '#f4f4f8'][i % 3]; dot(x, y, on ? '#ffffff' : c, 2, 2); }
       art(['rrr...rrr', 'rRrr.rrRr', 'rRrrrrrRr', 'rrr.r.rrr', '...rrr...', '..rr.rr..', '..r...r..'], { r: '#d8384a', R: '#ff8a8f' }, 14, 0);
+    } },
+    'f-lantern': { live: true, draw: ({ ring, dot, art }, t) => {
+      ring(3, '#2a1a12'); ring(4, '#7a4c34', '#a06a44'); ring(5, '#573424', '#7a4c34'); ring(6, '#1a100c');
+      for (let i = 8; i < 30; i += 6) { dot(i, 4, '#e8b84a', 2); dot(i, E - 4, '#a87c2c', 2); dot(4, i, '#e8b84a', 1, 2); dot(E - 4, i, '#a87c2c', 1, 2); }
+      const glow = i => Math.sin(t * .35 + i * 2) > -.3 ? '#fff3b0' : '#ffd278';
+      [[0, 1], [28, 1], [0, 21], [28, 21]].forEach(([x, y], i) => art(['...k...', '..yyy..', '.rrrrr.', 'rrrlrrr', 'rrlllrr', 'bbbllbb', '.bbbbb.', '..yyy..', '...y...', '...y...'], { k: '#2a1a12', y: '#e8b84a', r: '#e4525a', b: '#3f6cb8', l: glow(i) }, x, y));
     } },
     'pass-frame-1': { live: true, draw: ({ ring, dot, corner, art }, t) => {
       ring(2, '#1f1c1a'); ring(3, '#6d645a', '#a0958a'); ring(4, '#5a5249', '#857b70'); ring(5, '#4a433c', '#6d645a'); ring(6, '#1f1c1a');

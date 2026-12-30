@@ -135,6 +135,7 @@ const REALM = {
     this.moon = false;    // 붉은 달이 떠 있는지 (blood.js)
     this.dark = 0;        // 촛불이 꺼진 정도 (blood.js)
     Object.assign(this.player, { slide: { x: 0, y: 0 }, cold: 0, coldFor: 0, numbFor: 0 });
+    this.readyEve(); // 등불 (eve.js)
     for (const [x, y, r] of this.land.thorns || []) this.pools.push({ x, y, r, left: Infinity, poison: true }); // 가시덤불은 배경에 그려져 있다
   },
   // 되풀이해서 오는 일. n번째이고, 알리는 중이면 warn, 벌어지는 중이면 on
@@ -153,6 +154,7 @@ const REALM = {
     }
     if (land.moon) this.moonrise();
     if (land.candles) this.snuff(dt);
+    if (land.lamps) this.tendEve(dt);
     p.numbFor = Math.max(0, p.numbFor - dt);
     if (p.cold && (p.coldFor -= dt) <= 0) p.cold = 0;
     this.ices = this.ices.filter(i => {

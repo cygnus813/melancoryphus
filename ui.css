@@ -171,7 +171,7 @@ details label{display:flex;justify-content:space-between}details input{width:100
 #who-stats div{display:grid;grid-template-columns:1fr auto}#who-stats i{grid-column:1/-1;height:6px;background:#2a2a2e}#who-stats u{display:block;height:100%;background:#bcbcc3}
 #who-skills{display:flex;flex-wrap:wrap;gap:6px 24px}#who-skills span{display:flex;align-items:center;gap:9px;white-space:nowrap}#app #who-skills svg{width:32px;height:32px}
 #regions{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px 12px}#regions .locked:not([aria-pressed=true]){color:#7c7c84}
-#place-facts div{display:grid;grid-template-columns:90px 1fr;padding:3px 0}
+#place-facts div,#event-facts div{display:grid;grid-template-columns:90px 1fr;padding:3px 0}
 #modes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:auto}
 .lock{display:flex;align-items:center;gap:12px;color:var(--dim)}.lock svg{width:32px;height:32px;flex:none}
 .note{position:relative;isolation:isolate;width:min(600px,100%);margin:auto;padding:33px 36px;display:grid;gap:15px}#how .note{width:min(960px,100%)}#how ul{grid-template-columns:1fr 1fr;gap:12px 36px}#how li b{display:block;margin:0;font:15px/1.5 var(--bold)}
@@ -326,6 +326,9 @@ details label{display:flex;justify-content:space-between}details input{width:100
 .touch :is(textarea,#admin-pass){font-size:16px}
 /* 궁극기 버튼: 다 차면 금빛으로 깜박인다 */
 #ult[hidden]{display:none}
+/* 대시: 다 차면 노란색, 대시로 나가는 특수 스킬(되감기, 해일)까지 준비되면 파란색 */
+#active.full{--on:#ffd75a;--dim:#6b5215;--deep:#3a2f12}#active.special{--on:#6cbcff;--dim:#1f4d78;--deep:#14304a}
+#active:is(.full,.special):not(:active){background:var(--deep);box-shadow:inset 0 0 0 3px var(--night),inset 0 0 0 6px var(--on),inset 0 0 0 9px var(--dim)}#active:is(.full,.special) small{color:var(--on)}
 /* 녹스: 모아 둔 대시의 수 */
 #steps{position:absolute;z-index:2;left:0;right:0;top:13px;display:flex;justify-content:center;gap:3px;pointer-events:none}
 #active.shade svg{transform:translateY(6px)}
@@ -429,3 +432,10 @@ details label{display:flex;justify-content:space-between}details input{width:100
 #kind-cards b{white-space:nowrap}#kind-cards .soon :is(svg,b){opacity:.38}#kind-cards .soon small{visibility:hidden}#kind-cards .soon::after{content:"준비 중";position:absolute;left:50%;top:21px;transform:translateX(-50%);padding:6px 12px;background:#0e0e10;box-shadow:inset 0 0 0 3px #55555c;color:#d4d4d8;font:15px/1.2 var(--bold);white-space:nowrap}
 .narrow #kind-cards button,.narrow #kind-cards .on{flex-basis:calc(50% - 6px);height:192px}
 .short #kinds>.body{gap:9px}:is(.narrow,.short) #kind-cards b{font-size:18px}:is(.narrow,.short) #kind-cards .soon::after{top:15px;font-size:12px}
+
+/* ---------- 이벤트 ---------- */
+#event-view{flex:none;position:relative;width:390px;height:246px;overflow:hidden;background:#111113;box-shadow:inset 0 0 0 3px #55555c}
+#event-view canvas{position:absolute}#event-view canvas:first-child{inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:cover}
+#event-view canvas:nth-child(2){height:58%;left:6%;bottom:9%}#event-view canvas:nth-child(3){height:66%;right:6%;bottom:9%}
+#event-say.can{color:#ffd75a}#event-got{color:#ffd75a}
+.narrow #event-view{width:100%;height:165px}.short #event-view{width:270px;height:171px}

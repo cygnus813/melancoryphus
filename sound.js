@@ -168,6 +168,10 @@ SONGS.blood1 = { bpm: 114, key: 0, chords: 'Dm A# Gm A Dm A# C A'.split(' '),
   bass: '0..00.0.0..00.2.', arp: '0.1.2.1.3.1.2.1.', drum: 'k..hs..hk.khs..h' };
 SONGS.blood2 = { ...SONGS.blood1, bpm: 106, key: -5, bass: '0...0...0.0.2.0.', arp: '0.2.1.2.3.2.1.2.', drum: 'k...s..hk..ks..h' };
 SONGS.blood3 = { ...SONGS.blood1, bpm: 134, key: -2, bass: '0.00.00.0.00.02.', arp: '0123212301232123', drum: 'k.hks.hkk.hks.hh' };
+// 섣달그믐 밤 (이벤트): 북과 종이 울리는 겨울밤의 굿판
+SONGS.eve = { bpm: 126, key: 0, chords: 'Am Am G Am F G Am Am'.split(' '),
+  lead: 'a4/4 c5/2 d5/2 e5/6 d5/2  c5/2 d5/2 c5/2 a4/2 g4/8  g4/4 a4/2 c5/2 d5/4 e5/4  a5/6 g5/2 e5/8  f5/4 e5/2 d5/2 c5/4 d5/4  g5/4 e5/2 d5/2 e5/8  a5/2 g5/2 e5/4 d5/2 c5/2 d5/4  a4/8 e5/4 a4/4',
+  bass: '0..0.00.0..0.02.', arp: '0...2...1...2.1.', drum: 'k..kk.s.k.kk.sks' };
 // 고대 골렘 유적 (경쟁전)
 SONGS.ruins = { bpm: 116, key: -2, chords: 'Em Em C D Em G A B'.split(' '),
   lead: 'e5/4 b4/2 e5/2 g5/4 f#5/4  e5/6 d5/2 b4/8  c5/4 e5/4 g5/6 e5/2  d5/4 f#5/4 a5/8  b5/4 a5/2 g5/2 e5/4 g5/4  d5/6 g5/2 b5/8  c#5/4 e5/4 a5/6 g5/2  f#5/4 d#5/4 b4/8',

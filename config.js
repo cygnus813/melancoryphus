@@ -19,7 +19,7 @@ const CONFIG = {
   // 캐릭터: 시작 스탯과 속성, 직업. 직업은 캐릭터마다 하나로 정해져 있다
   characters: {
     johnson: { name: '존슨', element: 'none', job: 'warrior',
-      strength: 15, health: 15, speed: 8, magic: 0, defense: 0, haste: -0.2,
+      strength: 14, health: 14, speed: 7, magic: 0, defense: 0, haste: -0.2,
       text: '힘과 체력이 높습니다. 스킬은 두 개뿐이지만, 레벨이 오르고 갈림길을 고를 때마다 더 세집니다.' },
     nick: { name: '닉', element: 'electric', job: 'thunder',
       strength: 9, health: 7, speed: 9, magic: 5, defense: 0, haste: 0.1,
@@ -47,7 +47,7 @@ const CONFIG = {
       text: '바닥에 독을 깔고 몬스터를 끌고 다닙니다. 피해가 천천히 들어가서 빠른 몬스터와 보스에게 약합니다.' },
     nox: { name: '녹스', element: 'dark', job: 'shadow',
       strength: 14, health: 7, speed: 9, magic: 4, defense: 0, haste: 0,
-      text: '단검으로 표식을 쌓고 대시로 터뜨립니다. 몸이 약해서, 뛰어들었다가 아무도 쓰러뜨리지 못하면 위험합니다.' },
+      text: '단검으로 표식을 쌓고 대시로 터뜨립니다. 대시가 끝난 뒤 0.5초 동안 피해를 받지 않지만, 몸이 약해서 오래 버티지는 못합니다.' },
     ruben: { name: '루벤', element: 'none', job: 'clockmaker',
       strength: 10, health: 10, speed: 7, magic: 4, defense: 0, haste: 0,
       text: '몸 둘레에서 커다란 시곗바늘이 돕니다. 바늘이 오는 때에 맞춰 움직여야 합니다.' },
@@ -208,8 +208,8 @@ const CONFIG = {
   // 표식: 단검에 맞으면 most개까지 쌓이고, 대시로 벨 때 모두 터진다. 하나마다 대시 피해가 each만큼 늘어난다
   // 레벨이 오르면 3개를 터뜨릴 때 blast 안의 몬스터도 다치고, 쓰러뜨리면 spread 안의 몬스터에게 옮아간다
   brand:    { type: 'physical', element: 'dark', rate: 0, most: 3, each: 1, blast: 80, spread: 110 },
-  // 그림자 대시: most번까지 모아 두고 interval초마다 하나씩 찬다. size는 몸 가운데에서 베는 거리
-  shade:    { type: 'physical', element: 'dark', interval: 4.7, rate: 0.8, speed: 900, time: 0.2, size: 32, most: 2 },
+  // 그림자 대시: most번까지 모아 두고 interval초마다 하나씩 찬다. size는 몸 가운데에서 베는 거리. 끝난 뒤 safe초 동안 피해를 받지 않는다
+  shade:    { type: 'physical', element: 'dark', interval: 4.7, rate: 0.8, speed: 900, time: 0.2, size: 32, most: 2, safe: 0.5 },
 
   // 시곗바늘: 루벤의 둘레에서 늘 돈다. turn초에 한 바퀴. 짧은 바늘은 길이가 shortReach배, 피해가 heavy배이고 shortTurn초에 한 바퀴
   // half는 바늘 너비의 절반. 5레벨 초침은 third의 피해로 thirdTurn초에 한 바퀴
@@ -217,7 +217,8 @@ const CONFIG = {
   // 종소리: 긴 바늘과 짧은 바늘이 겹칠 때마다(4초쯤) 시계 안에 있는 몬스터가 모두 다친다
   bell:     { type: 'physical', element: 'none', rate: 1.6 },
   // 되감기: 대시한 뒤 window초 안에 대시를 한 번 더 누르면 back초 전의 자리로 돌아가고, 그동안 잃은 체력의 heal만큼 되찾는다
-  rewind:   { type: 'physical', element: 'none', rate: 0, interval: 10, back: 2, window: 1.6, heal: 0.5, blast: 110 },
+  // 돌아온 자리에서 종이 크게 울려(rate) 시계 안의 몬스터를 모두 원 밖으로 밀어낸다. 밀어내는 safe초 동안만 피해를 받지 않는다
+  rewind:   { type: 'physical', element: 'none', rate: 3.4, interval: 12, back: 2, window: 1.6, heal: 0.5, safe: 0.4 },
 
   // 씨앗: 멜리사의 기본 공격. 씨앗에 맞아 쓰러진 자리에 식인꽃이 핀다. 엘리트와 보스는 tough번 맞을 때마다 곁에 핀다
   seed:     { type: 'magic', element: 'none', interval: 1.3, rate: 1.05, reach: 340, speed: 430, size: 9, tough: 4 },
@@ -759,9 +760,9 @@ const CONFIG = {
     rewind: [
       {},
       { faster: 0.2, text: '쿨타임 20% 감소' },
-      { blast: 2.5,  text: '돌아올 때 떠난 자리와 돌아온 자리에서 시계가 터집니다' },
+      { leave: 1,    text: '떠난 자리에서도 종이 크게 울립니다' },
       { heal: 0.25,  text: '잃은 체력의 75%를 되찾습니다' },
-      { faster: 0.25, blast: 1.5, text: '쿨타임이 45%까지 줄고 폭발 피해가 늘어납니다' },
+      { faster: 0.25, damage: 0.4, text: '쿨타임이 25% 더 줄고 종소리 피해 40% 증가' },
     ],
     seed: [
       {},
@@ -957,7 +958,7 @@ const CONFIG = {
     shadowlord: { name: '그림자 군주', goals: { level: 10, cuts: 60 }, look: 'shadow', bonus: 0.05, linger: 5, every: 0.8, echo: 1.2 },
     // 환영 검객: 표식 3개를 터뜨리면 대시가 하나 돌아온다. 한 번 돌아온 뒤 renew초 동안은 다시 돌아오지 않는다
     phantom:   { name: '환영 검객', goals: { level: 10, brand: 3 }, look: 'phantom', bonus: 0.05, renew: 5.5 },
-    // 자정의 종지기: 종소리에 맞은 몬스터의 시간이 hush초 멈춘다. 엘리트와 보스는 hushBig만큼 느려진다
+    // 자정의 종지기: 종소리에 맞은 몬스터가 밀려난 뒤 hush초 멈춘다. 엘리트와 보스는 hushBig만큼 느려진다
     tollkeeper: { name: '자정의 종지기', goals: { level: 10, tolls: 60 }, look: 'midnight', bonus: 0.2, hush: 1, hushBig: 0.4 },
     // 태엽 폭주: 처치하면 kick, 엘리트와 보스를 맞히면 nudge만큼 바늘이 빨라진다. limit배가 되면 시계 안이 터지고(blow) slack배에서 다시 시작한다
     // 느린 동안에는 바늘이 두껍고 피해가 크다 (slack일 때 thick만큼)
@@ -1070,3 +1071,6 @@ Object.assign(CONFIG, {
 });
 CONFIG.order = CONFIG.order.filter(id => !CONFIG.hidden.includes(id));
 for (const tier of Object.values(CONFIG.tiers)) tier.heroes = tier.heroes.filter(id => !CONFIG.hidden.includes(id));
+// 캐릭터는 등급순으로 놓는다: 처음부터 있는 캐릭터, 희귀, 영웅, 전설. 같은 등급은 위의 order 순서. made는 바꾸기 전 순서 (일일 상점이 쓴다)
+CONFIG.made = CONFIG.order;
+CONFIG.order = [...CONFIG.starters, ...Object.values(CONFIG.tiers).flatMap(t => CONFIG.made.filter(id => t.heroes.includes(id)))];

@@ -44,10 +44,12 @@ const Cloud = (() => {
     note('cloud-rev', doc.rev); note('cloud-dirty', null);
   }
   // 양쪽에서 산 의상과 장식을 모두 가진 기록. 한쪽 기록만 쓰더라도 산 것은 사라지지 않게 한다 (early에 넣으면 tidy가 가진 캐릭터에게 옮긴다)
+  // 이벤트는 더 많이 깬 쪽을 쓴다
+  const bestEvent = (a = {}, b = {}) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, { wins: Math.max(a[k]?.wins || 0, b[k]?.wins || 0), steps: (a[k]?.steps || 0) | (b[k]?.steps || 0) }]));
   function withLooks(d, other) {
     const early = {};
     for (const { wallet: w } of [d, other]) for (const id of CONFIG.order) early[id] = [...(early[id] || []), ...(w.heroes[id]?.looks || []), ...(w.early[id] || [])];
-    return tidyOwn({ ...d, wallet: { ...d.wallet, early, profile: { ...d.wallet.profile, have: [...d.wallet.profile.have, ...other.wallet.profile.have] } } });
+    return tidyOwn({ ...d, wallet: { ...d.wallet, early, profile: { ...d.wallet.profile, have: [...d.wallet.profile.have, ...other.wallet.profile.have] }, event: bestEvent(d.wallet.event, other.wallet.event) } });
   }
   function settle() {
     if (!known || busy) return;

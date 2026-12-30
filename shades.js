@@ -78,6 +78,9 @@ const SHADES = {
     if (this.result) return;
     if (d.won) { p.hurt = Math.max(p.hurt, .2); this.flare('wave', p.x, p.y, { r: 44, ink: this.tone(GLOW.scarlet) }); }
     else if (d.owed) this.playerHit(d.owed);
+    if (this.result) return;
+    this.safeTill = Math.max(this.safeTill, this.time_ + CONFIG.shade.safe); // 끝난 뒤 잠깐 피해를 받지 않는다 (ults.js의 immune)
+    this.flare('haven', p.x, p.y, { on: p, r: 32, ink: this.tone(GLOW.shade), life: CONFIG.shade.safe });
   },
   refill(dt) { // 모아 둔 대시가 가득 차지 않았으면 하나씩 다시 찬다
     if (this.steps >= CONFIG.shade.most) return void (this.activeIn = 0);

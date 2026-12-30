@@ -19,6 +19,7 @@ const HEROES3 = {
     this.clock = { long: -Math.PI / 2, short: -Math.PI / 2, third: 0, gap: 0, echo: 0, wind: 1 };
     this.steppedAt = -9;  // 루벤: 마지막으로 대시한 시간
     this.past = [];       // 루벤: 지난 몇 초의 자리와 체력
+    this.safeTill = 0;    // 루벤: 되감은 뒤 이때까지 피해를 받지 않는다 (ults.js의 immune)
     for (const f of this.garden || []) f.o.destroy();
     this.garden = [];     // 멜리사의 식인꽃
     this.spare = 0;       // 멜리사: 돌아온 씨앗
@@ -61,6 +62,8 @@ const HEROES3 = {
     const p = this.player, c = CONFIG.hands, k = this.clock;
     this.past.push({ t: this.time_, x: p.x, y: p.y, hp: p.hp });
     while (this.past.length > 1 && this.past[0].t < this.time_ - CONFIG.rewind.back) this.past.shift();
+    this.shoving(dt);
+    for (const g of this.goblins) if (g.hold && this.time_ >= g.hold.at) { const { time, slow } = g.hold; g.hold = null; if (g.hp > 0 && !g.z) this.halt(g, time, slow); }
     if (k.burst) { this.unwind(); if (this.result) return; } // 처치를 세는 중에 터지지 않도록 다음 프레임에 터뜨린다
     if (this.ult?.job === 'mainspring') return; // 바늘 열두 개가 대신 돈다
     const step = TAU * dt * this.pace() * k.wind, r = this.clockSize(), heft = this.heft(), damage = this.damage('hands') * heft, half = c.half * heft * (1 + this.stats.range);
@@ -96,12 +99,54 @@ const HEROES3 = {
     this.flare('toll', p.x, p.y, { on: p, r, ink: this.inkOf('bell') });
     sound('bell');
     for (const g of this.within(p.x, p.y, r)) {
-      this.halt(g, Math.max(this.sk('bell', 'stun'), this.perk('hush')), this.perk('hushBig'));
       this.strike(g, damage, Math.atan2(g.y - p.y, g.x - p.x), .5, 'bell');
       if (this.result) return;
+      this.hushLater(g);
     }
     this.countSweep(before);
     this.shake = Math.max(this.shake, 3);
+  },
+  // 종소리에 맞은 몬스터는 다 밀려난 다음에 멈춘다
+  hushLater(g) {
+    const time = Math.max(this.sk('bell', 'stun'), this.perk('hush')), lag = .4;
+    if (!time || g.hp <= 0) return;
+    if (!g.big) g.stun = Math.max(g.stun, lag); // 밀려나는 동안 걸어오지 않는다
+    g.hold = { at: this.time_ + lag, time, slow: this.perk('hushBig') };
+  },
+  // 되감기의 큰 종소리: 원 안의 몬스터를 모두 다치게 하고 원 밖으로 밀어낸다
+  greatToll(x, y, r, ink) {
+    const { arena } = CONFIG, damage = this.damage('rewind');
+    this.flare('scorch', x, y, { r, ink });
+    this.flare('toll', x, y, { r, ink });
+    this.flare('wave', x, y, { r: r * 1.15, ink });
+    for (const g of this.within(x, y, r)) {
+      const a = Math.atan2(g.y - y, g.x - x), far = r + g.r + 10;
+      this.strike(g, damage, a, 1, 'rewind');
+      if (this.result) return;
+      if (g.hp <= 0) continue;
+      // 공격을 준비하거나 돌진하는 큰 몬스터는 밀지 않는다. 바닥의 위험 표시와 어긋나면 피할 수 없다
+      if (!g.big || (['chase', 'rest'].includes(g.state) && !g.mark && !g.line && !g.cone)) {
+        // 맵 끝에 막히면 가장 가까운 열린 방향으로 민다
+        let to = null;
+        for (let i = 0; i < 24 && !to; i++) {
+          const q = spot(x, y, a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 24, far);
+          if (q.x >= g.r && q.y >= g.r && q.x <= arena.width - g.r && q.y <= arena.height - g.r) to = q;
+        }
+        to ||= spot(x, y, a, far);
+        g.vx = g.vy = 0;
+        g.shove = { x, y, a, turn: Math.atan2(Math.sin(Math.atan2(to.y - y, to.x - x) - a), Math.cos(Math.atan2(to.y - y, to.x - x) - a)), from: Math.hypot(g.x - x, g.y - y), far, age: 0 };
+        if (!g.big) g.stun = Math.max(g.stun, .6);
+      }
+      this.hushLater(g);
+    }
+  },
+  // 밀려나는 몬스터를 원 밖까지 옮긴다. 벽 쪽이면 원을 따라 돌아 나간다
+  shoving(dt) {
+    for (const g of this.goblins) if (g.shove) {
+      const v = g.shove, k = settle(Math.min(1, (v.age += dt) / .35)), q = spot(v.x, v.y, v.a + v.turn * k, v.from + (v.far - v.from) * k);
+      g.x = q.x; g.y = q.y; g.vx = g.vy = 0;
+      if (v.age >= .35 || g.z) g.shove = null;
+    }
   },
   // 시간을 멈춘다. 엘리트와 보스는 slow만큼 느려진다
   halt(g, time, slow) {
@@ -130,9 +175,9 @@ const HEROES3 = {
   // 되감기: 대시한 뒤 잠깐 동안 대시를 한 번 더 누르면 지난 자리로 돌아간다
   canRewind() { return !!this.stats.rewind && !this.wait.rewind && !this.player.dash && !this.ult?.still && !this.result && !this.choices && this.time_ - this.steppedAt < CONFIG.rewind.window; },
   turnBack() {
-    const p = this.player, was = this.past[0], c = CONFIG.rewind, from = { x: p.x, y: p.y }, lost = was.hp - p.hp, ink = this.inkOf('rewind'), r = c.blast * this.reachRate();
+    const p = this.player, was = this.past[0], c = CONFIG.rewind, from = { x: p.x, y: p.y }, lost = was.hp - p.hp, ink = this.inkOf('rewind'), r = this.clockSize(), before = this.kills;
     p.x = was.x; p.y = was.y; p.yank = null;
-    p.hurt = Math.max(p.hurt, .5);
+    this.safeTill = this.time_ + c.safe;
     this.steppedAt = -9; this.past = [];
     this.wait.rewind = this.cooldown('rewind');
     const back = lost > 0 ? this.mend(Math.round(lost * (c.heal + this.sk('rewind', 'heal')))) : 0;
@@ -140,11 +185,11 @@ const HEROES3 = {
     sound('rewind');
     this.flare('rewound', from.x, from.y, { to: { x: p.x, y: p.y }, ink });
     this.flare('dial', p.x, p.y, { r: 56, ink });
-    const more = this.sk('rewind', 'blast'), before = this.kills;
-    if (more) for (const q of [from, was]) {
-      this.flare('toll', q.x, q.y, { r, ink });
-      for (const g of this.within(q.x, q.y, r)) { this.strike(g, this.damage('hands') * more, Math.atan2(g.y - q.y, g.x - q.x), 1.2, 'rewind'); if (this.result) return; }
-    }
+    this.flare('haven', p.x, p.y, { on: p, r: 34, ink });
+    this.shake = Math.max(this.shake, 9); this.freeze = .05; sound('bell'); sound('explode');
+    if (this.sk('rewind', 'leave')) { this.greatToll(from.x, from.y, r, ink); if (this.result) return; }
+    this.greatToll(p.x, p.y, r, ink);
+    if (this.result) return;
     this.countSweep(before);
   },
   drawClock() {
@@ -471,6 +516,12 @@ Object.assign(PAINT, {
     pen.lineStyle(DOT * 2, f.ink[1], s).strokeCircle(x, y - 6, r).lineStyle(DOT * 1.2, f.ink[3], s).strokeCircle(x, y - 6, r - 4);
     for (let i = 0; i < 12; i++) { const p = spot(x, y - 6, TAU * i / 12, r - 7), q = spot(x, y - 6, TAU * i / 12, r - 13); pen.lineBetween(p.x, p.y, q.x, q.y); }
     for (const [b, d] of [[a, .8], [a / 3, .5]]) { const q = spot(x, y - 6, b, r * d); pen.lineStyle(DOT * 2, f.ink[2], s).lineBetween(x, y - 6, q.x, q.y); }
+  } },
+  // 되감은 뒤 피해를 받지 않는 동안 몸을 감싸는 시계 고리. 끝나 갈수록 눈금이 꺼진다
+  haven: { life: CONFIG.rewind.safe, light: [1.6, .6], over(pen, f, k, x, y) {
+    const r = f.r * settle(ramp(k, 0, .15)), left = 1 - k;
+    pen.lineStyle(DOT * 1.6, f.ink[2], .9).strokeCircle(x, y - 14, r).lineStyle(DOT, f.ink[3], .7).strokeCircle(x, y - 14, r - 5);
+    for (let i = 0; i < 12; i++) if (i / 12 < left) { const q = spot(x, y - 14, TAU * i / 12 - Math.PI / 2, r); star(pen, q.x, q.y, i % 3 ? 5 : 9, f.ink[3], 0); }
   } },
   rewound: { life: .5, over(pen, f, k) {
     const a = Math.atan2(f.to.y - f.y, f.to.x - f.x), d = Math.hypot(f.to.x - f.x, f.to.y - f.y), n = 14;

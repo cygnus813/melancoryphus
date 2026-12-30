@@ -460,7 +460,7 @@ const ULTS = {
   // 궁극기의 효과를 묻는 곳
   boon(name) { return this.ult?.c[name] || 0; },
   // 피해를 받지 않는 동안: 방패 돌진, 질풍 난무, 뇌전 질주의 대시
-  get immune() { const { dash } = this.player; return !!(dash?.safe || dash?.won || this.ult?.still || (dash && this.boon('dash'))); },
+  get immune() { const { dash } = this.player; return !!(dash?.safe || dash?.won || this.ult?.still || this.time_ < this.safeTill || (dash && this.boon('dash'))); },
   // 성역 안에 있는지
   get sheltered() { const u = this.ult; return !!u?.c.guard && inside(this.player, u.x, u.y, u.c.radius); },
 

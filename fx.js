@@ -326,7 +326,7 @@ const FX = {
     this.lit = 0;
     this.drawUlt();
     this.marks = this.marks.filter(m => {
-      const f = PAINT[m.kind ||= m.cone ? 'cone' : m.points ? 'thunder' : 'ring'], k = (m.age += dt) / f.life;
+      const f = PAINT[m.kind ||= m.cone ? 'cone' : m.points ? 'thunder' : 'ring'], k = (m.age += dt) / (m.life || f.life);
       if (k >= 1) return false;
       m.ink ||= GLOW.electric; m.seed ??= 1;
       const { x, y } = m.on || m;
