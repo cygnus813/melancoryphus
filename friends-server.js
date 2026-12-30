@@ -6,13 +6,23 @@ function firebaseFriends(db, uid) {
   const pairs = async () => (await FB.getDocs(FB.query(FB.collection(db, 'friends'), FB.where('who', 'array-contains', uid), FB.limit(200)))).docs.map(d => d.data()).map(d => ({ uid: d.who.find(u => u !== uid), state: d.state === 'yes' ? 'friend' : d.from === uid ? 'sent' : 'asked' }));
   // 헷갈리는 글자(0, O, 1, I, L)를 뺀 31글자에서 고르게 뽑는다
   const freshCode = () => { const set = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let code = ''; while (code.length < 8) for (const b of crypto.getRandomValues(new Uint8Array(16))) if (b < 248 && code.length < 8) code += set[b % 31]; return code; };
+  // 요청을 적는다. by는 그 사람을 어떻게 알았는지: { code } 또는 { room }. 규칙이 확인한다
+  const request = (other, by) => FB.runTransaction(db, async t => {
+    const had = await t.get(pair(other)), d = had.exists() && had.data();
+    if (!d) { t.set(pair(other), { who: [uid, other].sort(), from: uid, state: 'ask', ...by, at: now() }); return 'ok'; }
+    if (d.state === 'yes') return 'friend';
+    if (d.from === uid) return 'sent';
+    t.update(pair(other), { state: 'yes', at: now() });
+    return 'now';
+  });
   return {
     uid, pairs,
     me: () => data(person(uid)),
     // 나와 사이가 있는 사람들: [{ uid, state: 'friend' 친구 | 'asked' 받은 요청 | 'sent' 보낸 요청, nick, title, frame, face }]
     async all() {
-      const list = await pairs(), cards = await Promise.all(list.map(p => data(person(p.uid)).catch(e => { if (e?.code === 'permission-denied') return null; throw e; }))); // 읽는 사이에 끊었으면 명함을 볼 수 없다
-      return list.map((p, i) => cards[i] && { ...p, nick: cards[i].nick, title: cards[i].title, frame: cards[i].frame, face: cards[i].face }).filter(Boolean);
+      const list = await pairs(), cards = await Promise.all(list.map(p => data(person(p.uid)).catch(e => { if (e?.code === 'permission-denied') return 'gone'; throw e; }))); // 읽는 사이에 끊었으면 명함을 볼 수 없다
+      // 순위표에서 요청한 사람은 아직 친구 화면을 연 적이 없어 명함이 없을 수 있다
+      return list.map((p, i) => { const c = cards[i] || { nick: '아직 확인 안 한 사람' }; return c !== 'gone' && { ...p, nick: c.nick, title: c.title || '', frame: c.frame || '', face: c.face || '' }; }).filter(Boolean);
     },
     // 내 명함을 올린다. 코드가 없거나 renew면 새 코드를 만들고 전 코드는 지운다. 코드를 돌려준다
     put: (card, renew = false) => FB.runTransaction(db, async t => {
@@ -25,16 +35,10 @@ function firebaseFriends(db, uid) {
     async ask(code) {
       const other = (await data(codeAt(code)))?.uid;
       if (!other) return 'none';
-      if (other === uid) return 'self';
-      return FB.runTransaction(db, async t => {
-        const had = await t.get(pair(other)), d = had.exists() && had.data();
-        if (!d) { t.set(pair(other), { who: [uid, other].sort(), from: uid, state: 'ask', code, at: now() }); return 'ok'; }
-        if (d.state === 'yes') return 'friend';
-        if (d.from === uid) return 'sent';
-        t.update(pair(other), { state: 'yes', at: now() });
-        return 'now';
-      });
+      return other === uid ? 'self' : request(other, { code });
     },
+    // 경쟁전의 같은 방에 있는 사람에게는 코드 없이 요청한다
+    askIn: (room, other) => request(other, { room }),
     accept: other => FB.runTransaction(db, async t => {
       const had = await t.get(pair(other));
       if (!had.exists()) throw { code: 'gone' }; // 상대가 요청을 거두었다
@@ -45,8 +49,8 @@ function firebaseFriends(db, uid) {
     async clear() {
       let own;
       try { own = await data(person(uid)); } catch (e) { if (e?.code === 'permission-denied') return; throw e; } // 친구 규칙을 게시하기 전이면 지울 것도 없다
+      for (const p of await pairs()) await FB.deleteDoc(pair(p.uid)); // 명함이 없어도 받은 요청은 있을 수 있다
       if (!own) return;
-      for (const p of await pairs()) await FB.deleteDoc(pair(p.uid));
       const all = FB.writeBatch(db);
       all.delete(person(uid)); all.delete(codeAt(own.code));
       await all.commit();

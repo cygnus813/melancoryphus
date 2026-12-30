@@ -14,6 +14,13 @@ const EFFECTS = {
   // 녹스의 단검. 전직하면 색이 바뀐다
   ...Object.fromEntries(Object.entries({ knife: ['#ffffff', '#c3d0e0', '#8b9bb3', '#f7c948', '#e02c3a'], knifeShadow: ['#ffffff', '#b9b4ff', '#5a50d8', '#8f86ff', '#2b2a6a'], knifePhantom: ['#ffffff', '#ffd0c4', '#ff5a50', '#dfe3f0', '#9c1a30'] })
     .map(([key, [w, W, x, y, r]]) => [key, { ink: { w, W, x, y, r }, art: ['..y.......', '..yWWWWw..', 'rryWWWWWWw', '..yxxxxx..', '..y.......'] }])),
+  // 오르반의 칼: 땅에 박힌 것과 날아가는 것
+  bladeStuck: { ink: { g: '#c6d2e0', G: '#ffffff', q: '#8294ae', y: '#ffd75e', Y: '#b9862e', b: '#5a4030' }, art: ['..y..', '..b..', '..b..', 'yyyYY', '.GGg.', '.Ggq.', '.Ggq.', '.Ggq.', '.Ggq.', '.Ggq.'] },
+  bladeFly: { ink: { g: '#c6d2e0', G: '#ffffff', q: '#8294ae', y: '#ffd75e', Y: '#b9862e', b: '#5a4030' }, art: ['...Y........', '...Ygqqqqqq.', 'ybbyGggggggg', '...yGGGGGGG.', '...y........'] },
+  // 마르타의 관. 전직하면 색이 바뀐다
+  casket: { ink: { a: '#5c3a34', A: '#8a5a48', n: '#38221f', y: '#ffd75e', Y: '#b9862e', k: '#1a1016' }, art: ['...kkkkkkkk...', '..kAAAAAAank..', '.kAAaaaaaaank.', '.kAaaayyaaank.', 'kAaaaayYaaaank', 'kAaayyyyyyaank', 'kAaayYyYYYaank', 'kAaaaayYaaaank', '.kAaaayYaaank.', '.kAaaayYaaank.', '.kAaaayYaaank.', '..kAaaaaaank..', '..kAaaaaaank..', '..kAaaaaaank..', '...kAaaaank...', '...kAaaaank...', '...kAnnnnnk...', '....kkkkkk....'] },
+  casketJade: { ink: { a: '#2f6a64', A: '#58a898', n: '#1a4040', y: '#ffd75e', Y: '#b9862e', k: '#1a1016' }, art: ['...kkkkkkkk...', '..kAAAAAAank..', '.kAAaaaaaaank.', '.kAaaayyaaank.', 'kAaaaayYaaaank', 'kAaayyyyyyaank', 'kAaayYyYYYaank', 'kAaaaayYaaaank', '.kAaaayYaaank.', '.kAaaayYaaank.', '.kAaaayYaaank.', '..kAaaaaaank..', '..kAaaaaaank..', '..kAaaaaaank..', '...kAaaaank...', '...kAaaaank...', '...kAnnnnnk...', '....kkkkkk....'] },
+  casketIvory: { ink: { a: '#cfc6dc', A: '#ffffff', n: '#9488ac', y: '#e0a83c', Y: '#9a6a1c', k: '#1a1016' }, art: ['...kkkkkkkk...', '..kAAAAAAank..', '.kAAaaaaaaank.', '.kAaaayyaaank.', 'kAaaaayYaaaank', 'kAaayyyyyyaank', 'kAaayYyYYYaank', 'kAaaaayYaaaank', '.kAaaayYaaank.', '.kAaaayYaaank.', '.kAaaayYaaank.', '..kAaaaaaank..', '..kAaaaaaank..', '..kAaaaaaank..', '...kAaaaank...', '...kAaaaank...', '...kAnnnnnk...', '....kkkkkk....'] },
   // 모루의 주인의 모루
   anvil: { ink: { w: '#fff0cc', G: '#a89c98', g: '#7c706e', q: '#544a4c', k: '#2c2428', o: '#ff9a3c', y: '#ffd75e' }, art: ['..wwwwwwwwwwwwww', 'wwGGGGGGGGGGGGGq', '.GggggggoyogggqK'.replace('K', 'q'), '..qqggggyoygqqq.', '....kqggggqk....', '.....qgggqk.....', '.....qgggqk.....', '....qGgggggqk...', '...GGgggggggqk..', '..qqqqqqqqqqqkk.'] },
   // 멜리사의 씨앗과 식인꽃
@@ -65,7 +72,7 @@ const EFFECTS = {
   potion: { ink: GLASS, art: ['..kkK..', '..gGG..', '..g.G..', '.gg..G.', 'gwrrrrG', 'gprrrRG', 'gprrrRG', '.grRRG.', '..GGG..'] },
   potionBig: { ink: GLASS, art: ['...kkkK...', '...kkKK...', '...gggG...', '...g..G...', '..gw...G..', '.gw.....G.', 'gwprrrrrRG', 'gppprrrrRG', 'gpprrrrRRG', 'gprrrrrRRG', '.grrrRRRG.', '..gGGGGG..'] },
 };
-const FLYING = { dagger: 'knife', flask: 'vial', dart: 'bolt', power: 'power', spirit: 'wisp' }; // 이름이 다른 스킬의 그림
+const FLYING = { blade: 'bladeFly', dagger: 'knife', flask: 'vial', dart: 'bolt', power: 'power', spirit: 'wisp' }; // 이름이 다른 스킬의 그림
 
 function effectTextures(s) {
   for (const key in EFFECTS) {

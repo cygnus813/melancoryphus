@@ -13,7 +13,7 @@ const CONFIG = {
   },
 
   // 캐릭터 화면에 보이는 순서
-  order: ['johnson', 'jaina', 'gareth', 'nick', 'eleanor', 'mary', 'lena', 'iris', 'corvo', 'nox', 'ruben', 'melissa', 'nerissa', 'gunter'],
+  order: ['johnson', 'jaina', 'gareth', 'nick', 'eleanor', 'mary', 'lena', 'iris', 'corvo', 'nox', 'ruben', 'melissa', 'nerissa', 'gunter', 'orban', 'marta', 'dallae'],
   // 아직 내놓지 않은 캐릭터. 여기에 적으면 캐릭터 목록, 상자, 의상에서 모두 빠진다. 비우면([]) 다시 나온다
   hidden: [],
   // 캐릭터: 시작 스탯과 속성, 직업. 직업은 캐릭터마다 하나로 정해져 있다
@@ -60,6 +60,15 @@ const CONFIG = {
     gunter: { name: '군터', element: 'fire', job: 'blacksmith',
       strength: 12, health: 10, speed: 6, magic: 0, defense: 1, haste: 0,
       text: '느리지만 묵직한 망치로 땅을 내리칩니다. 칠수록 망치가 달아올라 세지고, 끝까지 달아오르면 불기둥이 솟습니다.' },
+    orban: { name: '오르반', element: 'none', job: 'gravekeeper',
+      strength: 6.9, health: 7, speed: 8, magic: 0, defense: 0, haste: 0,
+      text: '던진 칼이 땅에 박혀 남습니다. 대시하면 모든 칼이 돌아오며 길에 있는 몬스터를 벱니다.' },
+    marta: { name: '마르타', element: 'none', job: 'undertaker',
+      strength: 10.4, health: 13, speed: 6.5, magic: 0, defense: 1, haste: 0,
+      text: '사슬에 묶인 관을 끌고 다닙니다. 방향을 틀면 관이 크게 휘둘리고, 빠르게 움직이는 관일수록 아픕니다.' },
+    dallae: { name: '달래', element: 'none', job: 'maskdancer',
+      strength: 6.6, health: 7, speed: 7, magic: 0, defense: 0, haste: 0,
+      text: '탈을 바꿔 쓰며 싸웁니다. 백정탈은 크게 베고, 각시탈은 바람으로 밀어내고, 양반탈은 호통으로 몬스터를 묶습니다.' },
   },
   starters: ['johnson', 'jaina'], // 처음부터 쓸 수 있는 캐릭터. 나머지는 잠겨 있다 (상점의 상자에서 나온다)
   plainBonus: 0.2,       // 일반 속성: 모든 피해 +20%
@@ -121,6 +130,18 @@ const CONFIG = {
     blacksmith: { name: '지옥 대장장이', type: 'physical', bonus: 0.2, skills: ['hammer', 'pillar', 'slag'], start: ['hammer', 'pillar'], learn: 'slag', focus: ['hammer', 'pillar', 'slag'], active: 'shoulder',
       promotions: ['furnace', 'anvilmaster'],
       text: '망치로 땅을 내리쳐 몬스터를 한꺼번에 다치게 합니다. 대시하면 몬스터를 어깨로 밀쳐 냅니다.' },
+    // 칼무덤지기: 오르반
+    gravekeeper: { name: '칼무덤지기', type: 'physical', bonus: 0.2, skills: ['blade', 'recall', 'hum'], start: ['blade', 'recall'], learn: 'hum', focus: ['blade', 'recall', 'hum'],
+      promotions: ['swordlord', 'greatblade'],
+      text: '칼을 던져 땅에 꽂아 두고, 대시로 한꺼번에 불러들입니다. 멀리 있던 칼일수록 세게 벱니다.' },
+    // 장의사: 마르타
+    undertaker: { name: '장의사', type: 'physical', bonus: 0.2, skills: ['coffin', 'snatch', 'bury'], start: ['coffin', 'snatch'], learn: 'bury', focus: ['coffin', 'snatch', 'bury'],
+      promotions: ['gravelady', 'lastrite'],
+      text: '걷는 쪽의 반대로 관이 끌려옵니다. 방향을 자주 틀어 관을 휘두르세요. 대시하면 관이 크게 돕니다.' },
+    // 탈춤꾼: 달래
+    maskdancer: { name: '탈춤꾼', type: 'physical', bonus: 0.2, skills: ['mask', 'swap', 'overlay'], start: ['mask', 'swap'], learn: 'overlay', focus: ['mask', 'swap', 'overlay'],
+      promotions: ['jester', 'oni'],
+      text: '몬스터를 쓰러뜨리거나 시간이 지나면 다음 탈로 바뀝니다. 다음 탈은 머리 위에 보입니다.' },
     mage:    { name: '마법사', type: 'magic', bonus: 0.2, skills: ['bolt', 'element', 'ward'], learn: 'element',
       element: { fire: 'fireball', electric: 'electric' }, promotions: { fire: ['pyro', 'elementalist'], electric: ['storm', 'elementalist'] },
       intervals: { bolt: 1.5 }, rates: { bolt: 0.75 },
@@ -261,6 +282,34 @@ const CONFIG = {
   shoulder: { type: 'physical', element: 'none', interval: 4.5, rate: 1, speed: 720, time: 0.2, size: 30 },
   // 모루: 모루의 주인. 대시가 끝난 자리에 most개까지, time초 동안 선다. near 안에서 망치를 치면 wave 안의 몬스터가 모두 다친다
   anvil:    { type: 'physical', element: 'none', rate: 0.9, wave: 135, near: 190, most: 2, time: 12 },
+
+  // 칼 던지기: 오르반의 기본 공격. 몬스터를 꿰뚫고 past만큼 더 날아가 땅에 박힌다. most자루까지 남고, 넘치면 오래된 칼부터 사라진다
+  blade:    { type: 'physical', element: 'none', interval: 1.2, rate: 0.78, reach: 330, speed: 760, size: 14, past: 45, spread: 0.32, most: 8 },
+  // 불러들이기: 대시하면 박힌 칼이 돌아온다. 멀리서 온 칼일수록 피해가 는다(full만큼 멀면 far만큼). 멀어도 time초쯤이면 닿는다
+  recall:   { type: 'physical', element: 'none', rate: 0.85, speed: 1000, time: 0.5, size: 16, far: 1, full: 420, many: 5 },
+  // 칼의 울림: 박힌 칼마다 radius 안을 벤다. 칼이 겹치면 한 자루마다 more씩, stack번까지 세진다
+  hum:      { type: 'physical', element: 'none', interval: 1, rate: 0.24, radius: 62, more: 0.25, stack: 3 },
+  // 도는 칼: 만검의 주인. 몬스터 하나는 every초에 한 번만 다친다
+  ringed:   { type: 'physical', element: 'none', rate: 0.65, radius: 78, size: 14, turn: 1.1, every: 0.3 },
+  // 거대한 칼: 거검의 계승자. 돌아온 칼 하나마다 피해(more), 길이(longer), 너비(wider)가 는다
+  titan:    { type: 'physical', element: 'none', rate: 0.8, more: 0.45, reach: 300, long: 130, longer: 14, half: 34, wider: 4, windup: 0.28 },
+
+  // 끌려오는 관: 마르타의 기본 공격. 피해는 관의 빠르기에 따라 least에서 top배(fast일 때 1배). 몬스터 하나는 gap초에 한 번만 다친다
+  // pull은 뒤쪽으로 끌려오는 힘, drag는 잦아드는 정도, reach는 사슬의 길이. interval마다, 관이 느리면 스스로 한 바퀴(spin의 빠르기) 휘두른다
+  coffin:   { type: 'physical', element: 'none', interval: 2, rate: 1.05, reach: 100, size: 26, fast: 480, least: 0.35, top: 1.7, gap: 0.4, pull: 26, drag: 4.2, spin: 9 },
+  // 잡아채기: 대시하면 관이 반 바퀴 크게 돈다
+  snatch:   { type: 'physical', element: 'none', rate: 1.2, spin: 13 },
+  // 입관: 관으로 need마리를 쓰러뜨리면 뚜껑이 열리며 터진다. 큰 몬스터는 다섯으로 친다. 보스는 체력 1%를 깎을 때마다 boss만큼 찬다
+  bury:     { type: 'physical', element: 'none', rate: 3, need: 20, blast: 135, boss: 1.2 },
+  // 유령: 관의 갈림길 "열린 뚜껑"
+  wraith:   { type: 'physical', element: 'none', rate: 0.6, every: 0.6, time: 4, speed: 190, sight: 260, most: 8 },
+  // 탈 공격: 달래의 기본 공격. 백정탈은 reach 안을 angle만큼 베고(cut), 각시탈은 gust까지 바람을 보내고(blow), 양반탈은 shout 안에 호통친다(scold)
+  // hush초 동안 묶고, 엘리트와 보스는 hushBig만큼 느려진다
+  mask:     { type: 'physical', element: 'none', interval: 1.25, rate: 1, reach: 118, angle: 150, cut: 1.25, gust: 250, gustHalf: 0.55, blow: 0.85, shout: 135, scold: 0.85, hush: 0.6, hushBig: 0.25 },
+  // 탈 바꾸기: need마리를 쓰러뜨리거나 time초가 지나면. rush초는 바꾼 뒤 빨라지는 시간
+  swap:     { type: 'physical', element: 'none', need: 15, time: 10, rush: 4 },
+  // 덧쓰기: 탈이 바뀔 때 앞 탈의 공격이 size배 크게 한 번 더 나간다
+  overlay:  { type: 'physical', element: 'none', rate: 1.8, size: 1.45 },
 
   // 타격감
   feel: {
@@ -500,8 +549,8 @@ const CONFIG = {
   // 캐릭터 등급. dupe: 이미 있는 캐릭터가 나오면 바뀌는 영혼석 수
   tiers: {
     rare:   { name: '희귀', heroes: ['nick', 'eleanor', 'iris', 'ruben', 'gunter'], dupe: 30 },
-    epic:   { name: '영웅', heroes: ['gareth', 'mary', 'corvo', 'melissa'], dupe: 40 },
-    legend: { name: '전설', heroes: ['lena', 'nox', 'nerissa'], dupe: 50 },
+    epic:   { name: '영웅', heroes: ['gareth', 'mary', 'corvo', 'melissa', 'orban', 'dallae'], dupe: 40 },
+    legend: { name: '전설', heroes: ['lena', 'nox', 'nerissa', 'marta'], dupe: 50 },
   },
   // 상자: hero는 등급별 캐릭터 확률, souls(영혼석)와 silver(은실)는 [확률, 개수]. 확률을 모두 더하면 1
   // any: 등급을 나누지 않고 상자의 모든 캐릭터 중 하나가 나올 확률. 이미 있으면 그 캐릭터의 영혼석 again개 (강화를 마쳤으면 다른 캐릭터의 것)
@@ -547,6 +596,9 @@ const CONFIG = {
       melissa: { skills: ['flower'], reach: 0.1, text: '식인꽃이 무는 거리 10% 증가' },
       nerissa: { skills: ['tide'], faster: 0.1, text: '대시가 10% 빨리 참' },
       gunter:  { skills: ['pillar'], damage: 0.15, text: '불기둥 피해 15% 증가' },
+      orban:   { skills: ['recall'], damage: 0.1, text: '불러들이기 피해 10% 증가' },
+      marta:   { skills: ['bury'], damage: 0.15, text: '입관 폭발 피해 15% 증가' },
+      dallae:  { skills: ['overlay'], damage: 0.15, text: '덧쓰기 피해 15% 증가' },
     } },
 
   // 궁극기 게이지: 전직한 뒤부터 차고 100이면 쓸 수 있다. bossHurt는 보스의 최대 체력 1%를 깎을 때마다
@@ -583,6 +635,14 @@ const CONFIG = {
     tidequeen: { name: '대홍수', type: 'magic', element: 'water', rate: 0.62, big: 0.9, time: 5, every: 0.4, radius: 320, slow: 0.5, bigSlow: 0.25, force: 95, last: 3.5, text: '5초 동안 물이 차올라 몬스터를 소용돌이로 끌어모으고, 마지막에 솟구칩니다' },
     abyssal:   { name: '크라켄', type: 'magic', element: 'water', rate: 2.1, big: 0.8, time: 4.2, every: 0.3, arms: 6, reach: 330, blast: 90, text: '4초 동안 거대한 촉수가 몬스터가 모인 곳을 내려칩니다' },
     furnace:   { name: '지옥 용광로', type: 'physical', element: 'fire', rate: 1.15, big: 0.8, time: 5, every: 0.22, reach: 300, blast: 88, text: '5초 동안 땅이 갈라지고 불기둥이 연달아 솟습니다. 끝나면 망치가 가득 달아오릅니다' },
+    // rate는 떨어지는 칼, homeRate는 끝날 때 돌아오는 칼의 피해. fall은 떨어지는 시간
+    swordlord: { name: '칼의 비', type: 'physical', element: 'none', rate: 1.1, homeRate: 0.45, big: 0.8, time: 4, every: 0.13, fall: 0.25, reach: 380, blast: 52, text: '4초 동안 하늘에서 칼이 쏟아져 박히고, 끝나면 한꺼번에 돌아옵니다' },
+    greatblade: { name: '무덤의 왕검', type: 'physical', element: 'none', rate: 5, ringRate: 1.1, big: 0.9, time: 3.6, delay: 0.6, gap: 0.6, rings: 5, reach: 420, blast: 170, wave: 230, text: '몬스터가 모인 곳에 거대한 칼이 떨어져 3초 동안 박힌 채 충격파를 냅니다' },
+    gravelady: { name: '관들의 원무', type: 'physical', element: 'none', rate: 1, big: 0.7, time: 5, count: 6, ring: 165, size: 34, turn: 1.5, every: 0.35, text: '5초 동안 관 여섯 개가 사슬에 묶여 주위를 크게 돕니다' },
+    // rise까지 솟고, close까지 pull 안의 몬스터를 빨아들이고, boom에 터진다
+    lastrite:  { name: '장례식', type: 'physical', element: 'none', rate: 7.5, big: 0.9, time: 2.9, rise: 0.5, close: 2, boom: 2.4, reach: 420, pull: 330, blast: 220, speed: 460, text: '거대한 관이 솟아 몬스터를 빨아들인 뒤 닫히고 터집니다' },
+    jester:    { name: '한마당', type: 'physical', element: 'none', rate: 1.4, big: 0.8, time: 6, every: 0.22, ring: 105, size: 1.1, text: '6초 동안 세 탈의 분신이 나와 함께 춤추며 공격합니다' },
+    oni:       { name: '도깨비 놀음', type: 'physical', element: 'none', rate: 4.2, big: 0.9, time: 2.9, delay: 0.7, gap: 0.75, bites: 3, reach: 460, blast: 200, text: '거대한 도깨비 탈이 나타나 세 번 물어뜯습니다' },
     // rings번 더 울린다. gap은 사이의 시간
     anvilmaster: { name: '하늘의 모루', type: 'physical', element: 'none', rate: 5, ringRate: 2.2, big: 0.9, time: 3, delay: 0.7, gap: 0.6, rings: 3, reach: 400, blast: 165, wave: 220, text: '몬스터가 모인 곳에 거대한 모루가 떨어지고, 세 번 더 울려 충격파를 냅니다' },
   },
@@ -598,7 +658,7 @@ const CONFIG = {
   decor: { title: { plain: 30, special: 50, epic: 90, legend: 150 }, other: { plain: 40, special: 70, epic: 120, legend: 200 } },
   // 날마다 파는 의상의 수, 하루 한 번 받는 은실
   // decor: 날마다 파는 장식의 수 (수식언, 프레임, 배경)
-  daily: { looks: 6, gift: 20, decor: { title: 4, frame: 3, back: 3 } },
+  daily: { looks: 6, gift: 20, decor: { title: 6, frame: 6, back: 5 } },
   // 기간 한정: from부터 to까지(달, 날. 두 날 모두 포함) 해마다 열린다. gift는 그동안의 선물
   // 새 시즌을 더하는 법: 여기에 한 줄을 넣고, skins.js의 의상에 season: '이름'을 적는다
   seasons: {
@@ -630,6 +690,20 @@ const CONFIG = {
   // 5레벨 갈림길: 스킬이 5레벨이 되면 둘 중 하나를 고른다. 한 판 동안 바꿀 수 없다
   // 효과의 숫자는 아래 skills와 같은 방식으로 더해진다. 새 스킬에 넣으려면 여기에 두 길을 적고 skills의 다섯째 줄을 FORK로 바꾼다
   forks: {
+    coffin: [
+      { name: '무거운 관', damage: 0.7, slow: 0.3, push: 1.6, text: '관이 느려지는 대신 피해가 70% 늘고, 몬스터를 멀리 튕겨 냅니다' },
+      { name: '열린 뚜껑', wraith: 1, text: '관이 지나간 자리에서 유령이 나와 가까운 몬스터에게 달려듭니다' },
+    ],
+    mask: [
+      // less: 덜 쓰러뜨려도 되는 수, sooner: 저절로 바뀌는 시간이 줄어드는 비율
+      { name: '빠른 장단', less: 5, sooner: 0.33, damage: 0.2, text: '탈이 5마리 더 빨리 바뀌고 피해 20% 증가' },
+      { name: '깊은 몰입', deep: 0.08, deepest: 0.64, text: '같은 탈을 쓰는 동안 1초마다 피해가 8%씩, 64%까지 오르고, 탈이 바뀌면 처음으로 돌아갑니다' },
+    ],
+    blade: [
+      // stick: 뽑을 때의 피해는 불러들이기의 몇 배인지
+      { name: '박힌 칼', stick: 2.6, text: '칼이 땅 대신 몬스터의 몸에 박혀 함께 움직이고, 불러들일 때 뽑히며 크게 다치게 합니다' },
+      { name: '세 갈래', fan: 3, damage: -0.75, text: '칼 세 자루를 부채꼴로 던집니다. 한 자루의 피해는 줄어듭니다' },
+    ],
     slash: [
       // every번 벨 때마다 검기(edge)를 날린다
       { name: '검기', every: 3, text: '3번 벨 때마다 큰 검기가 날아가 모두 꿰뚫습니다' },
@@ -704,6 +778,40 @@ const CONFIG = {
     tide: [
       { name: '쌍둥이 파도', twin: 0.8, text: '뒤쪽으로도 해일이 나갑니다. 뒤쪽 해일의 피해는 80%입니다' },
       { name: '높은 파도', wide: 0.7, slow: 0.35, damage: 0.35, haul: 1, text: '느리지만 훨씬 크고 35% 더 아픈 해일입니다. 엘리트도 밀어냅니다' },
+    ],
+    bell: [
+      { name: '메아리 종', again: 0.5, text: '종이 절반의 피해로 한 번 더 울립니다' },
+      // lone: 하나뿐일 때 늘어나는 피해. crowd마리가 되면 0이 된다
+      { name: '외로운 종', lone: 0.7, crowd: 9, text: '시계 안에 몬스터가 적을수록 종소리가 세집니다. 하나뿐이면 피해가 70% 늘어납니다' },
+    ],
+    rewind: [
+      // relic초 동안 남고, 바늘이 spin배로 돌며 share의 피해를 준다
+      { name: '남겨 둔 시계', relic: 3, spin: 2, share: 1, text: '되감으며 떠난 자리에 시계가 3초 동안 남아 바늘이 두 배로 빠르게 돕니다' },
+      // spring초에 한 번. floor: 살아난 뒤 적어도 남는 체력의 비율
+      { name: '마지막 태엽', spring: 180, floor: 0.3, text: '쓰러질 공격을 받으면 저절로 되감아 살아남습니다. 3분에 한 번만 됩니다' },
+    ],
+    stream: [
+      { name: '두 줄기', count: 1, text: '물줄기가 다른 쪽으로 하나 더 나갑니다' },
+      { name: '거센 물줄기', torrent: 0.4, text: '흠뻑 젖거나 촉수에 잡힌 몬스터에게 물줄기가 40% 더 아픕니다' },
+    ],
+    ebb: [
+      { name: '빠른 물때', swift: 0.15, text: '대시가 15% 더 빨리 찹니다' },
+      // trail초 동안 남는다. width: 해일 너비의 비율, every: 다시 젖을 때까지, wade: 네리사가 빨라지는 비율
+      { name: '물길', trail: 4, width: 0.6, every: 1, wade: 0.2, text: '해일이 지나간 자리에 4초 동안 물이 남아 몬스터를 적시고, 네리사는 그 위에서 20% 빨라집니다' },
+    ],
+    hammer: [
+      // crack: 피해의 비율, length와 half: 갈라지는 길이와 너비의 절반
+      { name: '여진', faster: 0.15, crack: 0.5, length: 230, half: 34, text: '친 자리에서 앞으로 땅이 길게 갈라지며 절반의 피해를 줍니다. 쿨타임 15% 감소' },
+      { name: '쇠 무르기', faster: 0.15, soften: 0.25, softTime: 4, text: '망치에 맞은 몬스터는 4초 동안 군터의 모든 공격에 25% 더 다칩니다. 쿨타임 15% 감소' },
+    ],
+    pillar: [
+      // march: 솟는 수, share: 둘째부터의 피해, apart: 사이의 거리, gap: 사이의 시간
+      { name: '불기둥 행렬', march: 3, share: 0.5, apart: 120, gap: 0.16, text: '불기둥 3개가 앞으로 차례로 솟습니다. 둘째와 셋째의 피해는 절반입니다' },
+      { name: '다시 솟는 불기둥', again: 0.5, text: '같은 자리에서 절반의 피해로 한 번 더 솟습니다' },
+    ],
+    slag: [
+      { name: '함께 터지는 쇳물', burst: 1, text: '불기둥이 솟으면 가까운 쇳물 웅덩이도 모두 함께 터집니다' },
+      { name: '굳는 쇳물', harden: 0.35, text: '쇳물 위의 몬스터가 35% 느려집니다. 엘리트와 보스는 절반만 느려집니다' },
     ],
     lance: [
       { name: '세 갈래 창', prongs: 0.5, share: 1.5, text: '세 방향을 한꺼번에 찌릅니다. 하나의 피해는 150%입니다' },
@@ -796,14 +904,14 @@ const CONFIG = {
       { damage: 0.25, text: '피해 25% 증가' },
       { stun: 0.4,   text: '종소리에 맞은 몬스터가 0.4초 동안 멈춥니다' },
       { damage: 0.35, text: '피해 35% 증가' },
-      { again: 0.5,  text: '종이 절반의 피해로 한 번 더 울립니다' },
+      FORK,
     ],
     rewind: [
       {},
       { faster: 0.2, text: '쿨타임 20% 감소' },
       { leave: 1,    text: '떠난 자리에서도 종이 크게 울립니다' },
       { heal: 0.25,  text: '잃은 체력의 75%를 되찾습니다' },
-      { faster: 0.25, damage: 0.4, text: '쿨타임이 25% 더 줄고 종소리 피해 40% 증가' },
+      FORK,
     ],
     seed: [
       {},
@@ -831,7 +939,7 @@ const CONFIG = {
       { damage: 0.25, text: '피해 25% 증가' },
       { reach: 0.2, wide: 0.25, text: '20% 더 멀리, 25% 더 넓게 나갑니다' },
       { damage: 0.3, text: '피해 30% 증가' },
-      { count: 1,    text: '물줄기가 다른 쪽으로 하나 더 나갑니다' },
+      FORK,
     ],
     tide: [
       {},
@@ -845,28 +953,91 @@ const CONFIG = {
       { slow: 0.3,   text: '해일에 맞은 몬스터가 3초 동안 30% 느려집니다' },
       { swift: 0.1,  text: '대시가 10% 더 빨리 찹니다' },
       { drench: 1,   text: '해일에 맞은 몬스터가 흠뻑 젖습니다' },
-      { swift: 0.15, text: '대시가 15% 더 빨리 찹니다' },
+      FORK,
     ],
     hammer: [
       {},
       { damage: 0.25, text: '피해 25% 증가' },
       { wide: 0.2,   text: '내리치는 범위가 20% 넓어집니다' },
       { damage: 0.3, text: '피해 30% 증가' },
-      { faster: 0.2, damage: 0.2, text: '쿨타임 20% 감소, 피해 20% 증가' },
+      FORK,
     ],
     pillar: [
       {},
       { damage: 0.25, text: '피해 25% 증가' },
       { blast: 0.25, text: '불기둥이 25% 커집니다' },
       { damage: 0.35, text: '피해 35% 증가' },
-      { again: 0.5,  text: '같은 자리에서 절반의 피해로 한 번 더 솟습니다' },
+      FORK,
     ],
     slag: [
       {},
       { damage: 0.3, text: '피해 30% 증가' },
       { count: 1,    text: '쇳물이 한 방울 더 튑니다' },
       { time: 1.5, damage: 0.3, text: '웅덩이가 1.5초 더 남고 피해 30% 증가' },
-      { burst: 1,    text: '불기둥이 솟으면 가까운 쇳물 웅덩이도 모두 함께 터집니다' },
+      FORK,
+    ],
+    blade: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { faster: 0.15, text: '쿨타임 15% 감소' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      FORK,
+    ],
+    recall: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { wide: 0.4,  text: '돌아오는 칼이 40% 넓게 벱니다' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      { refund: 0.3, damage: 0.15, text: '피해 15% 증가. 칼을 다섯 자루 이상 불러들이면 대시 쿨타임이 30% 줄어듭니다' },
+    ],
+    hum: [
+      {},
+      { damage: 0.3, text: '피해 30% 증가' },
+      { reach: 0.2, text: '울리는 범위 20% 증가' },
+      { damage: 0.35, text: '피해 35% 증가' },
+      { faster: 0.3, text: '30% 더 자주 울립니다' },
+    ],
+    coffin: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { size: 0.2,   text: '관이 20% 커집니다' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      FORK,
+    ],
+    snatch: [
+      {},
+      { damage: 0.3, text: '피해 30% 증가' },
+      { quick: 0.15, text: '대시 쿨타임 15% 감소' },
+      { damage: 0.35, text: '피해 35% 증가' },
+      { turn: 1,     text: '반 바퀴 대신 한 바퀴를 돕니다' },
+    ],
+    bury: [
+      {},
+      { damage: 0.3, text: '피해 30% 증가' },
+      { less: 4,     text: '16마리만 담아도 터집니다' },
+      { blast: 0.25, damage: 0.15, text: '폭발 범위 25%, 피해 15% 증가' },
+      { again: 0.5,  text: '같은 자리에서 절반의 피해로 한 번 더 터집니다' },
+    ],
+    mask: [
+      {},
+      { damage: 0.25, text: '피해 25% 증가' },
+      { wide: 0.15,  text: '모든 탈의 공격 범위 15% 증가' },
+      { damage: 0.3, text: '피해 30% 증가' },
+      FORK,
+    ],
+    swap: [
+      {},
+      { less: 2,     text: '탈이 2마리 더 빨리 바뀝니다' },
+      { rush: 0.4,   text: '탈이 바뀐 뒤 4초 동안 공격이 40% 빨라집니다' },
+      { less: 2,     text: '탈이 2마리 더 빨리 바뀝니다' },
+      { mend: 0.03,  text: '탈이 바뀔 때마다 최대 체력의 3%를 회복합니다' },
+    ],
+    overlay: [
+      {},
+      { damage: 0.3, text: '피해 30% 증가' },
+      { wide: 0.2,   text: '20% 더 크게 나갑니다' },
+      { damage: 0.35, text: '피해 35% 증가' },
+      { both: 1,     text: '새로 쓴 탈의 공격도 함께 크게 나갑니다' },
     ],
     doll: [
       {},
@@ -977,7 +1148,7 @@ const CONFIG = {
 
   // 전직: 레벨 minLevel부터, 조건을 채운 뒤 레벨이 오르면 카드가 추가로 나온다. 한 판에 한 번
   // goals(조건)를 모두 채워야 한다: sweeps 한 번에 2마리 이상 처치한 횟수, streak 맞지 않고 연속 처치, level 레벨, hurt 받은 피해,
-  // cast 속성 스킬로 처치, brink 체력이 절반 아래일 때 처치, drained 처치로 회복한 체력, dolls 인형으로 처치, needles 저주 바늘로 처치, backs 돌아오는 고리칼로 처치, spreads 독을 옮긴 횟수, cuts 대시로 처치, tolls 종소리로 처치, blooms 꽃으로 처치, waves 해일로 처치, pillars 불기둥으로 처치, blend 마력탄과 속성 스킬 레벨의 합, 스킬 이름은 그 스킬의 레벨. path가 있으면 그 스킬을 배운 판에서, 조건을 채우는 순간 카드 없이 바로 전직한다
+  // cast 속성 스킬로 처치, brink 체력이 절반 아래일 때 처치, drained 처치로 회복한 체력, dolls 인형으로 처치, needles 저주 바늘로 처치, backs 돌아오는 고리칼로 처치, spreads 독을 옮긴 횟수, cuts 대시로 처치, tolls 종소리로 처치, blooms 꽃으로 처치, waves 해일로 처치, pillars 불기둥으로 처치, recalls 불러들인 칼로 처치, caskets 관으로 처치, swaps 탈 바꾸기, cuts2 백정탈로 처치, blend 마력탄과 속성 스킬 레벨의 합, 스킬 이름은 그 스킬의 레벨. path가 있으면 그 스킬을 배운 판에서, 조건을 채우는 순간 카드 없이 바로 전직한다
   promotions: {
     minLevel: 5,
     swordsman: { name: '검사', goals: { sweeps: 15 }, look: 'power', bonus: 0.27, reach: 0.2 },
@@ -1035,6 +1206,18 @@ const CONFIG = {
     abyssal:   { name: '심해의 부름', goals: { level: 10, stream: 3 }, look: 'abyss', bonus: 0.05, tendrils: true, drench: 1 },
     // 용광로: 끝까지 달아오른 망치가 식지 않는다(steady). 가득 찬 동안 each번 칠 때마다 불기둥이 솟는다
     furnace:   { name: '용광로', goals: { level: 10, pillars: 60 }, look: 'forge', bonus: 0.13, steady: true, each: 3 },
+    // 만검의 주인: 칼이 more자루 더 남고, 한 번에 double자루 더 던지고, 돌아온 칼이 ring초 동안 몸 둘레를 돈다
+    swordlord: { name: '만검의 주인', goals: { level: 10, recalls: 60 }, look: 'myriad', bonus: 0, more: 5, double: 1, ring: 2 },
+    // 거검의 계승자: 돌아온 칼이 거대한 칼(titan)로 합쳐져 앞을 내리친다
+    greatblade: { name: '거검의 계승자', goals: { level: 10, hum: 3 }, look: 'titan', bonus: 0.25, titan: true },
+    // 묘지의 여주인: 사슬이 longer만큼 길어지고 관이 extra개 는다
+    gravelady: { name: '묘지의 여주인', goals: { level: 10, caskets: 60 }, look: 'graveyard', bonus: 0.2, longer: 0.2, extra: 1 },
+    // 마지막 배웅: 담은 만큼 관이 swell까지 커지고, 폭발이 wider만큼 넓다
+    lastrite:  { name: '마지막 배웅', goals: { level: 10, bury: 3 }, look: 'farewell', bonus: 0.15, swell: 0.7, wider: 0.35 },
+    // 신명 난 춤꾼: 세 탈을 한 바퀴 돌면 frenzy초 동안 세 공격을 함께 한다. chorus는 지금 탈이 아닌 공격의 피해 비율
+    jester:    { name: '신명 난 춤꾼', goals: { level: 10, swaps: 30 }, look: 'jester', bonus: 0.02, frenzy: 8, chorus: 0.55 },
+    // 귀면: 탈 하나로 굳어진다. 베기가 broad만큼 더 넓고, 바람과 호통이 share의 피해로 함께 나간다
+    oni:       { name: '귀면', goals: { level: 10, cuts2: 60 }, look: 'oni', bonus: 0, broad: 1, share: 0.25 },
     // 모루의 주인: 대시가 끝난 자리에 모루(anvil)가 서고, 곁에서 망치를 치면 충격파를 낸다
     anvilmaster: { name: '모루의 주인', goals: { level: 10, hammer: 3 }, look: 'anvil', bonus: 0.25, anvils: true },
     // 원소술사: 마력탄과 속성 마법을 원소탄 하나로 합친다 (merge)
@@ -1053,7 +1236,7 @@ CONFIG.rival = {
   // heroes: 경쟁전에서만 다른 캐릭터. stats는 시작 스탯(강화 전), cards는 카드 한 장이 올리는 양
   heroes: {
     jaina: { stats: { magic: 10 }, cards: { magic: 1, health: 1 } }, // 사용자: 마력 15, 체력 70쯤
-    gunter: { stats: { strength: 10.5, health: 8 } }, ruben: { stats: { strength: 9.8, health: 9 } }, nerissa: { stats: { health: 15, magic: 12 } },
+    marta: { stats: { strength: 19, health: 20 } }, dallae: { stats: { strength: 7.6, health: 8 } }, orban: { stats: { strength: 9, health: 9 } }, gunter: { stats: { strength: 10.5, health: 8 } }, ruben: { stats: { strength: 9.8, health: 9 } }, nerissa: { stats: { health: 15, magic: 12 } },
     nox: { stats: { strength: 15, health: 9 } }, iris: { stats: { strength: 10, health: 9 } }, nick: { stats: { strength: 10.5, health: 8 } },
     corvo: { stats: { magic: 11, health: 7 } }, gareth: { stats: { strength: 9.5, health: 8 } }, johnson: { stats: { strength: 10, health: 10 } }, lena: { stats: { strength: 14, health: 13 } },
   },

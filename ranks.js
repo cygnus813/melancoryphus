@@ -47,6 +47,13 @@ function firebaseRanks(db, uid) {
       const list = await FB.getDocs(FB.query(FB.collection(db, 'rooms', id, 'seasons', placeOf(season), 'scores'), FB.orderBy('secs', 'desc'), FB.limit(200)));
       return list.docs.map(d => ({ uid: d.id, ...d.data(), at: d.data().at.toMillis() })).filter(r => r.at >= began(season));
     },
+    // 프로필의 장식을 내 기록에 다시 적는다. 기록이 있는 방에서만, 다를 때만 쓴다
+    async dress(rooms, season, { title, frame }) {
+      await Promise.all(rooms.map(async id => {
+        const had = await data(score(id, season));
+        if (had && ((had.title || '') !== title || (had.frame || '') !== frame)) await FB.writeBatch(db).update(score(id, season), { title, frame }).commit();
+      }));
+    },
     drop: (id, season, who) => FB.deleteDoc(score(id, season, who)),
     // 계정을 지울 때: 들어간 방마다 닉네임과 기록을 지운다
     async clear(rooms, seasons) {

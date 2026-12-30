@@ -1,6 +1,6 @@
 // 친구: 내 코드, 요청 보내기, 받은 요청, 친구 목록. 화면과 메뉴의 버튼도 여기서 만든다
 // 서버는 Friends.plug(remote)로 끼운다. 사이트에서는 로그인하면 login.js가 끼우고(friends-server.js), Claude 링크에는 없다
-// 다른 곳에서 쓰는 것: Friends.on, Friends.list() 서로 수락한 친구들 [{ uid, nick, title, frame, face }], Friends.row(사람, 버튼들) 한 줄의 그림
+// 다른 곳에서 쓰는 것: Friends.on, Friends.askIn(방, uid, 닉네임) 순위표에서 요청, Friends.state(uid) 그 사람과의 사이, Friends.list() 서로 수락한 친구들 [{ uid, nick, title, frame, face }], Friends.row(사람, 버튼들) 한 줄의 그림
 const Friends = (() => {
   const MOST = 50, LOOK = 90000; // 친구의 수, 받은 요청이 있는지 다시 보는 간격
   const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
@@ -114,6 +114,25 @@ const Friends = (() => {
     });
   }
 
+  /* ---------- 순위표에서 (lobby.js) ---------- */
+  let known = null; // 나와 사이가 있는 사람들. 한 번 읽은 것을 잠깐 함께 쓴다 { at, list }
+  function ties() { if (!known || Date.now() - known.at > 5000) known = { at: Date.now(), list: remote.pairs() }; return known.list; }
+  // 같은 방에 있는 사람에게 코드 없이 요청한다. { state, text }를 돌려준다
+  async function askIn(room, uid, nick) {
+    const to = remote;
+    if (!myCard().nick) return { text: '닉네임을 먼저 정하세요.' };
+    try {
+      const list = await to.pairs(), was = list.find(p => p.uid === uid)?.state;
+      if (was !== 'asked' && list.filter(p => p.state !== 'asked').length >= MOST) return { state: was, text: `친구와 보낸 요청은 ${MOST}명까지입니다.` };
+      await sync(to);
+      const how = await to.askIn(room, uid);
+      known = null; peek();
+      return { ok: { state: 'sent', text: `${nick} 님에게 친구 요청을 보냈습니다.` }, sent: { state: 'sent', text: '이미 요청을 보냈습니다.' }, friend: { state: 'friend', text: '이미 친구입니다.' }, now: { state: 'friend', text: `${nick} 님과 친구가 되었습니다.` } }[how];
+    } catch (e) {
+      return { text: e?.code === 'permission-denied' ? '지금은 순위표에서 요청할 수 없습니다. 친구 화면에서 코드로 요청하세요.' : why(e) };
+    }
+  }
+
   /* ---------- 누르기 ---------- */
   function setNick() {
     const nick = $('friends-nick-in').value.normalize('NFC').trim();
@@ -152,9 +171,10 @@ const Friends = (() => {
   setInterval(peek, LOOK);
   document.addEventListener('visibilitychange', peek);
 
-  const swap = to => { remote = to; mine = null; people = []; turn++; count(0); tell(''); if (page.hidden) draw(); else show(); };
+  const swap = to => { remote = to; mine = null; people = []; known = null; turn++; count(0); tell(''); if (page.hidden) draw(); else show(); };
   return {
-    get on() { return usable(); }, get remote() { return remote; }, row,
+    get on() { return usable(); }, get remote() { return remote; }, row, askIn,
+    async state(uid) { return usable() ? (await ties()).find(p => p.uid === uid)?.state : undefined; },
     async list() { return usable() ? (await remote.all()).filter(p => p.state === 'friend') : []; },
     plug(to) { swap(to); peek(); },
     unplug() { swap(null); },

@@ -18,6 +18,10 @@ const HEROES3 = {
   readyHeroes3() { // 판을 새로 시작할 때
     this.clock = { long: -Math.PI / 2, short: -Math.PI / 2, third: 0, gap: 0, echo: 0, wind: 1 };
     this.steppedAt = -9;  // 루벤: 마지막으로 대시한 시간
+    this.relics = [];     // 루벤: 되감으며 남겨 둔 시계
+    this.springAt = 0;    // 루벤: 마지막 태엽이 다시 감기는 시간
+    this.sprung = false;  // 루벤: 다음 프레임에 저절로 되감는다
+    this.waters = [];     // 네리사: 해일이 남긴 물길
     this.past = [];       // 루벤: 지난 몇 초의 자리와 체력
     this.safeTill = 0;    // 루벤: 되감은 뒤 이때까지 피해를 받지 않는다 (ults.js의 immune)
     for (const f of this.garden || []) f.o.destroy();
@@ -64,6 +68,8 @@ const HEROES3 = {
     while (this.past.length > 1 && this.past[0].t < this.time_ - CONFIG.rewind.back) this.past.shift();
     this.shoving(dt);
     for (const g of this.goblins) if (g.hold && this.time_ >= g.hold.at) { const { time, slow } = g.hold; g.hold = null; if (g.hp > 0 && !g.z) this.halt(g, time, slow); }
+    if (this.sprung) { this.sprung = false; p.dash = null; this.turnBack(true); if (this.result) return; }
+    this.relicTurn(dt); if (this.result) return;
     if (k.burst) { this.unwind(); if (this.result) return; } // 처치를 세는 중에 터지지 않도록 다음 프레임에 터뜨린다
     if (this.ult?.job === 'mainspring') return; // 바늘 열두 개가 대신 돈다
     const step = TAU * dt * this.pace() * k.wind, r = this.clockSize(), heft = this.heft(), damage = this.damage('hands') * heft, half = c.half * heft * (1 + this.stats.range);
@@ -77,8 +83,8 @@ const HEROES3 = {
     if (k.echo && !(k.echo = Math.max(0, k.echo - dt))) this.toll(this.sk('bell', 'again'));
   },
   // 바늘 하나가 이번 프레임에 지나간 부채꼴 안의 몬스터를 벤다. 한 바퀴에 한 번만 맞는다
-  sweepHand(name, a, swept, r, half, damage, push, dt) {
-    const p = this.player, before = this.kills, again = TAU / swept * dt * .6;
+  sweepHand(name, a, swept, r, half, damage, push, dt, p = this.player) {
+    const before = this.kills, again = TAU / swept * dt * .6;
     let any = false;
     for (const g of this.within(p.x, p.y, r)) {
       if (this.time_ < (g.handAt?.[name] || 0)) continue;
@@ -86,7 +92,7 @@ const HEROES3 = {
       if (around(a + wide - Math.atan2(dy, dx)) > swept + wide * 2) continue;
       (g.handAt ||= {})[name] = this.time_ + again;
       any = true;
-      if (g.big && this.perk('nudge')) this.windUp(this.perk('nudge'));
+      if (g.big && p === this.player && this.perk('nudge')) this.windUp(this.perk('nudge'));
       this.strike(g, damage, Math.atan2(dy, dx), push, 'hands');
       if (this.result) return;
     }
@@ -95,7 +101,7 @@ const HEROES3 = {
   },
   // 종소리: 시계 안에 있는 몬스터가 모두 다친다
   toll(rate) {
-    const p = this.player, r = this.clockSize(), damage = this.damage('bell') * rate, before = this.kills;
+    const p = this.player, r = this.clockSize(), damage = this.damage('bell') * rate * this.loneRate(p, r), before = this.kills;
     this.flare('toll', p.x, p.y, { on: p, r, ink: this.inkOf('bell') });
     sound('bell');
     for (const g of this.within(p.x, p.y, r)) {
@@ -174,12 +180,14 @@ const HEROES3 = {
   },
   // 되감기: 대시한 뒤 잠깐 동안 대시를 한 번 더 누르면 지난 자리로 돌아간다
   canRewind() { return !!this.stats.rewind && !this.wait.rewind && !this.player.dash && !this.ult?.still && !this.result && !this.choices && this.time_ - this.steppedAt < CONFIG.rewind.window; },
-  turnBack() {
-    const p = this.player, was = this.past[0], c = CONFIG.rewind, from = { x: p.x, y: p.y }, lost = was.hp - p.hp, ink = this.inkOf('rewind'), r = this.clockSize(), before = this.kills;
+  // auto: 마지막 태엽으로 저절로 되감는다. 되감기의 쿨타임은 그대로 둔다
+  turnBack(auto) {
+    const p = this.player, was = this.past[0] || { x: p.x, y: p.y, hp: p.hp }, c = CONFIG.rewind, from = { x: p.x, y: p.y }, lost = was.hp - p.hp, ink = this.inkOf('rewind'), r = this.clockSize(), before = this.kills;
     p.x = was.x; p.y = was.y; p.yank = null;
     this.safeTill = this.time_ + c.safe;
     this.steppedAt = -9; this.past = [];
-    this.wait.rewind = this.cooldown('rewind');
+    if (auto) p.hp = Math.max(p.hp, Math.round(p.maxHp * this.sk('rewind', 'floor'))); else this.wait.rewind = this.cooldown('rewind');
+    if (this.sk('rewind', 'relic')) this.leaveRelic(from.x, from.y);
     const back = lost > 0 ? this.mend(Math.round(lost * (c.heal + this.sk('rewind', 'heal')))) : 0;
     if (back) this.number(p.x, p.y - 50, `+${back}`, '#7dea8c');
     sound('rewind');
@@ -193,6 +201,7 @@ const HEROES3 = {
     this.countSweep(before);
   },
   drawClock() {
+    this.drawRelics();
     const p = this.player, x = p.x, y = p.y - 4, r = this.clockSize(), k = this.clock, c = CONFIG.hands, ink = this.inkOf('hands'), [deep, mid, light, white] = ink, pen = this.ground, pace = this.pace() * k.wind;
     if (p.fall) return;
     const limit = this.perk('limit'), hot = limit ? ramp(k.wind, 1, limit) : 0, beat = hot > .75 && Math.sin(this.time_ * 26) > 0;
@@ -365,13 +374,13 @@ const HEROES3 = {
     const p = this.player, c = CONFIG.stream, reach = this.reach('stream'), near = this.nearest(reach), to = g => Math.atan2(g.y - p.y, g.x - p.x), before = this.kills;
     if (!near.length) return false;
     p.aim = to(near[0]); p.cast = .25;
-    const half = c.half * (1 + this.sk('stream', 'wide')) * (1 + this.stats.range), damage = this.damage('stream'), angles = [p.aim];
+    const half = c.half * (1 + this.sk('stream', 'wide')) * (1 + this.stats.range), damage = this.damage('stream'), angles = [p.aim], torrent = this.sk('stream', 'torrent');
     if (this.sk('stream', 'count')) { const o = near.find(g => Math.abs(Phaser.Math.Angle.Wrap(to(g) - p.aim)) > .5); angles.push(o ? to(o) : p.aim + Math.PI); }
     for (const a of angles) this.flare('jet', p.x, p.y, { on: p, a, r: reach, half, ink: this.inkOf('stream') });
     for (const g of near) {
       const a = angles.find(a => { const dx = g.x - p.x, dy = g.y - p.y; return dx * Math.cos(a) + dy * Math.sin(a) > 0 && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) < half + g.r; });
       if (a === undefined) continue;
-      this.strike(g, damage, a, c.push, 'stream');
+      this.strike(g, damage * (torrent && (g.wet?.n >= c.wets || this.tendrils.some(q => q.g === g)) ? 1 + torrent : 1), a, c.push, 'stream');
       if (this.result) return true;
       this.soak(g, 1);
     }
@@ -387,7 +396,7 @@ const HEROES3 = {
   callTide(a) {
     const p = this.player, c = CONFIG.tide, twin = this.sk('tide', 'twin'), far = c.far * this.reachRate(), half = c.half * (1 + this.sk('tide', 'wide')) * (1 + this.stats.range);
     const ways = twin ? [[a, 1], [a + Math.PI, twin]] : [[a, 1]];
-    for (const [b, rate] of ways) this.waves.push({ x: p.x + Math.cos(b) * 30, y: p.y + Math.sin(b) * 30, a: b, gone: 0, far, half, rate, speed: c.speed * (1 - this.sk('tide', 'slow')), age: 0, hit: new Set(), carried: new Set(), seed: b * 9 });
+    for (const [b, rate] of ways) this.waves.push({ x: p.x + Math.cos(b) * 30, y: p.y + Math.sin(b) * 30, a: b, gone: 0, far, half, rate, speed: c.speed * (1 - this.sk('tide', 'slow')), age: 0, trail: this.layWater(b, half), hit: new Set(), carried: new Set(), seed: b * 9 });
     this.shake = Math.max(this.shake, 8);
     sound('tide');
   },
@@ -399,6 +408,7 @@ const HEROES3 = {
       if (w.home) w.a = Math.atan2(p.y - w.y, p.x - w.x);
       w.age += dt; w.gone += step;
       w.x += Math.cos(w.a) * step; w.y += Math.sin(w.a) * step;
+      if (w.trail) w.trail.len = w.gone;
       const cos = Math.cos(w.a), sin = Math.sin(w.a), damage = this.damage('tide') * w.rate;
       const hits = o => { const dx = o.x - w.x, dy = o.y - w.y, d = dx * cos + dy * sin; return d > -46 && d < 26 && Math.abs(dy * cos - dx * sin) < w.half + (o.r || 0); };
       if (this.stats.ebb) for (const o of this.orbs) if (!o.pull && hits(o)) o.pull = true;
@@ -424,8 +434,9 @@ const HEROES3 = {
       this.waves.splice(this.waves.indexOf(w), 1);
       this.breakWave(w, damage * tide.crash);
       if (this.result) return;
-      if (this.perk('back') && !w.home) this.waves.push({ ...w, home: true, gone: 0, age: 0, a: Math.atan2(p.y - w.y, p.x - w.x), rate: w.rate * this.perk('back'), hit: new Set(), carried: new Set() });
+      if (this.perk('back') && !w.home) this.waves.push({ ...w, trail: null, home: true, gone: 0, age: 0, a: Math.atan2(p.y - w.y, p.x - w.x), rate: w.rate * this.perk('back'), hit: new Set(), carried: new Set() });
     }
+    this.wetting(dt);
     this.gripping(dt);
   },
   // 해일이 부서진다. 휩쓸려 온 몬스터는 한 번 더 다친다
@@ -461,6 +472,7 @@ const HEROES3 = {
   },
   drawTides() {
     const over = this.arc, ground = this.ground, t = this.time_, [deep, mid, light, white] = this.tone(GLOW.water);
+    for (const w of this.waters) this.drawWater(w);
     for (const w of this.waves) this.drawWave(w);
     for (const g of this.goblins) if (g.wet && !g.z && g.hp > 0) for (let i = 0; i < g.wet.n; i++) { // 젖은 만큼 물방울
       const x = g.x + (i - (g.wet.n - 1) / 2) * 11, y = g.y - g.r * 2.3 - 6 + Math.sin(t * 5 + i) * 1.5;

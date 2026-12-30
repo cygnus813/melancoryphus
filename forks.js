@@ -195,6 +195,7 @@ const FORKED = {
 
   // 그리기. 웅덩이와 같은 층(floor)은 떨어진 물건보다 아래라 경험치가 가려지지 않는다
   drawForks() {
+    this.drawSoft(); // 군터 (forks2.js)
     const t = this.time_, floor = this.floor, pen = this.arc, fire = this.tone(GLOW.fire), bolt = this.tone(GLOW.electric), wind = this.tone(GLOW.wind);
     for (const c of this.cinders) {
       const s = Math.min(1, c.age * 6, c.left * 2), beat = Math.floor(t * 10) + c.seed;

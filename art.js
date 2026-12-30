@@ -23,6 +23,17 @@ const RANK = {
   alchemy:  { cloth: ['#fff3d6', '#e8c98c', '#b88f50'], weapon: 'trio', hand: [8, 16] },
   shadow:   { cloth: ['#7f7cf0', '#4340b0', '#262468'], ink: { t: '#b9b4ff', i: '#2b2a52', I: '#4a4890', j: '#1b1a38', k: '#0f0e22' }, hat: 'gloom', weapon: 'shadowblade', hand: [8, 16], two: 'reverse' },
   phantom:  { cloth: ['#f4f3f8', '#bcbccb', '#80829a'], ink: { i: '#c9c9d8', I: '#ffffff', j: '#8a8ca4', k: '#2a1a26' }, weapon: 'phantomblade', hand: [8, 16], two: 'reverse' },
+  // 마르타의 전직. 달래는 탈마다 모습이 있다 (dallae.js의 MASKS)
+  graveyard: { cloth: ['#4f8c84', '#2f5a58', '#1a3838'], ink: { r: '#7ae0c8' } },
+  farewell: { cloth: ['#ffffff', '#d8d2e4', '#a49cb8'], ink: { w: '#3a3048', W: '#221a2c', r: '#ffd75e' } },
+  bridemask: { cloth: ['#74d488', '#3aa860', '#1f7040'], ink: { b: '#d83a4c', B: '#f4707a' }, hat: 'brideface' },
+  noblemask: { cloth: ['#ffffff', '#e8ecf4', '#a8b4cc'], ink: { b: '#5c7cb0', B: '#88a8d8' }, hat: 'nobleface' },
+  jester:   { cloth: ['#ffe07a', '#ffb52e', '#c87a1c'], ink: { b: '#c8323c', B: '#ee5a56' } },
+  jesterBride: { cloth: ['#ffe07a', '#ffb52e', '#c87a1c'], ink: { b: '#c8323c', B: '#ee5a56' }, hat: 'brideface' },
+  jesterNoble: { cloth: ['#ffe07a', '#ffb52e', '#c87a1c'], ink: { b: '#c8323c', B: '#ee5a56' }, hat: 'nobleface' },
+  oni:      { cloth: ['#4c4264', '#2a2438', '#16121f'], ink: { m: '#3c62b0', M: '#26407c', t: '#7aa4f0', b: '#3c1c50', B: '#643488', w: '#ffe07a', W: '#c89a3a' }, hat: 'onihorn' },
+  myriad:   { cloth: ['#d8ac48', '#8a6a24', '#5a4214'], ink: { r: '#f4ecd8', R: '#bdb090' }, hat: 'laurel', weapon: 'goldblade', hand: [8, 13], two: true },
+  titan:    { cloth: ['#a83c48', '#6a2030', '#3c1220'], ink: { r: '#3a3a48', R: '#1e1e2a' }, hat: 'visor', weapon: 'kingblade', hand: [8, 15], two: true },
   forge:    { cloth: ['#ff9a4a', '#a83a1c', '#5a1c14'], hat: 'blaze', weapon: 'lavamaul', hand: [8, 16] },
   anvil:    { cloth: ['#d8dce6', '#8a90a4', '#545a6e'], hat: 'iron', weapon: 'anvilmaul', hand: [8, 16] },
   night:    { cloth: ['#e6e0ff', '#9d92d6', '#6a5fa6'], hat: 'dark' },
@@ -34,7 +45,7 @@ const RANK = {
   abyss:    { cloth: ['#3f6f8f', '#1c3a56', '#0e2036'], hat: 'horns', weapon: 'krakenstaff', hand: [8, 16] },
   wind:     { cloth: ['#9af0dc', '#3fbfa8', '#278070'], weapon: 'wand', hand: [7, 16] }, // 활 대신 정령 지팡이를 든다
 };
-const HAT = { blaze: [4, -2, '..f..f', '.of.fo', '.oyfyo', 'oyffyo'], iron: [4, 0, 'G.yy.q', 'GGyygq'], moon: [9, -1, '.ff.', 'ff..', 'ff.f', '.ff.'], cog: [4, -1, 'y.yy.y', 'yYyYyY'], briar: [2, -1, '..v....v..', 'g.gvggvg.g', 'GgGGgGGgGg'], posy: [5, -2, '.ff.', 'fYYf', 'fYYf', '.ff.'], crest: [3, 1, 'w.wccw.w', 'wcwccwcw'], horns: [1, -2, 'V..........V', 'VV........VV', '.vV......Vv.', '..v......v..'],
+const HAT = { brideface: [2, 5, 'hwwwwwwwwj', 'wwwwwwwwwW', 'wkkkwwkkkW', 'wwwwwwwwwW', 'wiiwwwwiiW', 'wwwwiiwwwW', 'wwwwiiwwWW', '.wwwwwwWW.'], nobleface: [0, 0, '....kkkkkk....', '....kkkkkk....', '....kkkkkk....', '.kkkkkkkkkkkk.', '..............', '..hooooooooj..', '..okkkookkkO..', '..oOkOooOkOO..', '..ooooOOoooO..', '..ooooOOoooO..', '..okooooookO..', '..ookkkkkkOO..', '...owwwwwOO...'], onihorn: [2, 1, 'y........y', 'yy......yy', '.yhhhhhhy.'], laurel: [2, 1, 'y........y', 'yY......Yy', '.yYyyyyYy.'], visor: [2, 1, '...gGGq...', '.gGGGGGqq.', 'gGyyyyyyqq'], blaze: [4, -2, '..f..f', '.of.fo', '.oyfyo', 'oyffyo'], iron: [4, 0, 'G.yy.q', 'GGyygq'], moon: [9, -1, '.ff.', 'ff..', 'ff.f', '.ff.'], cog: [4, -1, 'y.yy.y', 'yYyYyY'], briar: [2, -1, '..v....v..', 'g.gvggvg.g', 'GgGGgGGgGg'], posy: [5, -2, '.ff.', 'fYYf', 'fYYf', '.ff.'], crest: [3, 1, 'w.wccw.w', 'wcwccwcw'], horns: [1, -2, 'V..........V', 'VV........VV', '.vV......Vv.', '..v......v..'],
   gloom: [4, -2, '1..1..1', '2.121.2', '3223223'], thorns: [3, -2, 't...t..t', 'tuuTuuTu', 'uTtTuTtT'], ice: [3, -2, 'w..w...w', 'wc.wc.wc', 'wcwwccwc'], bone: [2, -2, 'g..gg..g', 'gG.gG.gq', 'GgGgGgqq'], tophat: [2, -5, '..kkkkk.', '..kVkkk.', '..kVkkk.', '..yyyyY.', 'kkkkkkkk'], dark: [4, -1, 'V.PP.V', 'VPVVPV'], crown: [4, -1, 'y.yy.y', 'yyyyyy'], feather: [9, -3, '...f', '..ff', '.ff.', 'fY..'], band: [2, 3, 'cccccccccc'] };
 
 // 몸: 너비 14. legs는 다리가 시작하는 줄, hip은 허리 줄(이 위가 숨 쉬고 기운다), arm은 왼팔의 첫 줄과 끝 줄
@@ -314,6 +325,81 @@ const HEROES = {
     '..uAaaaaaaanu.',
     '..uuuu..uuuu..',
     '..kkkk..kkkk..'] },
+  // 마르타: 실크해트, 단발, 레이스 달린 검은 드레스
+  marta: { weapon: 'chain', hip: 17, arm: [12, 17], hand: [6, 16], top: 0, cloth: 'Aan',
+    ink: { s:'#f0e4ea', S:'#c6b0c0', h:'#2c2434', H:'#54465e', j:'#1a1420', a:'#3a3048', A:'#5c4c70', n:'#221a2c', w:'#f8f4fc', W:'#bdb2cc', r:'#a83248', y:'#ffd75e', Y:'#b9862e', k:'#141018' }, body: [
+    '....kkkkkk....',
+    '....kHkkkk....',
+    '....kHkkkk....',
+    '....rrrrrr....',
+    '.kkkkkkkkkkkk.',
+    '..hHHhhhhhhj..',
+    '.hHHhhhhhhhhj.',
+    '.hHhhssssshhj.',
+    '.hhhsssssshhj.',
+    '.hhssKssKsshj.',
+    '.hhssKssKsshj.',
+    '.hhssssssSshj.',
+    '.hh.ssSSss.hj.',
+    '...wwwyywww...',
+    '.AAaawwwwaann.',
+    'AAaaaayyaaaann',
+    'AaaaaaaaaaaAnn',
+    'wwaaaayyaaaaWW',
+    'ssAaaaaaaaanss',
+    '.AAaaaaaaaann.',
+    '.AaaaaaaaaaAn.',
+    'wWwWwWwWwWwWwW'] },
+  // 달래: 상투, 붉은 저고리, 길게 늘어진 흰 소매. 얼굴은 탈이다
+  dallae: { weapon: 'dancefan', legs: 21, hip: 17, arm: [14, 19], hand: [8, 17], top: 0, cloth: 'Aan',
+    ink: { s: '#f2cba8', S: '#cf9f7c', h: '#22202a', H: '#48445a', j: '#14121a', m: '#b5623c', M: '#8a4026', t: '#e08a5a', a: '#c8323c', A: '#ee5a56', n: '#8a1e30', b: '#2f62b8', B: '#5a92e0', w: '#ffffff', W: '#ccd2e4', y: '#ffd75e', k: '#1a1420', i: '#e0444c', o: '#e8b878', O: '#b5804c' }, body: [
+    '......hh......',
+    '.....hHHh.....',
+    '......aa......',
+    '...hhhhhhhj...',
+    '..hHHhhhhhhj..',
+    '..hmmmmmmmmj..',
+    '..mtttmmtttM..',
+    '..mkkkmmkkkM..',
+    '..mmkmttmkmM..',
+    '..mtmmttmmtM..',
+    '..mmkkkkkkmM..',
+    '..mMkwwwwkMM..',
+    '...mMkkkkMM...',
+    '..AAawwwwaan..',
+    '.AAaaawwaaann.',
+    'wwAaaawaaaanWW',
+    'wwbbbbybbbbbWW',
+    'wwBbbbybbbbbWW',
+    'wwBbbbbbbbbbWW',
+    'wwBbbbbbbbbbWW',
+    'w.BBbbbbbbbb.W',
+    '...www..www...'] },
+  // 오르반: 잿빛 머리, 붉은 목도리, 낡은 외투. 두 자루의 칼이 어깨 옆에 떠 있다
+  orban: { weapon: 'gravesword', two: true, toss: true, legs: 19, hip: 17, arm: [12, 17], hand: [8, 13], top: 0, cloth: 'Aan',
+    ink: { s: '#eec6a6', S: '#c4967a', h: '#aeb6c6', H: '#e6ecf4', j: '#78829a', a: '#2f4a54', A: '#4a7480', n: '#1c2e38', r: '#c23a3a', R: '#842430', b: '#5a4030', k: '#1a1a22' }, body: [
+    '....hhhhhh....',
+    '...hHHhhhhj...',
+    '..hHHhhhhhhj..',
+    '..hHhhhhhhhj..',
+    '.hHhhhhshhhhj.',
+    '.hhhhsshhsshj.',
+    '.hhhssssssshj.',
+    '..hssKssKssj..',
+    '..hssKssKssj..',
+    '..hssssssSsj..',
+    '...sssSSsss...',
+    '..rrrrrrrrRR..',
+    '.rrrrrrrrrrRR.',
+    'AAarrRRrraRann',
+    'AaaaabbaaaaRRn',
+    'AaaaabyaaaannR',
+    'ssaaaabbaaanss',
+    '.Aaabbyybbaan.',
+    '.Aaaaaaaaaann.',
+    'Aa.akkk.kkka.n',
+    'a...kkk..kkk..',
+    '...bbbb.bbbb..'] },
   mary: { weapon: 'cross', legs: 0, hip: 16, arm: [15, 16], hand: [7.5, 14], top: 0, cloth: 'Aan',
     ink: { s: '#f4f4fa', t: '#cfcde0', c: '#8a87a3', e: '#e0243c', m: '#a01c30', h: '#2b2733', H: '#4a4559', j: '#1a1721', A: '#b53a50', a: '#8a2338', n: '#5e1628', k: '#2a1c28', V: '#d9558c' }, body: [
     '....hhhhh.....',
@@ -396,6 +482,11 @@ const WEAPONS = {
   windkey: { grip: [3, 13], ink: { k: '#5a3a14' }, art: ['.yy.yy.', 'yfYyfYy', 'yY.y.Yy', 'yYy.yYY', '.YYyYY.', '...y...', '...yY..', '...yY..', '...yY..', '...yY..', '...yY..', '...yY..', '..ssS..', '..ssS..', '...yY..', '...yYy.', '...yYYy', '...yYy.'] },
   belfry: { grip: [3, 14], ink: { v: '#5a74d8', V: '#2c3c94' }, art: ['..fyY..', '.yvvvY.', '.y.f.Y.', '.yfyyY.', '.yfyyY.', 'yfyyyYY', 'yyyyYYY', '...K...', '..vVV..', '...V...', '...V...', '...V...', '...V...', '..ssS..', '..ssS..', '...V...', '...V...', '...V...', '...V...'] },
   gearstaff: { grip: [4, 14], ink: { l: '#8a5a2a', L: '#5a3718' }, art: ['...yy....', '.y.yy.y..', '.yyffyyY.', '..fYYfy..', 'yyfY.YfYY', 'yyfY.YfYY', '..yYYyY..', '.YyyyYYY.', '.Y.yY.Y..', '...yY....', '...lL....', '...lL....', '...lL....', '...ssS...', '...ssS...', '...lL....', '...lL....', '...lL....', '...yY....'] },
+  chain: { grip: [1, 1], ink: { g: '#c6cedc', q: '#7c8598' }, art: ['.ss.', '.ss.', '.gg.', 'g..q', 'g..q', '.qq.', '.gg.', 'g..q', '.qq.'] },
+  dancefan: { grip: [4, 8], swing: 1.35, ink: { r: '#ee5a56', R: '#c8323c', l: '#8a5a3a' }, art: ['..wwwww..', '.wrwrwrw.', 'wrwrwrwrw', 'wrRwRwRrw', '.wRwRwRw.', '..wRwRw..', '...lRl...', '....l....', '...ss....', '...ss....'] },
+  gravesword: { grip: [2, 5], ink: { g: '#c6d2e0', G: '#ffffff', q: '#8294ae', y: '#ffd75e', Y: '#b9862e', b: '#5a4030' }, art: ['..y..', '..b..', '..b..', 'yyyYY', '.GGg.', ...Array(6).fill('.Ggq.'), '..g..'] },
+  goldblade: { grip: [2, 5], ink: { g: '#ffe6a0', G: '#fffbe8', q: '#d8a83c', y: '#ffffff', Y: '#e0c068', b: '#8a3a2a' }, art: ['..y..', '.ybY.', '..b..', 'yyyYY', '.GGg.', ...Array(7).fill('.Ggq.'), '..g..'] },
+  kingblade: { grip: [3, 6], ink: { g: '#b8bccc', G: '#eef0f8', q: '#6a6e84', y: '#e0a83c', Y: '#8a5a1c', b: '#3a1c28', r: '#c23a3a' }, art: ['..yYY..', '...b...', '...b...', 'yyyyyYY', '.GGrgq.', ...Array(8).fill('.GGggq.'), '..Ggq..', '...g...'] },
   maul: { grip: [3.5, 14], swing: 1.35, ink: { s: '#c97a58', S: '#9c553c', o: '#f2682a', f: '#ffc24a', q: '#565c70', g: '#8b93a6', G: '#c3cad8' }, art: ['..yyyY..', 'GGGGgggq', 'GggggggqX'.slice(0, 7) + 'q', 'GgoffoqQ'.slice(0, 7) + 'q', 'GgoffoqQ'.slice(0, 7) + 'q', 'Gggggggq', 'gqqqqqqq', '..yyyY..', ...Array(5).fill('...lL...'), '..ssS...', '..ssS...', ...Array(4).fill('...lL...'), '...yY...'] },
   lavamaul: { grip: [3.5, 14], swing: 1.35, ink: { s: '#c97a58', S: '#9c553c', o: '#f2682a', O: '#b83a1c', f: '#ffc24a', w: '#fff6c8', k: '#3a2020', K: '#2a1416' }, art: ['.o.oo.o.', 'kkkkkkkk', 'kofkofkk', 'ofwfofok', 'kofwwfok', 'kkofkofk', 'kkkkkkkK', '..oOoO..', ...Array(5).fill('...kK...'), '..ssS...', '..ssS...', ...Array(4).fill('...kK...'), '...oO...'] },
   anvilmaul: { grip: [3.5, 14], swing: 1.35, ink: { s: '#c97a58', S: '#9c553c', a: '#8a90a4', A: '#d8dce6', n: '#545a6e' }, art: ['wAAAAAAw', 'AAAaaaan', 'wyyyyyYn', 'AaaaaaaN'.slice(0, 7) + 'n', 'AaaaaaaN'.slice(0, 7) + 'n', 'wyyyyyYn', 'Aaaaaann', 'annnnnnn', ...Array(5).fill('...lL...'), '..ssS...', '..ssS...', ...Array(4).fill('...lL...'), '...yY...'] },
@@ -482,7 +573,7 @@ function heroTextures(s) {
   for (const id in HEROES) for (const look of ['', ...promotionsOf(id, CONFIG.characters[id].job).map(j => CONFIG.promotions[j].look)]) heroLook(s, id, look);
 }
 // 의상을 입었을 때 무기의 색과 모양. 전직해서 받은 다른 무기는 장식(TRIM)만 의상의 색을 따른다
-const TRIM = { anvilmaul: 'yY', lavamaul: 'wfo', belfry: 'fyY', gearstaff: 'fyY', rosewhip: 'rRu', pollenrod: 'fyY', shellstaff: 'wcx', krakenstaff: 'cvV',  scythe: 'rR', skull: 'z', goldcross: 'tu', crystal: 'Wxc', ring: 'Wxc', wand: 'cba', censer: 'tTu', shadowblade: 'vVu', phantomblade: 'Tt' }; // 밝은 색부터
+const TRIM = { dancefan: 'rR', goldblade: 'gyY', kingblade: 'ryY', anvilmaul: 'yY', lavamaul: 'wfo', belfry: 'fyY', gearstaff: 'fyY', rosewhip: 'rRu', pollenrod: 'fyY', shellstaff: 'wcx', krakenstaff: 'cvV',  scythe: 'rR', skull: 'z', goldcross: 'tu', crystal: 'Wxc', ring: 'Wxc', wand: 'cba', censer: 'tTu', shadowblade: 'vVu', phantomblade: 'Tt' }; // 밝은 색부터
 const GLOWING = ['censer', 'shadowblade', 'phantomblade']; // 스킬과 같은 색으로 빛나는 무기. 공격 이펙트가 바뀌는 의상에서만 바뀐다
 function dyeOf(id, key, costume) {
   if (!costume) return null;

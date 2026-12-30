@@ -348,6 +348,9 @@ const FX = {
     this.ailments();
     this.drawBrands(); // 녹스의 표식 (shades.js)
     this.drawForge(); // 군터 (gunter.js)
+    this.drawBlades(); // 오르반 (orban.js)
+    this.drawCaskets(); // 마르타 (marta.js)
+    this.drawMasks(); // 달래 (dallae.js)
     this.drawHeroes3(); // 루벤, 멜리사, 네리사 (heroes3.js)
     for (let i = this.lit; i < this.halos.length; i++) this.halos[i].setVisible(false);
     // 큰 효과가 위험 표시를 덮으면 테두리를 그 위에 한 번 더 그린다

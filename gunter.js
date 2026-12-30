@@ -7,7 +7,7 @@ Object.assign(SKILL_INK, { hammer: 'iron', shoulder: 'iron', anvil: 'iron', pill
 const GUNTER = {
   readyForge() { // 판을 새로 시작할 때
     for (const v of this.forge?.anvils || []) v.o.destroy();
-    this.forge = { heat: 0, idle: 0, n: 0, blow: null, vents: [], pools: [], beat: 0, anvils: [] };
+    this.forge = { heat: 0, idle: 0, n: 0, blow: null, vents: [], cracks: [], pools: [], beat: 0, anvils: [] };
   },
   hot() { return 1 + CONFIG.hammer.hot * this.forge.heat; },
   hammerSize() { return CONFIG.hammer.radius * this.reachRate() * (1 + this.sk('hammer', 'wide')); },
@@ -44,6 +44,7 @@ const GUNTER = {
       this.erupt(v.x, v.y, v.rate);
       if (this.result) return;
     }
+    this.cracking(dt); if (this.result) return;
     for (const v of [...f.anvils]) { v.age += dt; v.ring = Math.max(0, v.ring - dt); if ((v.left -= dt) <= 0) this.dropAnvil(v); }
     this.simmer(dt);
   },
@@ -56,12 +57,14 @@ const GUNTER = {
     this.freeze = CONFIG.feel.hitStop; this.shake = Math.max(this.shake, 6 + f.heat);
     const hits = this.within(x, y, r);
     if (vent) { this.erupt(x, y, 1); if (this.result) return; } // 불기둥이 먼저 삼키고, 남은 몬스터를 망치가 친다
-    for (const g of hits) if (g.hp > 0) { this.strike(g, damage, Math.atan2(g.y - p.y, g.x - p.x), 1.2, 'hammer'); if (this.result) return; }
+    for (const g of hits) if (g.hp > 0) { this.strike(g, damage, Math.atan2(g.y - p.y, g.x - p.x), 1.2, 'hammer'); if (this.result) return; this.soften(g); }
+    if (this.sk('hammer', 'crack') && hits.length) f.cracks.push({ in: .1, x, y, a, damage, hit: new Set(hits) });
     for (const v of anvils) { this.ringAnvil(v, hot); if (this.result) return; }
     this.countSweep(before);
     if (this.stats.slag && (hits.length || anvils.length)) this.spatter(x, y, r, vent);
     if (vent) {
       if (this.sk('pillar', 'again')) f.vents.push({ in: .45, x, y, rate: this.sk('pillar', 'again') });
+      this.march(x, y, a);
       if (this.sk('slag', 'burst')) this.burstPools(x, y);
       if (!this.perk('steady')) f.heat = 0;
     } else if (!full && (hits.length || anvils.length) && ++f.heat === c.heats) { this.flare('gather', p.x, p.y, { on: p, r: 46, ink: this.tone(GLOW.forge) }); sound('ready'); }
@@ -96,10 +99,11 @@ const GUNTER = {
     f.pools = f.pools.filter(q => q.fly > 0 ? ((q.fly -= dt), true) : ((q.age += dt), (q.left -= dt) > 0));
     if ((f.beat -= dt) > 0) return;
     f.beat += c.every;
-    const live = f.pools.filter(q => q.fly <= 0), damage = this.damage('slag');
+    const live = f.pools.filter(q => q.fly <= 0), damage = this.damage('slag'), harden = this.sk('slag', 'harden');
     if (live.length) for (const g of [...this.goblins]) if (!g.z && g.hp > 0 && live.some(q => inside(q, g.x, g.y, r + g.r * .5))) { // 웅덩이가 겹쳐도 한 번만 다친다
       this.strike(g, damage, 0, 0, 'slag');
       if (this.result) return;
+      if (harden && g.hp > 0) this.drag(g, harden * (g.big ? .5 : 1), c.every + .2);
     }
   },
   // 쇳물 5레벨: 불기둥이 솟으면 가까운 웅덩이도 함께 터진다
@@ -151,6 +155,7 @@ const GUNTER = {
   drawForge() {
     if (this.work !== 'blacksmith') return;
     const p = this.player, f = this.forge, floor = this.floor, over = this.arc, t = this.time_, ink = this.tone(GLOW.forge), [deep, mid, light, white] = ink, r = CONFIG.slag.radius * this.reachRate();
+    const hard = this.sk('slag', 'harden');
     for (const q of f.pools) {
       if (q.fly > 0) { // 튀는 쇳물
         const k = 1 - q.fly / CONFIG.slag.fly;
@@ -162,6 +167,7 @@ const GUNTER = {
         const line = Array.from({ length: 14 }, (_, i) => { const d = R * size * (.86 + .2 * noise(i, q.seed) + .03 * Math.sin(t * 5 + i * 2)); return { x: q.x + Math.cos(TAU * i / 14) * d, y: q.y + 6 + Math.sin(TAU * i / 14) * d * .72 }; });
         floor.fillStyle(color, alpha).fillPoints(line, true);
       }
+      if (hard) this.drawCrust(floor, q, R);
       for (let i = 0; i < 3; i++) { const k = (t * 1.1 + noise(i, q.seed)) % 1, x = q.x + (noise(i, q.seed + 1) - .5) * R * 1.1, d = DOT * (k < .5 ? 2 : 1); over.fillStyle(i % 2 ? light : white, 1 - k).fillRect(x, q.y + 6 - 24 * k, d, d); }
       this.light(q.x, q.y, r * 1.5, mid, .4 * s);
     }

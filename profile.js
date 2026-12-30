@@ -22,12 +22,14 @@ function dealDecor(kind, turn) {
   })();
 }
 function decorToday(kind, day = dayOf()) {
-  const n = dealDecor(kind, 0).length, turn = Math.floor(day / n), list = [...dealDecor(kind, turn)];
-  // 바퀴가 바뀔 때 어제와 겹치지 않게, 겹치는 것이 가장 적은 날을 첫날로 한다. 마지막 날은 옮기지 않으므로 앞 바퀴의 마지막 날은 언제나 그대로다
-  const before = dealDecor(kind, turn - 1).at(-1), same = i => list[i].filter(d => before.includes(d)).length;
-  let first = 0;
-  for (let i = 1; i < n - 1; i++) if (same(i) < same(first)) first = i;
-  [list[0], list[first]] = [list[first], list[0]];
+  const n = dealDecor(kind, 0).length, turn = Math.floor(day / n), list = dealDecor(kind, turn).map(a => [...a]);
+  // 바퀴가 바뀔 때 어제와 겹치지 않게, 첫날에 든 어제 것을 가운데 날의 등급이 가장 가까운 것과 바꾼다. 마지막 날은 건드리지 않으므로 앞 바퀴의 마지막 날은 언제나 그대로다
+  const before = dealDecor(kind, turn - 1).at(-1), rank = d => GRADES.indexOf(d.cost);
+  list[0].forEach((d, i) => {
+    if (!before.includes(d)) return;
+    const swap = list.slice(1, -1).flatMap(a => a.map((e, j) => [Math.abs(rank(e) - rank(d)), a, j, e])).filter(([, , , e]) => !before.includes(e)).sort((a, b) => a[0] - b[0])[0];
+    if (swap) { list[0][i] = swap[3]; swap[1][swap[2]] = d; }
+  });
   return list[day - turn * n];
 }
 const canBuyDecor = d => !hasDecor(d) && (decorOnSale(d) || testing && forSale(d)) && canPay({ silver: decorPrice(d) });
@@ -47,7 +49,7 @@ function buyDecor(d) {
   return true;
 }
 // 장식을 쓴다. id가 비면 벗는다. kind가 face면 초상화 '캐릭터/의상'
-function wearDecor(kind, id) { wallet.profile[kind] = id; keep(); }
+function wearDecor(kind, id) { wallet.profile[kind] = id; keep(); if (kind === 'title' || kind === 'frame') Ranks.dress(true); } // 순위표의 수식언과 프레임도 바꾼다 (lobby.js)
 // 초상화를 고르지 않았으면 지금 고른 캐릭터와 입은 의상을 따라간다
 const myFace = () => wallet.profile.face || faceKey(`${scene.who}/${wallet.heroes[scene.who]?.wear || ''}`);
 // 순위표에 함께 보내는 것. 짧은 글자만 보내고, 받는 쪽은 모르는 글자를 빈 것으로 본다
@@ -130,7 +132,7 @@ $('profile-nick').addEventListener('click', () => Ranks.on && !testing ? openNic
 
 /* ---------- 상점의 장식 칸 ---------- */
 let decorDay = 0, tryOn = null; // tryOn: 눌러서 입혀 본 장식
-function decorCard(d) {
+function decorCard(d, limited) {
   const have = hasDecor(d), on = wallet.profile[d.kind] === d.id, grade = CONFIG.looks[d.cost], price = decorPrice(d);
   const box = Object.assign(document.createElement('div'), { className: `look ${d.cost}` }), see = document.createElement('button'), b = document.createElement('button');
   see.className = 'see'; see.id = 'see-' + d.id;
@@ -138,7 +140,7 @@ function decorCard(d) {
   see.setAttribute('aria-pressed', tryOn === d);
   see.append(decorArt(d));
   see.addEventListener('click', () => { tryOn = d; showDecor(); $(see.id)?.focus({ preventScroll: true }); });
-  box.innerHTML = `<span class="grade">${grade.name}${d.season ? ` · ${CONFIG.seasons[d.season].name}` : ''}</span>`;
+  box.innerHTML = `<span class="grade">${limited ? `${KINDS[d.kind]} · ${grade.name}` : grade.name + (d.season ? ` · ${CONFIG.seasons[d.season].name}` : '')}</span>`;
   box.append(see);
   if (d.kind !== 'title') box.append(Object.assign(document.createElement('b'), { textContent: d.name }));
   b.id = 'decor-' + d.id; b.className = 'money';
@@ -158,18 +160,16 @@ function showDecor() {
   $('own-silver').textContent = owned(wallet.silver);
   $('decor-card').replaceChildren(nameCard(tryOn ? { [tryOn.kind]: tryOn.id } : {}));
   $('decor-say').textContent = tryOn ? `${tryOn.name}: 입혀 본 모습입니다` : '지금 내 프로필입니다. 그림을 누르면 입혀 볼 수 있습니다';
-  const part = (title, note, list) => {
-    const head = Object.assign(document.createElement('div'), { className: 'shelf' }), grid = Object.assign(document.createElement('div'), { className: 'looks' });
-    head.innerHTML = `<h3>${title}</h3><span>${note}</span>`;
-    grid.append(...list.map(decorCard));
-    return [head, grid];
-  };
+  const shelf = (title, note) => { const head = Object.assign(document.createElement('div'), { className: 'shelf' }); head.innerHTML = `<h3>${title}</h3><span>${note}</span>`; return head; };
+  const cards = (list, limited) => { const grid = Object.assign(document.createElement('div'), { className: 'looks' }); grid.append(...list.map(d => decorCard(d, limited))); return grid; };
+  // 수식언, 프레임, 배경을 제목을 달아 나누어 보여 준다. 몇 개뿐인 시즌 한정은 나누지 않고 카드에 종류를 적는다
+  const split = list => kinds.flatMap(k => { const some = list.filter(d => d.kind === k); return some.length ? [Object.assign(document.createElement('h4'), { className: 'kind', textContent: KINDS[k] }), cards(some)] : []; });
   const kinds = Object.keys(KINDS), byKind = (a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind) || GRADES.indexOf(b.cost) - GRADES.indexOf(a.cost), left = season && season.last - day;
   const limited = DECOR.filter(d => forSale(d) && d.season && d.season === season?.key);
   $('decor-list').replaceChildren(
-    ...part('오늘의 장식', `<span class="until">${untilNight()}</span> 뒤에 바뀜`, kinds.flatMap(k => decorToday(k, day)).sort(byKind)),
-    ...(limited.length ? part(`${season.name} 한정`, `${monthDay(season.last)}까지${left ? `, ${left}일 남음` : ', 오늘이 마지막'}`, limited.sort(byKind)) : []),
-    ...(testing ? part('모든 장식', '관리자 모드에서만 보임', DECOR.filter(d => forSale(d) && !decorOnSale(d)).sort(byKind)) : []));
+    shelf('오늘의 장식', `<span class="until">${untilNight()}</span> 뒤에 바뀜`), ...split(kinds.flatMap(k => decorToday(k, day)).sort(byKind)),
+    ...(limited.length ? [shelf(`${season.name} 한정`, `${monthDay(season.last)}까지${left ? `, ${left}일 남음` : ', 오늘이 마지막'}`), cards(limited.sort(byKind), true)] : []),
+    ...(testing ? [shelf('모든 장식', '관리자 모드에서만 보임'), ...split(DECOR.filter(d => forSale(d) && !decorOnSale(d)).sort(byKind))] : []));
 }
 // 켜 둔 채 자정이 지나면 새로 보여 준다
 setInterval(() => {

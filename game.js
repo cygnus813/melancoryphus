@@ -136,6 +136,8 @@ class Arena extends Phaser.Scene {
     this.steps = CONFIG.shade.most; // 녹스: 모아 둔 대시
     this.slicks = [];     // 모르텐의 병이 남긴 웅덩이 (brews.js)
     this.readyForge();    // 군터 (gunter.js)
+    this.readyBlades();   // 오르반 (orban.js)
+    this.readyMasks();    // 달래 (dallae.js)
     this.readyHeroes3();  // 루벤, 멜리사, 네리사 (heroes3.js)
     const { arena } = CONFIG, char = this.char = heroOf(this.who, this.work, this.rival ? RULE.level : undefined, !!this.rival);
     const maxHp = Math.round(char.health * CONFIG.player.healthPerPoint);
@@ -188,8 +190,9 @@ class Arena extends Phaser.Scene {
     Object.assign(this.player, { x: arena.width / 2, y: arena.height / 2, aim: 0, walk: 0, hurt: 0, flip: false, cast: 0, dash: null, yank: null, sick: 0, maxHp, hp: maxHp, fall: 0 });
     this.swing = null; this.lastSide = -1; this.spin = null; this.jab = null; this.jabAgain = 0;
     this.wait = Object.fromEntries(char.skills.map(k => [k, 0]));  // 스킬마다 남은 쿨타임
-    this.dealt = Object.fromEntries([...char.skills, 'charge', 'surge', 'shade', 'venom', 'fireBrew', 'iceBrew', 'vine', 'pollen', 'tendril', 'shoulder', 'anvil'].map(k => [k, 0])); // 스킬마다 준 피해
+    this.dealt = Object.fromEntries([...char.skills, 'charge', 'surge', 'shade', 'venom', 'fireBrew', 'iceBrew', 'vine', 'pollen', 'tendril', 'shoulder', 'anvil', 'ringed', 'titan', 'wraith'].map(k => [k, 0])); // 스킬마다 준 피해
     this.time_ = 0; this.kills = 0; this.hits = 0;
+    this.readyCaskets(); // 마르타 (marta.js)
     this.freeze = 0; this.shake = 0;
     this.result = null;   // 'win' 또는 'lose'
     this.endIn = 0;       // 결과 화면이 뜰 때까지 남은 시간
@@ -242,6 +245,9 @@ class Arena extends Phaser.Scene {
     this.tendShades(dt);
     this.tendHeroes3(dt);
     this.forging(dt);
+    this.tendBlades(dt);
+    this.haul(dt);
+    this.dancing(dt);
     this.tendForks(dt);
     this.healing(dt);
     this.runUlt(dt);
@@ -339,14 +345,14 @@ class Arena extends Phaser.Scene {
     this.veil = Math.max(this.veil, Math.min(cap, this.veil + n - got));
     return got;
   }
-  moveSpeed() { return this.stats.speed * CONFIG.speedPerPoint * (1 + this.perk('speed')) * (1 + this.boon('speedUp')); }
+  moveSpeed() { return this.stats.speed * CONFIG.speedPerPoint * (1 + this.perk('speed')) * (1 + this.boon('speedUp')) * this.wading(); }
   // 이 유형의 스킬을 하나라도 배웠는지 (힘과 마력 카드가 쓸모 있는지)
   uses(type) { return this.char.skills.some(k => this.stats[k] && CONFIG[k].type === type); }
   // 전직 조건의 진행도. 한 번 채우면 그대로 유지된다
   progress(goal) {
     const { stats, char } = this;
     if (goal === 'blend') return stats[char.skills[0]] + (stats[char.skills[1]] || 0);
-    return { sweeps: this.sweeps, streak: this.streak, level: this.level, hurt: this.hurtSum, cast: this.casts, brink: this.brink, drained: this.drained, dolls: this.slain.doll || 0, needles: this.slain.needle || 0, backs: this.backs, spreads: this.spreads, cuts: this.slain.shade || 0, tolls: (this.slain.bell || 0) + (this.slain.rewind || 0), blooms: this.blooms, waves: this.slain.tide || 0, pillars: this.slain.pillar || 0 }[goal] ?? (stats[goal] || 0);
+    return { sweeps: this.sweeps, streak: this.streak, level: this.level, hurt: this.hurtSum, cast: this.casts, brink: this.brink, drained: this.drained, dolls: this.slain.doll || 0, needles: this.slain.needle || 0, backs: this.backs, spreads: this.spreads, cuts: this.slain.shade || 0, tolls: (this.slain.bell || 0) + (this.slain.rewind || 0), blooms: this.blooms, waves: this.slain.tide || 0, pillars: this.slain.pillar || 0, recalls: this.slain.recall || 0, caskets: (this.slain.coffin || 0) + (this.slain.snatch || 0), swaps: this.troupe.swaps, cuts2: this.troupe.cuts }[goal] ?? (stats[goal] || 0);
   }
   jobReady(job) { return Object.entries(CONFIG.promotions[job].goals).every(([goal, need]) => this.progress(goal) >= need); }
 
@@ -437,7 +443,7 @@ class Arena extends Phaser.Scene {
 
   // 지금 전직과 의상에 맞는 몸과 무기 그림을 고른다
   dress() {
-    const look = CONFIG.promotions[this.job]?.look || '', costume = wornBy(this.who);
+    const look = this.maskLook(CONFIG.promotions[this.job]?.look || ''), costume = wornBy(this.who);
     this.player.look = heroLook(this, this.who, look, costume);
     this.wearFx(costume); // 의상의 공격 이펙트 (skinfx.js)
     const { weapon } = heldBy(this.who, look), key = weaponTexture(this, weapon, costume, this.who);
@@ -451,6 +457,7 @@ class Arena extends Phaser.Scene {
     this.choices = null;
     this.stats.defense += this.perk('defense');
     if (this.perk('merge')) this.merge();
+    if (this.perk('extra')) this.addCasket();
     if (this.perk('drop')) this.putDown();
     if (this.perk('undead')) this.unleash();
     this.callDolls();
@@ -568,7 +575,7 @@ class Arena extends Phaser.Scene {
   dashFull() { return this.active() === 'shade' ? this.steps >= CONFIG.shade.most : !this.activeIn; }
   dashSkillReady() { return this.dashFull() && ['rewind', 'tide'].some(k => this.stats[k] && !this.wait[k]); }
   active() { return this.perk('active') || CONFIG.jobs[this.work].active || 'dash'; }
-  activeWait() { return this.active() === 'dash' ? this.boon('dash') || CONFIG.dash.interval * (1 - this.sk('prune', 'quick') - this.sk('ebb', 'swift') - this.sk('tide', 'faster')) : this.cooldown(this.active()); }
+  activeWait() { return this.active() === 'dash' ? this.boon('dash') || CONFIG.dash.interval * (1 - this.sk('prune', 'quick') - this.sk('ebb', 'swift') - this.sk('snatch', 'quick') - this.sk('tide', 'faster')) : this.cooldown(this.active()); }
   useActive() {
     const p = this.player, k = this.active();
     if (this.barefoot()) { if (!this.result && !(this.time_ < this.stubbed)) { this.stubbed = this.time_ + .6; this.number(p.x, p.y - 50, '맨발!', '#ffb27a'); } return; } // 야광귀가 신발을 훔쳐 갔다 (eve.js)
@@ -584,7 +591,7 @@ class Arena extends Phaser.Scene {
       this.flare('wave', p.x, p.y, { r: 60, ink: this.tone(GLOW.holy) });
     }
     if (this.sk('shot', 'volley') && !this.perk('drop')) this.dashVolley();
-    if (k !== 'shade') { this.activeIn = this.activeWait(); return; }
+    if (k !== 'shade') { this.activeIn = this.activeWait(); this.callBlades(); this.snatchBox(d); return; }
     this.steps--;
     p.dash.path = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
     this.flare('shadepath', p.x, p.y, { path: p.dash.path, r: this.shadeSize(), ink: this.job ? this.inkOf('shade') : this.tone(GLOW.scarlet) });
@@ -987,6 +994,7 @@ class Arena extends Phaser.Scene {
     }
     const held = Math.min(this.veil, damage); // 밤의 군주의 보호막이 먼저 닳는다
     this.veil -= held;
+    if (damage - held >= p.hp && this.lastSpring()) return; // 루벤: 마지막 태엽
     p.hp = Math.max(0, p.hp - damage + held);
     this.player.hurt = CONFIG.player.hitCooldown;
     this.hits++;
@@ -1012,10 +1020,10 @@ class Arena extends Phaser.Scene {
     if (this.jabAgain && !(this.jabAgain = Math.max(0, this.jabAgain - dt))) this.jabOn();
     const use = { slash: () => this.slash('slash'), reap: () => this.slash('reap'), nova: () => this.shadowBurst(1), spin: () => this.whirl(1), bolt: () => this.shoot('bolt'), fireball: () => this.shoot('fireball'), lance: () => this.stab(1), electric: () => this.storm(), orbs: () => this.shoot('orbs'), ward: () => this.guard(),
       shot: () => this.shoot('shot'), power: () => this.shoot('power'), spirit: () => this.whisper(), rain: () => this.volley(), needle: () => this.shoot('needle'), chakram: () => this.hurl(), flask: () => this.throwFlask(), dagger: () => this.throwDaggers(), frost: () => this.chillAround(),
-      seed: () => this.sowSeeds(), stream: () => this.squirt(), hammer: () => this.heave() };
+      seed: () => this.sowSeeds(), stream: () => this.squirt(), hammer: () => this.heave(), blade: () => this.throwBlade(), hum: () => this.humAll(), coffin: () => this.selfSwing(), mask: () => this.dance() };
     for (const k of this.char.skills) {
       this.wait[k] = Math.max(0, this.wait[k] - dt);
-      if (!this.result && use[k] && this.stats[k] && !this.wait[k] && use[k]()) { this.wait[k] = this.cooldown(k) * (k === 'ward' && this.sk(k, 'slower') || 1); if (k !== 'electric' && k !== 'rain') sound(k); }
+      if (!this.result && use[k] && this.stats[k] && !this.wait[k] && use[k]()) { this.wait[k] = this.cooldown(k) * (k === 'ward' && this.sk(k, 'slower') || 1); if (k !== 'electric' && k !== 'rain' && k !== 'mask') sound(k); }
     }
   }
 
@@ -1180,12 +1188,14 @@ class Arena extends Phaser.Scene {
     const weak = g.hp < g.maxHp * this.perk('finish'); // 사신: 체력이 적은 큰 몬스터에게 더 큰 피해
     if (weak && g.big) damage *= 1 + this.perk('finishBig');
     if (g.iced) damage *= 1 + this.perk('shatter');
+    if (g.softTill > this.time_) damage *= 1 + this.sk('hammer', 'soften'); // 군터: 쇠 무르기
     sound('hit');
     const real = Math.min(damage, Math.max(0, g.hp));
     this.dealt[k] += real;
+    this.mournBoss(g, real, k); // 마르타: 입관
     if (this.bossMax && BOSSES.includes(g.type)) this.fill(real / this.bossMax * 100 * CONFIG.gauge.bossHurt);
     if (g.big) push *= ELITES.includes(g.type) && g.state !== 'rush' ? .2 : 0;
-    const quiet = k === 'venom' || k === 'pollen' || k === 'slag'; // 독은 자주 들어간다
+    const quiet = k === 'venom' || k === 'pollen' || k === 'slag' || k === 'hum'; // 독은 자주 들어간다
     g.hp -= damage; if (!quiet) g.flash = .12; // 중독은 자주 들어가므로 번쩍이지 않는다
     if (!g.big && g.hp > 0 && g.hp < g.maxHp * this.perk('finish')) { g.hp = 0; this.flare('slice', g.x, g.y - 10, { r: 40, ink: this.tone(GLOW.blood) }); } // 사신: 바로 처치
     if (this.perk('drain')) { // 밤의 군주: 준 피해의 일부를 회복
@@ -1517,7 +1527,7 @@ class Arena extends Phaser.Scene {
         if (this.kills > before && ++b.kills === 2) this.sweeps++;
         if (this.result) break;
       }
-      if (b.hit.size > b.pierce || b.life <= 0) { b.o.destroy(); return false; }
+      if (b.hit.size > b.pierce || b.life <= 0) { b.o.destroy(); if (b.k === 'blade') this.plant(b); return false; } // 오르반의 칼은 그 자리에 박힌다
       b.o.setPosition(b.x, b.y - 10);
       return true;
     });
@@ -1577,6 +1587,7 @@ class Arena extends Phaser.Scene {
       for (const o of this.goblins) if (!o.burn && Math.hypot(o.x - g.x, o.y - g.y) < CONFIG.flame.spread * this.reachRate()) this.ignite(o, 'flame', g.burn.damage, CONFIG.flame.time);
     this.spreadFrom(g);
     this.onKill(g);
+    this.mourn(g); this.clap(); // 마르타, 달래
     g.shadow.destroy();
     this.kills++;
     if (this.raging) this.brink++;
@@ -1846,7 +1857,7 @@ class Arena extends Phaser.Scene {
   }
 }
 
-Object.assign(Arena.prototype, SUMMONS, FOES, FX, BREWS, SHADES, HEROES3, GUNTER, FORKED, RIVAL, ORC_FOES, REALM, FROST_FOES, BLOOD_FOES, EVE);
+Object.assign(Arena.prototype, SUMMONS, FOES, FX, BREWS, SHADES, HEROES3, GUNTER, GRAVES, MARTA, DALLAE, FORKED, FORKED2, RIVAL, ORC_FOES, REALM, FROST_FOES, BLOOD_FOES, EVE);
 Object.defineProperties(Arena.prototype, Object.getOwnPropertyDescriptors(ULTS)); // get이 있어 그대로 옮긴다
 
 const ACT = Object.fromEntries(['hob', 'lord', 'archer', 'wizard', 'goblinKing', 'spike', 'king', 'undead', 'ghost', 'ghoul', 'knight', 'toad', 'abyss', 'keeper', 'banshee', 'echo', 'boneKing', 'berserk', 'drummer', 'boar', 'twinShield', 'twinAxe', 'chief', 'flake', 'giant', 'hexer', 'yeti', 'serpent', 'queen', 'bat', 'maid', 'vknight', 'gargoyle', 'greatBat', 'bishop', 'vcount', 'nightling', 'goblinFire', 'masker', 'dokkaebi', 'totem', 'gloomling', 'exorcist', 'turret', 'golemR', 'golemBomb', 'golemBlink', ...RULE.elites.types, ...RULE.bosses.types].map(k => [k, Arena.prototype[k + 'Act']]));
@@ -2021,7 +2032,7 @@ const num = v => String(Math.round(v * 100) / 100);
 const percent = v => Math.round(v * 100) + '%';
 const TYPE = { physical: '물리', magic: '마법' }, ELEMENT = { none: '일반', fire: '불', electric: '전기', wind: '바람', dark: '어둠', ice: '얼음', poison: '독', water: '물' };
 // 스탯 카드는 now(지금 값)와 step(add 1이 바꾸는 양), 스킬 카드는 배울 때의 설명을 가진다
-const GOAL = { sweeps: '한 번에 2마리 처치', streak: '안 맞고 연속 처치', level: '레벨 달성', hurt: '피해 받기', cast: '속성 스킬로 처치', blend: '두 스킬 레벨 합', brink: '체력 절반 아래에서 처치', drained: '처치로 회복', dolls: '인형으로 처치', needles: '기본 공격으로 처치', backs: '돌아오는 고리칼로 처치', spreads: '독 옮기기', cuts: '대시로 처치', tolls: '종소리로 처치', blooms: '식인꽃으로 처치', waves: '해일로 처치', pillars: '불기둥으로 처치' };
+const GOAL = { sweeps: '한 번에 2마리 처치', streak: '안 맞고 연속 처치', level: '레벨 달성', hurt: '피해 받기', cast: '속성 스킬로 처치', blend: '두 스킬 레벨 합', brink: '체력 절반 아래에서 처치', drained: '처치로 회복', dolls: '인형으로 처치', needles: '기본 공격으로 처치', backs: '돌아오는 고리칼로 처치', spreads: '독 옮기기', cuts: '대시로 처치', tolls: '종소리로 처치', blooms: '식인꽃으로 처치', waves: '해일로 처치', pillars: '불기둥으로 처치', recalls: '불러들인 칼로 처치', caskets: '관으로 처치', swaps: '탈 바꾸기', cuts2: '백정탈로 처치' };
 const CARDS = {
   strength: { name: '힘', text: () => '물리 피해가 늘어납니다', now: s => s.stats.strength, show: num },
   magic: { name: '마력', text: () => '마법 피해가 늘어납니다', now: s => s.stats.magic, show: num },
@@ -2064,6 +2075,21 @@ const CARDS = {
   slag: { name: '쇳물 튀기기', skill: true, text: () => `망치로 칠 때마다 쇳물이 튀어 ${num(CONFIG.slag.time)}초 동안 끓는 웅덩이가 남습니다. 망치가 뜨거울수록 더 많이 튑니다` },
   furnace: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.furnace.bonus)}, 끝까지 달아오른 망치가 식지 않고, ${CONFIG.promotions.furnace.each}번 칠 때마다 불기둥이 솟음` },
   anvilmaster: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.anvilmaster.bonus)}, 대시가 끝난 자리에 모루가 서고(${CONFIG.anvil.most}개까지) 그 가까이에서 망치를 치면 모루에서 충격파가 퍼짐` },
+  blade: { name: '칼 던지기', skill: true, text: () => `가까운 몬스터에게 칼을 던집니다. 칼은 땅에 박혀 ${CONFIG.blade.most}자루까지 남습니다` },
+  recall: { name: '불러들이기', skill: true, text: () => '대시하면 박힌 칼이 모두 돌아오며 길에 있는 몬스터를 벱니다. 멀리 있던 칼일수록 셉니다' },
+  hum: { name: '칼의 울림', skill: true, text: () => `박힌 칼이 ${num(CONFIG.hum.interval)}초마다 둘레를 약하게 벱니다` },
+  swordlord: { job: true, text: () => { const c = CONFIG.promotions.swordlord; return `칼을 한 자루 더 던지고 ${CONFIG.blade.most + c.more}자루까지 남음. 돌아온 칼이 ${num(c.ring)}초 동안 몸 둘레를 돎`; } },
+  greatblade: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.greatblade.bonus)}, 돌아온 칼이 거대한 칼로 합쳐져 앞을 내리침. 칼이 많을수록 크고 셈` },
+  coffin: { name: '끌려오는 관', skill: true, text: () => `사슬에 묶인 관이 닿는 몬스터를 다치게 합니다. 빠를수록 셉니다. 멈춰 있어도 ${num(CONFIG.coffin.interval)}초마다 스스로 휘두릅니다` },
+  snatch: { name: '잡아채기', skill: true, text: () => '대시하면 관이 크게 반 바퀴 돌며 따라옵니다' },
+  bury: { name: '입관', skill: true, text: () => `관으로 쓰러뜨린 몬스터가 담깁니다. ${CONFIG.bury.need}마리가 차면 뚜껑이 열리며 터집니다. 보스에게 준 피해로도 찹니다` },
+  gravelady: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.gravelady.bonus)}, 사슬이 ${percent(CONFIG.promotions.gravelady.longer)} 길어지고 관이 두 개가 됨` },
+  lastrite: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.lastrite.bonus)}, 담을수록 관이 ${percent(CONFIG.promotions.lastrite.swell)}까지 커지고 폭발이 ${percent(CONFIG.promotions.lastrite.wider)} 넓어짐` },
+  mask: { name: '탈 공격', skill: true, text: () => '백정탈은 앞을 크게 베고, 각시탈은 부채 바람으로 밀어내고, 양반탈은 호통으로 주위를 잠깐 묶습니다' },
+  swap: { name: '탈 바꾸기', skill: true, text: () => `${CONFIG.swap.need}마리를 쓰러뜨리거나 ${CONFIG.swap.time}초가 지나면 다음 탈로 바뀝니다` },
+  overlay: { name: '덧쓰기', skill: true, text: () => '탈이 바뀔 때 앞 탈의 공격이 더 크게 한 번 나갑니다' },
+  jester: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.jester.bonus)}, 탈을 세 번 바꿀 때마다 ${CONFIG.promotions.jester.frenzy}초 동안 세 공격을 한꺼번에 함` },
+  oni: { job: true, text: () => '도깨비 탈 하나로 굳어짐. 베기가 두 배로 넓어지고 바람과 호통이 함께 나감' },
   doll: { name: '소환', skill: true, text: () => '인형이 대신 싸웁니다' },
   raise: { name: '부활', skill: true, text: () => `쓰러진 몬스터가 ${percent(CONFIG.raise.chance)} 확률로 되살아나 대신 싸웁니다` },
   spin: { name: '회전 베기', skill: true, text: () => '주위의 몬스터를 모두 벱니다' },
@@ -2215,7 +2241,7 @@ function onTitle(on) {
   for (const o of [scene.player.body, scene.player.sword, scene.player.shadow]) o.setVisible(!on);
   if (on) scene.player.off.setVisible(false);
 }
-const VIEWS = ['home', 'lobby', 'kinds', 'event', 'place', 'pick', 'shop', 'options', 'how', 'record', 'backup', 'coupon', 'profile', 'rival', 'room', 'pass'];
+const VIEWS = ['home', 'lobby', 'kinds', 'event', 'place', 'pick', 'codex', 'shop', 'options', 'how', 'record', 'backup', 'coupon', 'profile', 'rival', 'room', 'pass'];
 let picking = false; // 플레이를 눌러 고르는 중인지, 설명만 보는 중인지. 경쟁전에 쓸 캐릭터를 고르면 'rival'
 function view(name) {
   $('title').classList.toggle('deep', !['home', 'lobby'].includes(name));
@@ -2241,7 +2267,7 @@ $('play').addEventListener('click', () => view('lobby'));
 $('menu-play').addEventListener('click', () => view('kinds'));
 $('kind-normal').addEventListener('click', () => openMaps(true));
 $('menu-maps').addEventListener('click', () => openMaps(false));
-$('menu-heroes').addEventListener('click', () => openHeroes(false));
+$('menu-heroes').addEventListener('click', () => openCodex()); // codex.js
 $('menu-shop').addEventListener('click', () => openShop());
 $('menu-options').addEventListener('click', () => { askAdmin(false); view('options'); });
 $('show-how').addEventListener('click', () => view('how'));
@@ -2538,6 +2564,7 @@ function showOwn(d) {
   if (at === 'shop') shopTab(Object.keys(TABS).find(k => !$(k).hidden));
   if (at === 'place') showPlace();
   if (at === 'pick') showHero($('who').querySelector('[aria-pressed=true]')?.id.slice(5) || scene.who);
+  if (at === 'codex') showCodex();
   if (at === 'record') showRecord();
   if (at === 'coupon') showCoupon();
   if (at === 'lobby') showBadge();

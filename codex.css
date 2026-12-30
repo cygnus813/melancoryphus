@@ -1,0 +1,53 @@
+/* 메뉴의 캐릭터 화면 (codex.js) */
+#codex-only,#codex-step{display:flex;gap:6px;margin-left:auto}
+#codex-only button{min-height:44px;padding:0 15px;border:0;background:#17171a;box-shadow:inset 0 0 0 3px #34343a;color:var(--dim);white-space:nowrap}
+#codex-only [aria-pressed=true]{background:var(--ink);box-shadow:none;color:#0e0e10}
+#codex-step button{min-width:54px;padding:0;font:24px/1 var(--bold)}
+#codex-list{display:flex;flex-wrap:wrap;align-content:flex-start;gap:18px 30px}
+#codex-list>div{max-width:100%}#codex-list h3{margin-bottom:6px;font-size:15px;line-height:1.4}#codex small{margin-left:9px;font-family:var(--text);font-size:15px;color:var(--dim)}
+#codex-list .faces{display:flex;flex-wrap:wrap;gap:9px}
+#codex-list button{position:relative;flex-direction:column;justify-content:flex-end;gap:8px;width:117px;height:141px;padding:12px 3px;border:0;background:linear-gradient(#222226,#131315);box-shadow:inset 0 0 0 3px #3c3c43;color:var(--ink)}
+@media (hover:hover){#codex-list button:hover{box-shadow:inset 0 0 0 3px #fff;background:linear-gradient(#3a3a41,#1e1e22);color:#fff}#codex-only button:not([aria-pressed=true]):hover{color:#fff}}
+#codex-list canvas{height:87px;width:auto;max-width:92%;object-fit:contain}#codex-list b{font-size:15px;line-height:1.2;white-space:nowrap}
+#codex-list .locked canvas{filter:grayscale(1) brightness(.45)}#app #codex-list .locked b{color:var(--dim)}
+#codex-list button>i{position:absolute;right:8px;top:8px}#app #codex-list button svg{width:24px;height:24px}
+#codex .can{position:relative}#codex .can::after{content:"";position:absolute;right:9px;top:9px;width:15px;height:15px;background:#8fe8d0;clip-path:polygon(6px 0,9px 0,9px 3px,12px 3px,12px 6px,15px 6px,15px 9px,9px 9px,9px 15px,6px 15px,6px 9px,0 9px,0 6px,3px 6px,3px 3px,6px 3px)}#codex-tabs .can::after{right:0;top:0}
+/* 자세히: 왼쪽은 캐릭터, 오른쪽은 스킬, 전직과 궁극기, 강화 */
+#codex-page{flex:none;display:grid;grid-template-columns:330px 1fr;gap:30px;align-items:start}
+#codex-hero{display:flex;flex-direction:column;gap:9px}
+#codex-face{position:relative;display:grid;place-items:center;height:222px;background:linear-gradient(#26262b,#111113);box-shadow:inset 0 0 0 3px #55555c}#codex-face>canvas{height:189px;width:auto;max-width:290px;object-fit:contain}
+#codex-face.locked>canvas{filter:grayscale(1) brightness(.9)}#codex-face .chain{inset:3px}#app #codex-face .chain canvas{width:840px;height:540px}
+#codex-line{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}#codex-wear{padding:0;white-space:nowrap}
+#codex-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px}#codex-stats div{display:grid;grid-template-columns:1fr auto}#codex-stats i{grid-column:1/-1;height:6px;background:#2a2a2e}#codex-stats u{display:block;height:100%;background:#bcbcc3}
+#codex-info{display:flex;flex-direction:column;gap:12px}
+#codex-tabs{display:grid;grid-template-columns:2fr 3fr 2fr;gap:9px}#codex-tabs button{padding:0 3px;white-space:nowrap}
+#codex-pane{display:flex;flex-direction:column;gap:12px}
+.codex-row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:9px}.codex-row button{gap:9px;min-height:54px;padding:6px 9px;border:0;background:#17171a;box-shadow:inset 0 0 0 3px #34343a;color:var(--ink)}#app .codex-row svg{flex:none;width:32px;height:32px}
+.codex-row [aria-pressed=true]{background:#34343a;box-shadow:inset 0 0 0 3px #fff;color:#fff}
+@media (hover:hover){.codex-row button:hover{box-shadow:inset 0 0 0 3px #a0a0a8;color:#fff}.codex-row [aria-pressed=true]:hover{box-shadow:inset 0 0 0 3px #fff}}
+.codex-box{display:flex;flex-direction:column;gap:6px;padding:12px 18px 15px;background:#121214;box-shadow:inset 0 0 0 3px var(--line)}
+.codex-box h3{display:flex;align-items:center;flex-wrap:wrap;gap:0 9px;font-size:24px}.codex-box h3 small{margin:0}#app .codex-box h3 svg{width:32px;height:32px}
+#codex h4{margin:0;font:15px/1.4 var(--bold);color:#fff}.codex-box h4{margin-top:auto!important;padding-top:9px;border-top:3px solid #2a2a2e;color:var(--dim)!important}
+.codex-facts{display:flex;flex-wrap:wrap;gap:3px 27px}.codex-facts div{display:flex;gap:9px}
+.codex-levels{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 24px}.codex-levels li{display:grid;grid-template-columns:60px 1fr;align-items:baseline;padding:5px 0;border-bottom:3px solid #222226}.codex-levels b{font-size:15px;color:var(--dim)}.codex-levels .have b{color:#fff}
+.codex-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.codex-up{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:12px 18px}.codex-up p{grid-column:1/-1}.codex-up .pips{display:flex;gap:3px}.codex-up .pips i{width:18px;height:12px;background:#34343a}.codex-up .pips .on{background:var(--ink)}
+.souls{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:9px}#app .souls svg{width:24px;height:24px;filter:none}.souls i{height:9px;background:#2a2a2e}.souls u{display:block;height:100%;background:#8fe8d0}
+/* 세로 휴대폰 */
+.narrow #codex>header{flex-wrap:wrap;gap:12px}.narrow #codex-only{flex:0 0 100%;gap:5px}.narrow #codex-only button{flex:1;padding:0}
+.narrow #codex-list{display:block}.narrow #codex-list>div+div{margin-top:15px}.narrow #codex-list .faces{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.narrow #codex-list button{width:auto;height:111px;padding:9px 0;gap:6px}.narrow #codex-list canvas{height:63px}
+.narrow #codex-page{grid-template-columns:1fr;gap:15px}
+.narrow #codex-hero{display:grid;grid-template-columns:132px 1fr;gap:6px 12px}.narrow #codex-face{grid-row:1/4;height:132px}.narrow #codex-face>canvas{height:111px;max-width:120px}.narrow #codex-line{min-height:0;flex-wrap:wrap;gap:3px 9px}.narrow #codex-tags{align-self:start;line-height:1.35}.narrow :is(#codex-text,#codex-lock,#codex-stats){grid-column:1/-1}.narrow #codex-stats{grid-template-columns:repeat(3,1fr);gap:6px 15px}
+#app:is(.narrow,.short) #codex-face .chain canvas{width:420px;height:270px}
+.narrow #codex-tabs{gap:5px}.narrow #codex-tabs button{padding:0}.narrow .codex-row{gap:6px}.narrow .codex-row button{flex-direction:column;gap:4px;padding:9px 0;font-size:12px;line-height:1.2}
+.narrow .codex-box{padding:12px 15px}.narrow .codex-levels{grid-template-columns:1fr;gap:3px}.narrow .codex-two{grid-template-columns:1fr;gap:9px}.narrow .codex-box h4{margin-top:3px!important}
+.narrow .codex-up{grid-template-columns:auto 1fr}.narrow .codex-up .pips{justify-self:end}.narrow .codex-up .souls,.narrow .codex-up button{grid-column:1/-1}
+/* 가로 휴대폰 */
+.short #codex>header{grid-column:1/3;gap:9px}.short #codex-only{gap:5px}.short #codex-list{gap:12px 21px}.short #codex-list button{width:88px;height:96px;gap:4px;padding:6px 0}.short #codex-list canvas{height:57px}.short #codex-list h3{margin-bottom:3px}
+.short #codex-page{grid-template-columns:230px 1fr;gap:18px;line-height:1.35}.short #codex-hero{gap:6px}.short #codex-face{height:105px}.short #codex-face>canvas{height:87px}.short #codex-line{min-height:0}.short #codex-stats{gap:3px 15px}.short .codex-box{padding:9px 15px}.short #codex-info{gap:9px}.short #codex-pane{gap:9px}
+.short.slim #codex-line{flex-wrap:wrap;gap:3px 9px}.short.slim #codex-only button{padding:0 9px}.short.slim #codex-page{grid-template-columns:180px 1fr}.short.slim .codex-row{gap:5px}.short.slim .codex-row button{flex-direction:column;gap:3px;padding:6px 0;font-size:12px;line-height:1.2}.short.slim .codex-levels{grid-template-columns:1fr}.short.slim .codex-up{grid-template-columns:auto 1fr}.short.slim .codex-up :is(.souls,button){grid-column:1/-1}
+@media (max-width:359px){.narrow #codex>header{gap:9px 6px}.narrow #codex-title{letter-spacing:-2px;white-space:nowrap}.narrow #codex-step{gap:3px}.narrow #codex-step button{min-width:44px}.narrow #codex-stats{grid-template-columns:1fr 1fr}.narrow #codex-only button{font-size:12px}.narrow #codex-list .faces{grid-template-columns:repeat(3,1fr)}.narrow #codex-tabs button{font-size:12px}.narrow #codex-hero{grid-template-columns:105px 1fr}.narrow #codex-face{height:105px}.narrow #codex-face>canvas{height:87px;max-width:96px}}
+/* 캐릭터가 17명이 된 뒤의 고르기 화면: 좁은 창에서 오른쪽 카드가 잘리지 않게 한 줄에 여섯 명 */
+#app.snug:not(.narrow,.short) #who{grid-template-columns:repeat(6,minmax(0,1fr))}#app.snug:not(.narrow,.short) #heroes{grid-template-columns:260px minmax(0,1fr);gap:20px}
+#app.slim.short #regions{grid-template-columns:repeat(6,auto);gap:6px}#app.slim.short #regions button{letter-spacing:-1px}
+#app.tight:not(.narrow,.short) #who{grid-template-columns:repeat(5,minmax(0,1fr))}#app.tight:not(.narrow,.short) #heroes{grid-template-columns:220px minmax(0,1fr)}#app.tight:not(.narrow,.short) #who-face canvas{max-width:200px}

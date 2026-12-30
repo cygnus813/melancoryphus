@@ -10,15 +10,22 @@ const MATE = {
     rains: [s => s.rains, ['x', 'y', 'r', 'left', 'all', 'age']],
     slag: [s => s.forge.pools, ['x', 'y', 'fly', 'left', 'age', 'seed', 'fx', 'fy'], q => ({ ...q, fx: q.from.x, fy: q.from.y })],
     anvils: [s => s.forge.anvils, ['x', 'y', 'left', 'age', 'ring']],
+    blades: [s => s.blades, ['x', 'y', 'age', 'seed', 'stuck'], b => ({ ...b, stuck: b.g ? 1 : 0 })],
+    caskets: [s => s.caskets, ['i', 'x', 'y', 'th', 'quick']],
+    wraiths: [s => s.wraiths, ['x', 'y', 'left', 'age', 'seed']],
+    flights: [s => s.flights, ['x', 'y', 'a', 'v']],
+    ringed: [s => s.ringed, ['left']],
     garden: [s => s.garden, ['x', 'y', 'left', 'age', 'size', 'wait', 'snap', 'fed', 'seed', 'tx', 'ty'], f => ({ ...f, tx: f.to?.x, ty: f.to?.y })],
     waves: [s => s.waves, ['x', 'y', 'a', 'gone', 'far', 'half', 'speed', 'age', 'home']],
+    relics: [s => s.relics, ['x', 'y', 'left', 'age']],
+    waters: [s => s.waters, ['x', 'y', 'a', 'len', 'half', 'left', 'age']],
     tendrils: [s => s.tendrils, ['x', 'y', 'r', 'in', 'age'], q => ({ ...q, r: q.g.r })],
     shades: [s => s.shades, ['x', 'y', 'left', 'act', 'flip', 'ult']],
     minions: [s => s.minions, ['kind', 'look', 'x', 'y', 'r', 'hp', 'maxHp', 'walk', 'act', 'aim', 'flip', 'hurt', 'left']],
   },
   most: 48,
   // 몬스터마다 내가 남긴 표시
-  marks: { brands: g => g.brands, dust: g => g.dust?.n, wet: g => g.wet?.n, jolts: g => g.jolts, nailed: (g, t) => g.nailed > t, halted: (g, t) => g.halted > t, burn: g => !!g.burn, venom: g => !!g.venom },
+  marks: { brands: g => g.brands, dust: g => g.dust?.n, wet: g => g.wet?.n, jolts: g => g.jolts, nailed: (g, t) => g.nailed > t, halted: (g, t) => g.halted > t, softTill: (g, t) => g.softTill > t, burn: g => !!g.burn, venom: g => !!g.venom },
 };
 
 // 궁극기가 기억하는 것에서 보낼 수 있는 것만: 숫자, 자리, 그 목록. 몬스터는 자리만 보낸다
@@ -31,6 +38,8 @@ const packKit = s => {
   if (s.briars.length) kit.briars = s.briars.map(pair => pair.map(f => s.garden.indexOf(f))).filter(([a, b]) => a >= 0 && b >= 0);
   if (s.work === 'clockmaker') kit.clock = ['long', 'short', 'third', 'wind'].map(k => short(s.clock[k]));
   if (s.work === 'blacksmith') kit.heat = s.forge.heat;
+  if (s.work === 'undertaker') kit.load = short(s.load);
+  if (s.work === 'maskdancer') kit.troupe = ['at', 'n', 'left', 'all'].map(k => short(s.troupe[k]));
   if (s.stats.spirit && s.sk('spirit', 'shield')) kit.parry = s.parry.map(v => short(Math.max(0, v - t)));
   if (s.activeIn) kit.tired = 1;
   if (s.veil > 0 || s.aegis > 0 || s.ward > 0) kit.ward = s.aegis > 0 ? 3 : s.ward > 1 ? 2 : 1;
@@ -52,7 +61,7 @@ const MateSight = {
       light: (...a) => s.light(...a), dim: () => {}, // 어두운 화면은 쓴 사람만
       pools, player: { x: m.x, y: m.y, aim: 0, walk: 0, look: m.look, body: m.body, sword: m.sword, off: m.off, dash: null, fall: 0, hp: 1, maxHp: 1 } });
     for (const k of Object.keys(MATE.lists)) g[k] = [];
-    g.briars = []; g.pets = pools.pets || []; g.forge = { heat: 0, pools: [], anvils: [] }; g.clock = { long: 0, short: 0, third: 0, wind: 1 };
+    g.briars = []; g.pets = pools.pets || []; g.forge = { heat: 0, pools: [], anvils: [] }; g.clock = { long: 0, short: 0, third: 0, wind: 1 }; g.load = 0; g.troupe = { at: 0, n: 0, left: 1, all: 0 };
     g.wearFx(m.wear);
     return g;
   },
@@ -77,11 +86,14 @@ const MateSight = {
     for (const q of g.shades) if (!q.ult && kit.ult?.job !== 'shadowlord') delete q.ult;
     g.briars = (kit.briars || []).map(([a, b]) => [g.garden[a], g.garden[b]]).filter(([a, b]) => a && b);
     g.forge = { heat: kit.heat || 0, pools: g.slag, anvils: g.anvils };
+    g.load = kit.load || 0;
+    { const [at = 0, n = 0, left = 1, all = 0] = kit.troupe || []; g.troupe = { at: clamp(at | 0, 0, 2), n, left, all }; }
+    if (g.work === 'maskdancer' && g.job !== 'oni') m.look = heroLook(s, m.who, MASKS[g.troupe.at][g.job ? 'jest' : 'look'], m.wear); // 지금 쓴 탈
     if (kit.clock) { const [long, short, third, wind] = kit.clock; Object.assign(g.clock, { long, short, third, wind }); }
     g.parry = (kit.parry || []).map(v => v + s.time_); g.activeIn = kit.tired || 0;
     g.aegis = kit.ward === 3 ? 1 : 0; g.ward = kit.ward === 1 || kit.ward === 2 ? kit.ward : 0;
     const names = Object.keys(MATE.marks), num = { brands: 1, jolts: 1 };
-    g.marked = (kit.marks || []).map(([id, ...row]) => ({ id, more: Object.fromEntries(names.map((k, i) => [k, num[k] ? row[i] : k === 'nailed' || k === 'halted' ? row[i] ? s.time_ + .5 : 0 : row[i] ? { n: row[i] } : null])) }));
+    g.marked = (kit.marks || []).map(([id, ...row]) => ({ id, more: Object.fromEntries(names.map((k, i) => [k, num[k] ? row[i] : ['nailed', 'halted', 'softTill'].includes(k) ? row[i] ? s.time_ + .5 : 0 : row[i] ? { n: row[i] } : null])) }));
     const c = CONFIG.ultimates[kit.ult?.job];
     g.ult = c && kit.ult.job === g.job ? { ...kit.ult, c, id: 'ult-' + g.job } : null;
     g.fresh = 0;
@@ -99,7 +111,7 @@ const MateSight = {
     if ((g.fresh = (g.fresh || 0) + dt) > 1.5) this.read(s, m, {}); // 소식이 끊기면 지운다
     Object.assign(p, { x: m.x, y: m.y, look: m.look, body: m.body, sword: m.sword, fall: m.down ? 1 : 0, flip: !!m.flip, hp: m.hp, maxHp: m.maxHp });
     // 다음 소식이 올 때까지 조금씩 이어 움직인다
-    for (const k of ['slicks', 'cinders', 'clouds', 'rains', 'slag', 'anvils', 'garden', 'waves', 'tendrils', 'shades', 'minions']) for (const q of g[k]) {
+    for (const k of ['slicks', 'cinders', 'clouds', 'rains', 'slag', 'anvils', 'garden', 'waves', 'tendrils', 'shades', 'minions', 'blades', 'ringed', 'wraiths', 'relics', 'waters']) for (const q of g[k]) {
       if (q.fly > 0) q.fly -= dt; else if (q.age !== undefined) q.age += dt;
       if (q.left !== undefined && !(q.fly > 0)) q.left = Math.max(0, q.left - dt);
       if (q.ring) q.ring = Math.max(0, q.ring - dt);
@@ -108,6 +120,8 @@ const MateSight = {
       if (q.in) q.in = Math.max(0, q.in - dt);
     }
     for (const w of g.waves) { w.x += Math.cos(w.a) * w.speed * dt; w.y += Math.sin(w.a) * w.speed * dt; w.gone += w.speed * dt; }
+    for (const f of g.flights) { const d = Math.hypot(p.x - f.x, p.y - f.y), step = Math.min(d, f.v * dt); f.a = Math.atan2(p.y - f.y, p.x - f.x); f.x += Math.cos(f.a) * step; f.y += Math.sin(f.a) * step; }
+    if (g.ringed.length) g.ringTurn = (g.ringTurn || 0) + TAU / CONFIG.ringed.turn * dt;
     const ease = 1 - Math.exp(-15 * dt);
     for (const q of g.minions) { q.x += (q.tx - q.x) * ease; q.y += (q.ty - q.y) * ease; if (q.walk) q.walk += dt * 12; }
     if (g.ult) { g.ult.age += dt; g.ult.left -= dt; if (g.ult.left <= 0) g.ult = null; }
@@ -115,6 +129,8 @@ const MateSight = {
     // 그림이 있는 것에 그림을 나눠 준다
     const flat = o => o.setOrigin(.5, 1).setScale(1 / RES);
     g.garden.forEach((f, i) => { f.o = this.image(s, m, 'garden', i, 'maneater', flat); }); this.spareRest(m, 'garden', g.garden.length);
+    g.blades.forEach((b, i) => { b.g = b.stuck ? {} : null; b.o = this.image(s, m, 'blades', i, 'bladeStuck', flat).setTexture(g.shotSkin('bladeStuck')); }); this.spareRest(m, 'blades', g.blades.length);
+    g.caskets.forEach((q, i) => { q.o = this.image(s, m, 'caskets', i, 'casket', o => o.setScale(1 / RES)); }); this.spareRest(m, 'caskets', g.caskets.length);
     g.anvils.forEach((v, i) => { v.o = this.image(s, m, 'anvils', i, 'anvil', flat).setTexture(g.shotSkin('anvil')).setDepth(v.y - 6); }); this.spareRest(m, 'anvils', g.anvils.length);
     g.shades.forEach((q, i) => {
       const o = this.image(s, m, 'shades', i, m.look + '-stand', flat);
@@ -140,6 +156,9 @@ const MateSight = {
     once('상태', () => g.ailments());
     once('표식', () => g.drawBrands());
     once('대장간', () => g.drawForge());
+    once('칼무덤', () => g.drawBlades());
+    once('관', () => g.drawCaskets());
+    once('탈', () => g.drawMasks());
     once('세 영웅', () => g.drawHeroes3());
     once('갈림길', () => g.drawForks());
     once('웅덩이', () => g.drawSlicks());
