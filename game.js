@@ -1,6 +1,6 @@
 // 멜란코리푸스. 고블린 숲, 슬라임 늪, 잊힌 묘지, 오크 군락지의 맵 열두 곳: 캐릭터와 직업, 스킬과 속성, 레벨업, 전직, 엘리트와 보스
 const RES = 2; // 고해상도 화면에서 흐려지지 않도록 2배로 그린다
-let sharp = RES; // 화면을 실제로 그리는 배수. 꾸밈을 줄여도 느린 기기에서는 1로 내린다 (fx.js의 paceFx)
+let sharp = RES; // 화면을 실제로 그리는 배수. 꾸밈을 줄여도 느린 기기에서는 4/3, 그래도 느리면 1로 내린다 (fx.js의 paceFx)
 const WALL = 56;
 const PLAYER_R = 17, GOBLIN_R = 14;
 const $ = id => document.getElementById(id);
@@ -37,19 +37,21 @@ function texture(scene, key, w, h, draw) {
 }
 
 // 피해 숫자의 글꼴: 숫자와 부호를 흰색으로 한 장에 그려 둔다. 글씨를 다 받기 전에는 false
-const DIGITS = '0123456789+-';
+// 윗줄은 테두리, 아랫줄은 속. 테두리를 모두 그린 뒤 속을 그려야 옆 숫자의 테두리가 글자를 깎지 않는다 (digitText)
+const DIGITS = '0123456789+-', RIM = 0x100;
+const digitText = text => [...text].map(ch => String.fromCharCode(ch.charCodeAt(0) + RIM)).join('') + '\n' + text; // 두 줄이 같은 자리에 겹친다
 function digitFont(s) {
   if (s.cache.bitmapFont.exists('digits')) return true;
   const font = '36px "Dot Bold"';
   if (!document.fonts?.check(font, DIGITS)) return false;
-  const w = 48, h = 56, t = s.textures.createCanvas('digits', w * DIGITS.length, h), g = t.getContext(), chars = {};
-  Object.assign(g, { font, textBaseline: 'middle', lineWidth: 9, strokeStyle: '#150f1a', fillStyle: '#fff' });
+  const w = 48, h = 56, n = DIGITS.length, t = s.textures.createCanvas('digits', w * n, h * 2), g = t.getContext(), chars = {};
+  Object.assign(g, { font, lineWidth: 9, lineJoin: 'round', lineCap: 'round', strokeStyle: '#150f1a', fillStyle: '#fff' });
   [...DIGITS].forEach((ch, i) => {
-    g.strokeText(ch, i * w + 9, h / 2); g.fillText(ch, i * w + 9, h / 2);
-    chars[ch.charCodeAt(0)] = { x: i * w, y: 0, width: w, height: h, centerX: w / 2, centerY: h / 2, xOffset: 0, yOffset: 0, xAdvance: Math.ceil(g.measureText(ch).width), data: {}, kerning: {}, u0: i / DIGITS.length, v0: 0, u1: (i + 1) / DIGITS.length, v1: 1 };
+    g.strokeText(ch, i * w + 9, 46); g.fillText(ch, i * w + 9, h + 46);
+    for (const row of [0, 1]) chars[ch.charCodeAt(0) + (row ? 0 : RIM)] = { x: i * w, y: row * h, width: w, height: h, centerX: w / 2, centerY: h / 2, xOffset: -9, yOffset: -h / 2, xAdvance: Math.ceil(g.measureText(ch).width), data: {}, kerning: {}, u0: i / n, v0: row / 2, u1: (i + 1) / n, v1: (row + 1) / 2 };
   });
   t.refresh();
-  s.cache.bitmapFont.add('digits', { data: { retroFont: false, font: 'digits', size: 36, lineHeight: h, chars }, texture: 'digits', frame: null });
+  s.cache.bitmapFont.add('digits', { data: { retroFont: false, font: 'digits', size: 36, lineHeight: 0, chars }, texture: 'digits', frame: null });
   return true;
 }
 
@@ -1642,9 +1644,9 @@ class Arena extends Phaser.Scene {
   // 숫자는 미리 그려 둔 그림 한 장(digitFont)을 물들여 쓴다. 판을 시작하고 처음 나오는 숫자도 걸리지 않는다
   number(x, y, text, color) {
     if (/^[+-]?\d+$/.test(text) && digitFont(this)) {
-      const o = (this.spareDigits.pop() || this.add.bitmapText(0, 0, 'digits', '').setOrigin(.5).setDepth(6000)).setText(text).setTint(parseInt(color.slice(1), 16));
-      o.setPosition(x + rand(-6, 6), y).setScale(1 / RES).setAlpha(1).setVisible(true);
-      return void this.numbers.push({ o, y, age: 0, spare: this.spareDigits });
+      const o = (this.spareDigits.pop() || this.add.bitmapText(0, 0, 'digits', '').setOrigin(.5)).setText(digitText(text)).setTint(parseInt(color.slice(1), 16));
+      o.setPosition(x += rand(-6, 6), y).setScale(1 / RES).setAlpha(1).setVisible(true).setDepth(this.topNumber());
+      return void this.numbers.push({ o, x, y, age: 0, spare: this.spareDigits });
     }
     const same = this.spareNumbers.findIndex(o => o.text === text && o.style.color === color);
     let o = same < 0 ? this.spareNumbers.length > 20 && this.spareNumbers.shift() : this.spareNumbers.splice(same, 1)[0];
@@ -1653,9 +1655,11 @@ class Arena extends Phaser.Scene {
       o.style.color = color;
       if (o.text === text) o.updateText(); else o.setText(text);
     }
-    o.setPosition(x + rand(-6, 6), y).setScale(1 / RES).setAlpha(1).setVisible(true);
-    this.numbers.push({ o, y, age: 0, spare: this.spareNumbers });
+    o.setPosition(x += rand(-6, 6), y).setScale(1 / RES).setAlpha(1).setVisible(true).setDepth(this.topNumber());
+    this.numbers.push({ o, x, y, age: 0, spare: this.spareNumbers });
   }
+  // 다시 쓰는 글자라도 새로 나온 숫자가 늘 위에 오게 한다
+  topNumber() { this.numbered = ((this.numbered || 0) + 1) % 10000; return 6000 + this.numbered / 10001; }
 
   drawRains() {
     // 화살비: 떨어질 곳과 내려오는 화살
@@ -1808,11 +1812,14 @@ class Arena extends Phaser.Scene {
       } else b.o.setPosition(b.x, b.y).setScale(Math.ceil(k * 4) / RES); // 파편은 한 픽셀씩 작아진다
       return true;
     });
+    // 글씨의 왼쪽 위를 화면의 칸에 맞춰 획이 뭉개지지 않게 한다
+    const cam = this.cameras.main, snap = (v, left, scroll, view) => { const from = scroll + (view - view / sharp) / 2 + left; return from + Math.round((v - from) * sharp) / sharp; };
     this.numbers = this.numbers.filter(n => {
       n.age += dt;
       if (n.age > .6) { n.spare.push(n.o.setVisible(false)); return false; }
-      n.o.setY(n.y - 26 * (1 - (1 - n.age / .6) ** 3)).setAlpha(Math.min(1, (.6 - n.age) * 5));
-      n.o.setScale((1 + Math.max(0, .12 - n.age) * 5) / RES);
+      const size = (1 + Math.max(0, .12 - n.age) * 5) / RES;
+      n.o.setScale(size).setAlpha(Math.min(1, (.6 - n.age) * 5));
+      n.o.setPosition(snap(n.x, n.o.displayOriginX * size, cam.scrollX, cam.width), snap(n.y - 26 * (1 - (1 - n.age / .6) ** 3), 0, cam.scrollY, cam.height));
       return true;
     });
     this.shake = Math.max(0, this.shake - dt * 24);

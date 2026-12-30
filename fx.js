@@ -236,9 +236,9 @@ const FX = {
   paceFx(ms) {
     this.frameMs += (Math.min(ms, 60) - this.frameMs) * .02;
     this.lite = this.frameMs > (this.lite ? 20 : 25);
-    // 꾸밈을 줄였는데도 4초 넘게 느리면 화면을 절반 크기로 그린다. 게임을 새로 열 때까지 그대로 둔다
+    // 꾸밈을 줄였는데도 4초 넘게 느리면 화면을 작게(4/3배), 그래도 느리면 절반 크기로 그린다. 4/3배는 도트와 숫자의 점이 칸에 딱 맞는 크기다. 게임을 새로 열 때까지 그대로 둔다
     this.slowFor = this.frameMs > 25 ? (this.slowFor || 0) + Math.min(ms, 60) / 1000 : 0;
-    if (sharp > 1 && this.slowFor > 4) { sharp = 1; layout(); }
+    if (sharp > 1 && this.slowFor > 4) { sharp = sharp > 4 / 3 ? 4 / 3 : 1; this.slowFor = 0; layout(); }
   },
   // 효과 하나를 띄운다
   flare(kind, x, y, more = {}) {
