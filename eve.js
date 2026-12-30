@@ -6,9 +6,14 @@ CONFIG.events = {
     from: [2026, 12, 30], to: [2027, 2, 14],        // 여는 날과 마지막 날(포함)
     looks: [1, 3, 5],                              // 이만큼 깰 때마다 한정 의상을 하나씩 고른다
     steps: [{ silver: 60 }, { souls: 30 }],         // 한 번씩: 어둑시니가 나올 때까지 버티기, 어둑시니 쓰러뜨리기
-    win: { silver: 50, souls: 20 },                 // 깰 때마다 (보통 판에서 받는 것에 더해)
+    // 난이도: 몬스터의 피해와 체력, 깰 때마다 받는 것(win. 판이 끝나면 늘 받는 것에 더해). 깬 횟수는 어느 난이도든 똑같이 센다
+    modes: {
+      normal: { name: '보통',        damage: 0.45, health: 0.35, win: { silver: 20, souls: 8 } },
+      hard:   { name: '어려움',      damage: 0.53, health: 0.4,  win: { silver: 35, souls: 14 } },
+      brutal: { name: '매우 어려움', damage: 0.8,  health: 0.5,  win: { silver: 50, souls: 20 } },
+    },
     gifts: ['t-eve', 'f-lantern'],                  // 처음 깨면 받는 장식 (decor.js)
-    land: { name: '섣달그믐 밤', event: 'eve', lamps: [[560, 370], [1360, 370], [560, 850], [1360, 850]], hard: { name: '이벤트', damage: 1.55, health: 1 },
+    land: { name: '섣달그믐 밤', event: 'eve', lamps: [[560, 370], [1360, 370], [560, 850], [1360, 850]],
       foes: '야광귀, 도깨비불, 탈꾼, 외다리 도깨비, 장승', text: '마을의 등불 네 개가 하나씩 꺼집니다. 꺼진 등불 곁에 2초 서 있으면 다시 켜집니다. 꺼진 등불이 많을수록 어두워지고 몬스터가 강해집니다. 야광귀에게 신발을 뺏기면 그 야광귀를 잡거나 15초가 지날 때까지 대시를 쓸 수 없습니다.',
       monster: 'nightling', strength: 1.85, health: 2.55, rate: 0.62, boss: 'exorcist', mid: { type: 'gloomling', at: 225 },
       extra: [{ type: 'goblinFire', from: 15, share: 0.2, most: 12 }, { type: 'masker', from: 75, share: 0.16, most: 6 }],
@@ -107,9 +112,10 @@ const EVE = {
     for (const l of this.lamps || []) { l.o.destroy(); l.glow.destroy(); }
     this.lamps = []; this.thief = null; this.safeUntil = 0; this.lag = 0; this.midDone = false; this.duskNow = 0; this.duskIn = 0;
     this.nightfall?.setVisible(false);
-    const { lamps, hard } = this.land, c = CONFIG.lamps;
+    const { lamps, event } = this.land, c = CONFIG.lamps;
     if (!lamps) return;
-    this.hard = { ...hard };
+    this.eveHard = CONFIG.events[event].modes[eventMode]; // 고른 난이도 (event.js)
+    this.hard = { ...this.eveHard };
     this.snuffIn = c.first;
     lampTextures(this);
     for (const [x, y] of lamps) this.lamps.push({ x, y, lit: true, hold: 0, warn: 0,
@@ -119,7 +125,7 @@ const EVE = {
   unlit() { return this.lamps.filter(l => !l.lit).length; },
   inLight({ x, y }) { return this.lamps.some(l => l.lit && Math.hypot(l.x - x, l.y - y) < CONFIG.lamps.glow); },
   tendEve(dt) {
-    const c = CONFIG.lamps, p = this.player, { hard } = this.land;
+    const c = CONFIG.lamps, p = this.player, hard = this.eveHard;
     this.moveTraps(dt);
     if (this.result) return;
     if (!this.boss || this.boss.type !== 'gloomling') this.snuffIn -= dt;

@@ -239,9 +239,9 @@ const RIVAL = {
     if (g.state === 'rest') { g.state = 'chase'; g.t = c.chase; return false; }
     return true;
   },
-  enraged(g) { return g.hp < g.maxHp * CONFIG[g.type].rageBelow; },
+  raged(g) { return g.hp < g.maxHp * CONFIG[g.type].rageBelow; },
   gTitanAct(g) {
-    const c = CONFIG.gTitan, { d, a } = this.toPlayer(g), rage = this.enraged(g), p = this.player;
+    const c = CONFIG.gTitan, { d, a } = this.toPlayer(g), rage = this.raged(g), p = this.player;
     if (g.state === 'windup') {
       if (g.cone) { if (this.swung(g, c.sweep.damage)) this.rest(g, c.rest * .7); return; }
       g.mark.k = 1 - Math.max(0, g.t) / g.mark.time;
@@ -269,7 +269,7 @@ const RIVAL = {
     this.traps.push({ kind: 'wave', x: g.x, y: g.y, r: 80, speed: c.speed, far: c.far, half: c.half, gaps: Array.from({ length: c.gaps }, (_, i) => turn + TAU * i / c.gaps), gap: c.gap, damage: c.damage });
   },
   gPrismAct(g) {
-    const c = CONFIG.gPrism, { a } = this.toPlayer(g), rage = this.enraged(g), p = this.player;
+    const c = CONFIG.gPrism, { a } = this.toPlayer(g), rage = this.raged(g), p = this.player;
     if (!this.readyBoss(g, c)) return;
     if (g.state === 'beam') return this.rest(g, c.rest);
     if (g.state !== 'charge') { g.state = 'charge'; g.t = g.chargeTime = .5; return; }
@@ -291,7 +291,7 @@ const RIVAL = {
     }
   },
   gMagmaAct(g, dt) {
-    const c = CONFIG.gMagma, { a } = this.toPlayer(g), rage = this.enraged(g), p = this.player;
+    const c = CONFIG.gMagma, { a } = this.toPlayer(g), rage = this.raged(g), p = this.player;
     if (g.state === 'aim' || g.state === 'rush') {
       if (g.state === 'rush') { g.trail = (g.trail || 0) + c.rush.speed * dt; if (g.trail > c.lava.apart) { g.trail = 0; this.pools.push({ x: g.x, y: g.y + 8, r: c.lava.radius, left: c.lava.time, poison: true, lava: true }); } }
       if (this.rushing(g, dt)) { if (--g.rushes > 0) this.aimRush(g); else this.rest(g, c.rest); }
@@ -310,7 +310,7 @@ const RIVAL = {
     this.rest(g, c.rest + lanes.time + (rage ? 2 : 1) * lanes.again);
   },
   gClockAct(g) {
-    const c = CONFIG.gClock, rage = this.enraged(g);
+    const c = CONFIG.gClock, rage = this.raged(g);
     if (!this.readyBoss(g, c)) return;
     if (g.state === 'dial') return this.rest(g, c.rest);
     if (g.state !== 'charge') { g.state = 'charge'; g.t = g.chargeTime = c.windup; return; }

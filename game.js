@@ -134,7 +134,7 @@ class Arena extends Phaser.Scene {
     this.slicks = [];     // 모르텐의 병이 남긴 웅덩이 (brews.js)
     this.readyForge();    // 군터 (gunter.js)
     this.readyHeroes3();  // 루벤, 멜리사, 네리사 (heroes3.js)
-    const { arena } = CONFIG, char = this.char = heroOf(this.who, this.work, this.rival ? RULE.level : undefined);
+    const { arena } = CONFIG, char = this.char = heroOf(this.who, this.work, this.rival ? RULE.level : undefined, !!this.rival);
     const maxHp = Math.round(char.health * CONFIG.player.healthPerPoint);
     // 이번 판의 능력치. 카드는 CONFIG가 아니라 여기를 바꾼다
     const { strength, health, speed, magic, defense, haste } = char;
@@ -396,7 +396,7 @@ class Arena extends Phaser.Scene {
     showCards(this);
   }
   // 스탯 카드 한 장이 올리는 양
-  gain(key) { const c = CONFIG.cards[key]; return (this.taken[key] || 0) < c.max ? c.add : c.extra; }
+  gain(key) { const c = CONFIG.cards[key]; return (this.taken[key] || 0) < c.max ? this.char.cards[key] ?? c.add : c.extra; }
 
   addHealth(n) {
     const gain = n * CONFIG.player.healthPerPoint, p = this.player;
@@ -1656,6 +1656,15 @@ class Arena extends Phaser.Scene {
     this.numbers.push({ o, y, age: 0, spare: this.spareNumbers });
   }
 
+  drawRains() {
+    // 화살비: 떨어질 곳과 내려오는 화살
+    for (const { x, y, r, left } of this.rains) if (left <= CONFIG.rain.delay) {
+      const k = 1 - left / CONFIG.rain.delay;
+      this.ground.fillStyle(0x6fd0a0, .16).fillCircle(x, y, r).lineStyle(DOT * 1.4, 0xa8f0cc, .7).strokeCircle(x, y, r);
+      for (let i = 0; i < 12; i++) { const a = i * 2.4, d = r * Math.sqrt((i + .5) / 12), ax = x + Math.cos(a) * d, ay = y + Math.sin(a) * d - (1 - k) * 260; this.arc.fillStyle(0xb98a4e, 1).fillRect(ax, ay - 32, DOT, 26).fillStyle(0xffffff, 1).fillRect(ax - DOT, ay - 8, DOT * 3, DOT * 2).fillRect(ax, ay - 3, DOT, DOT).fillStyle(0x6fcf72, 1).fillRect(ax - DOT, ay - 34, DOT * 3, DOT * 2); }
+    }
+  }
+
   effects(dt) {
     const p = this.player, t = this.time_;
     // 캐릭터
@@ -1747,12 +1756,7 @@ class Arena extends Phaser.Scene {
     this.drawEve(); // 등불, 어둠, 신발 도둑 (eve.js)
     this.drawRealm(); // 눈, 한기, 서리뱀의 그림자, 붉은 달 (frost.js, blood.js)
 
-    // 화살비: 떨어질 곳과 내려오는 화살
-    for (const { x, y, r, left } of this.rains) if (left <= CONFIG.rain.delay) {
-      const k = 1 - left / CONFIG.rain.delay;
-      this.ground.fillStyle(0x6fd0a0, .16).fillCircle(x, y, r).lineStyle(DOT * 1.4, 0xa8f0cc, .7).strokeCircle(x, y, r);
-      for (let i = 0; i < 12; i++) { const a = i * 2.4, d = r * Math.sqrt((i + .5) / 12), ax = x + Math.cos(a) * d, ay = y + Math.sin(a) * d - (1 - k) * 260; this.arc.fillStyle(0xb98a4e, 1).fillRect(ax, ay - 32, DOT, 26).fillStyle(0xffffff, 1).fillRect(ax - DOT, ay - 8, DOT * 3, DOT * 2).fillRect(ax, ay - 3, DOT, DOT).fillStyle(0x6fcf72, 1).fillRect(ax - DOT, ay - 34, DOT * 3, DOT * 2); }
-    }
+    this.drawRains();
 
     // 몬스터
     for (const g of this.goblins) {
@@ -2375,8 +2379,8 @@ $('place-go').addEventListener('click', () => openHeroes(true));
 /* ---------- 캐릭터 ---------- */
 const IDS = CONFIG.order;
 // 캐릭터의 스탯에 직업의 스킬과 전직을 합친다
-function heroOf(who, work, level = wallet.heroes[who]?.level || 1) {
-  const hero = { ...CONFIG.characters[who] }, job = CONFIG.jobs[work], { step, stats } = CONFIG.growth;
+function heroOf(who, work, level = wallet.heroes[who]?.level || 1, rival = false) {
+  const tuned = rival && RULE.heroes[who], hero = { ...CONFIG.characters[who], ...tuned?.stats, cards: tuned?.cards || {} }, job = CONFIG.jobs[work], { step, stats } = CONFIG.growth;
   for (const k of stats) hero[k] = Math.round(hero[k] * (1 + step * (level - 1)) * 10) / 10; // 강화한 만큼 오른다
   hero.type = job.type;
   hero.promotions = promotionsOf(who, work);
@@ -2395,7 +2399,7 @@ function setupPick() {
   scene.work = jobOf(scene.who);
 }
 function showHero(who) {
-  const work = jobOf(who), even = picking === 'rival', c = heroOf(who, work, even ? RULE.level : undefined), job = CONFIG.jobs[work], open = hasHero(who);
+  const work = jobOf(who), even = picking === 'rival', c = heroOf(who, work, even ? RULE.level : undefined, even), job = CONFIG.jobs[work], open = hasHero(who);
   if (open) { Object.assign(scene, { who, work }); save('hero', who); } // 잠긴 캐릭터는 설명만 보여 준다
   $('pick-title').textContent = even ? `캐릭터 고르기 (모두 강화 ${RULE.level}레벨)` : picking ? '캐릭터 고르기' : '캐릭터';
   $('who').replaceChildren(...IDS.map(id => {
@@ -2638,7 +2642,7 @@ function layout() {
   const w = turned ? H : W, h = turned ? W : H;
   app.style.width = w + 'px'; app.style.height = h + 'px';
   app.style.transform = turned ? `translateX(${W}px) rotate(90deg)` : 'none';
-  app.className = [touch && 'touch', w < 600 && 'narrow', h < 480 && 'short', w < 1000 && 'tight', w < 800 && 'slim', scene?.boss && 'fight', w >= 1600 && h >= 900 && 'large'].filter(Boolean).join(' ');
+  app.className = [touch && 'touch', w < 600 && 'narrow', h < 480 && 'short', w < 1130 && 'snug', w < 1000 && 'tight', w < 800 && 'slim', scene?.boss && 'fight', w >= 1600 && h >= 900 && 'large'].filter(Boolean).join(' ');
   for (const b of document.querySelectorAll('.turn')) {
     b.hidden = !touch || (W >= H && !turned);
     b.textContent = turned ? '세로로 보기' : '가로로 보기';

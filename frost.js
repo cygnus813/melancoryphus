@@ -11,7 +11,7 @@ Object.assign(CONFIG.places, {
     elites: [{ type: 'giant', at: 170, health: 52 }, { type: 'giant', at: 290, health: 76 }, { type: 'giant', at: 410, health: 98 }] },
   frost2: { name: '얼어붙은 호수', cold: true, slick: true, pack: 3,
     foes: '서리 늑대, 얼어붙은 병사, 눈꽃 정령, 얼음 주술사', text: '빙판에서는 미끄러지고 대시가 더 멀리 나갑니다. 눈 덮인 길은 미끄럽지 않습니다. 서리뱀은 얼음 밑을 그림자로 다니다 솟아오르고, 그 자리에 구멍이 남습니다.',
-    monster: 'wolf', strength: 1.45, health: 1.4, rate: 0.32, boss: 'serpent',
+    monster: 'wolf', strength: 1.38, health: 1.4, rate: 0.32, boss: 'serpent',
     extra: [{ type: 'flake', from: 40, share: 0.06, most: 4 }, { type: 'frozen', from: 10, share: 0.42, most: 32 }],
     elites: [{ type: 'hexer', at: 170, health: 34 }, { type: 'hexer', at: 290, health: 52 }, { type: 'hexer', at: 410, health: 70 }] },
   frost3: { name: '서리 성채', cold: true, pack: 3,

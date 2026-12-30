@@ -23,7 +23,7 @@ const monthDay = day => `${dateOf(day).getUTCMonth() + 1}월 ${dateOf(day).getUT
 
 /* ---------- 오늘의 의상 ---------- */
 // 모든 의상을 한 바퀴 도는 동안 한 번씩 판다. 바퀴마다 순서를 새로 섞고, 처음부터 있는 캐릭터의 의상과 전설을 날마다 고르게 나눈다
-const spins = {}, fixed = {};
+const spins = {}, fixed = {}, stocks = {};
 const rankOf = ({ id, costume }) => CONFIG.starters.includes(id) ? 0 : costume.cost === 'legend' ? 1 : 2;
 function dealt(turn) {
   const days = Math.ceil(DAILY.length / CONFIG.daily.looks);
@@ -50,8 +50,12 @@ function stockOf(turn) {
 }
 function stockOn(day = dayOf()) {
   const days = Math.ceil(DAILY.length / CONFIG.daily.looks);
-  const turn = Math.floor(day / days);
-  return stockOf(turn)[day - turn * days];
+  const at = d => { const turn = Math.floor(d / days); return stockOf(turn)[d - turn * days]; };
+  if (stocks[day]) return stocks[day];
+  // 의상 수가 나누어떨어지지 않아 모자란 날은 앞뒤 날에 없는 의상으로 채운다. 짝수 날과 홀수 날은 서로 다른 의상에서 골라 이틀 이어 나오지 않는다
+  const own = at(day), near = [...at(day - 1), ...own, ...at(day + 1)], more = DAILY.filter((v, i) => i % 2 === Math.abs(day) % 2 && !near.includes(v)), list = [...own];
+  for (let i = 0; list.length < CONFIG.daily.looks && more.length; i++) list.push(...more.splice((day * 7 + i) % more.length, 1));
+  return stocks[day] = list;
 }
 const onSale = (id, costume, day = dayOf()) => costume.pass || costume.event ? false : costume.season ? seasonOn(day)?.key === costume.season : stockOn(day).some(v => v.id === id && v.costume === costume);
 // 다음에 파는 날까지 며칠
@@ -183,7 +187,7 @@ class FitPen {
 }
 // 미리 보기에 쓰는 가짜 무대: 효과 목록만 있다
 const Fit = Object.assign(Object.create(FX), { timer: 0, light() {} });
-const FIT_KIND = { slash: 'slash', lance: 'thrust', reap: 'slash', hammer: 'clang' };
+const FIT_KIND = { slash: 'slash', lance: 'thrust', reap: 'slash', hammer: 'clang', stream: 'jet' };
 function openFitting(id, costume, again) {
   const jobs = promotionsOf(id, jobOf(id)), pick = job => {
     Object.assign(Fit, { id, costume, job, who: id, marks: [], shots: [], charms: [], shot: null, time_: 0, fxCount: 0, lite: false, next: .3, bolts: [], player: { x: 0, y: 0, walk: 0, fall: 1 }, textures: scene.textures });
@@ -221,7 +225,8 @@ function drawFitting() {
   Fit.time_ += dt;
   if ((Fit.next -= dt) <= 0 || (still && !Fit.marks.length && !Fit.shot)) {
     Fit.next = 1.3;
-    if (kind) Fit.flare(kind, 0, 0, { a: 0, r: 105, half: kind === 'thrust' ? 20 : 1.15, side: 1, angles: [0], heat: 1, ink, age: still ? .12 : 0 });
+    if (kind) Fit.flare(kind, 0, 0, { a: 0, r: 105, half: kind === 'thrust' ? 20 : kind === 'jet' ? CONFIG.stream.half : 1.15, side: 1, angles: [0], heat: 1, ink, age: still ? .12 : 0 });
+    else if (first === 'hands') Fit.next = 9; // 루벤: 아래에서 바늘을 돌린다
     else Fit.shot = { x: 20, y: 0, a: 0, k: first, size: 10, o: { texture: { key: fitShot(first) } } };
   }
   const { shot } = Fit, inks = ink;
@@ -234,6 +239,7 @@ function drawFitting() {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.drawImage(image, 56 - Math.round(image.width / RES / DOT / 2), 64 - Math.round(image.height / RES / DOT), Math.round(image.width / RES / DOT), Math.round(image.height / RES / DOT));
   g.setTransform(1 / DOT, 0, 0, 1 / DOT, 56, 56);
+  if (first === 'hands') for (const [turn, reach, half] of [[CONFIG.hands.shortTurn, 58, 6], [CONFIG.hands.turn, 92, 5]]) HEROES3.drawHand.call(Fit, 0, -8, TAU * (still ? .1 : Fit.time_ / turn), reach, half, TAU / turn, ink);
   for (const m of Fit.marks) PAINT[m.kind].over?.(Fit.arc, m, m.age / PAINT[m.kind].life, m.x, m.y);
   if (Fit.shot) { Fit.trail.call(Object.assign(Object.create(Fit), { tone: () => inks }), shot); const t = scene.textures.get(Fit.shotSkin(shot.o.texture.key)).getSourceImage(), w = t.width / RES, h = t.height / RES; g.drawImage(t, shot.x - w / 2, -10 - h / 2, w, h); }
   const walk = Fit.player; walk.fall = 0; Fit.dressed = false;

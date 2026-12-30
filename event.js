@@ -7,6 +7,9 @@ function eventNow() {
   const day = dayOf(), keys = Object.keys(CONFIG.events);
   return keys.find(k => day >= eventDay(CONFIG.events[k].from) && day <= eventDay(CONFIG.events[k].to)) || (testing ? keys.at(-1) : null);
 }
+// 고른 난이도. 이 기기에만 기억한다
+let eventMode = load('event-mode');
+if (!(eventMode in CONFIG.events[Object.keys(CONFIG.events).at(-1)].modes)) eventMode = 'normal';
 const eventLast = () => Object.keys(CONFIG.events).at(-1); // 끝난 뒤에도 남은 의상을 고를 수 있게 마지막 이벤트를 보여 준다
 const eventOwn = key => wallet.event[key] || { wins: 0, steps: 0 };
 const eventPicks = key => Math.max(0, CONFIG.events[key].looks.filter(n => eventOwn(key).wins >= n).length - EVENT_LOOKS(key).filter(v => hasLook(v.id, v.costume)).length);
@@ -31,12 +34,12 @@ function settleEvent(s) {
   if (s.result !== 'win') return;
   const key = s.land.event, c = CONFIG.events[key], own = eventOwn(key);
   wallet.event[key] = { ...own, wins: own.wins + 1 };
-  payEvent(s, c.win.silver, c.win.souls);
+  payEvent(s, s.eveHard.win.silver, s.eveHard.win.souls);
   if (!own.wins) for (const id of c.gifts) giveDecor(id);
 }
 function eventResult(s) {
   const key = s.land.event, win = s.result === 'win', { silver, souls } = s.eventGot || { silver: 0, souls: 0 }, own = eventOwn(key), picks = eventPicks(key), boss = s.boss && CONFIG[s.boss.type].name, wait = Math.max(1, Math.ceil(CONFIG.bossAt - (s.time_ - s.lag)));
-  $('menu-text').textContent = win ? `방상시를 쓰러뜨리고 새해를 맞았습니다. 지금까지 ${own.wins}번 깼습니다.`
+  $('menu-text').textContent = win ? `${s.eveHard.name} 난이도에서 방상시를 쓰러뜨리고 새해를 맞았습니다. 지금까지 ${own.wins}번 깼습니다.`
     : boss ? `${boss}의 체력이 ${Math.max(1, Math.ceil(s.bossRest() * 100))}% 남았습니다.`
     : s.midDone ? `방상시가 나타나기 ${clock(wait)} 전이었습니다.` : `어둑시니가 나타나기 ${clock(Math.max(1, s.land.mid.at - Math.floor(s.time_)))} 전이었습니다.`;
   $('to-pick').textContent = picks ? '한정 의상 고르기' : '이벤트로';
@@ -47,19 +50,27 @@ function eventResult(s) {
 /* ---------- 화면 ---------- */
 function openEvent() { view('event'); }
 function showEvent(said = '') {
-  const now = eventNow(), key = now || eventLast(), c = CONFIG.events[key], { land } = c, own = eventOwn(key), picks = eventPicks(key), left = eventDay(c.to) - dayOf();
+  const now = eventNow(), key = now || eventLast(), c = CONFIG.events[key], { land } = c, own = eventOwn(key), picks = eventPicks(key), { win } = c.modes[eventMode], left = eventDay(c.to) - dayOf();
   $('event-title').textContent = land.name;
   $('event-left').textContent = now ? `${monthDay(eventDay(c.to))}까지${left > 0 ? `, ${left}일 남음` : left ? '' : ', 오늘이 마지막'}` : '끝난 이벤트입니다';
   $('event-view').replaceChildren(landscape(scene, key), picture(scene, land.mid.type), picture(scene, land.boss));
   $('event-text').textContent = land.text;
-  $('event-facts').innerHTML = row('보스', `${CONFIG[land.mid.type].name} (${clock(land.mid.at)}), ${CONFIG[land.boss].name}`) + row('몬스터', land.foes) + row('난이도', '매우 어려움 하나')
-    + row('깰 때마다', `은실 ${c.win.silver}, 쓴 캐릭터의 영혼석 ${c.win.souls}`)
+  $('event-facts').innerHTML = row('보스', `${CONFIG[land.mid.type].name} (${clock(land.mid.at)}), ${CONFIG[land.boss].name}`) + row('몬스터', land.foes)
+    + row('깰 때마다', `은실 ${win.silver}, 쓴 캐릭터의 영혼석 ${win.souls}`)
     + row('한 번씩', `어둑시니까지 버티면 은실 ${c.steps[0].silver}${own.steps & 1 ? ' (받음)' : ''}, 쓰러뜨리면 영혼석 ${c.steps[1].souls}${own.steps & 2 ? ' (받음)' : ''}`)
     + row('처음 깨면', `수식언 "밤을 지새운", 청사초롱 프레임${own.wins ? ' (받음)' : ''}`);
+  $('event-modes').hidden = !now;
+  $('event-modes').replaceChildren(...Object.keys(c.modes).map(m => {
+    const b = document.createElement('button');
+    b.id = 'event-mode-' + m; b.textContent = c.modes[m].name;
+    b.setAttribute('aria-pressed', m === eventMode);
+    b.addEventListener('click', () => { eventMode = m; save('event-mode', m); showEvent(); $(b.id)?.focus(); });
+    return b;
+  }));
   const next = c.looks.find(n => n > own.wins);
   $('event-say').textContent = said || (picks ? `지금 한정 의상 ${picks}벌을 고를 수 있습니다` : next ? `${own.wins}번 깼습니다. ${next}번 깨면 한정 의상을 하나 고릅니다` : `${own.wins}번 깼습니다. 한정 의상을 모두 모았습니다`);
   $('event-say').classList.toggle('can', !!picks);
-  $('event-goals').textContent = `${c.looks.join('번, ')}번째로 깰 때 하나씩 고릅니다`;
+  $('event-goals').textContent = `${c.looks.join('번, ')}번째로 깰 때 하나씩 고릅니다. 어느 난이도든 셉니다`;
   $('event-looks').replaceChildren(...EVENT_LOOKS(key).map(v => eventLook(v, picks)));
   $('event-go').hidden = !now;
 }

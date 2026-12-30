@@ -5,7 +5,7 @@ CONFIG.regions.blood = { name: '핏빛 성채', art: 'thrall', places: ['blood1'
 Object.assign(CONFIG.places, {
   blood1: { name: '가시 정원', pack: 3,
     foes: '흡혈박쥐, 핏빛 하인, 가고일', text: '붉은 장미 덤불에 들어가면 가시에 찔립니다. 흡혈귀는 피를 빨아 체력을 회복하니 맞지 않는 것이 중요합니다. 가고일은 돌이 되면 피해를 절반만 받습니다.',
-    monster: 'bat', strength: 1.75, health: 1.7, rate: 0.42, boss: 'greatBat',
+    monster: 'bat', strength: 1.9, health: 1.8, rate: 0.42, boss: 'greatBat',
     extra: [{ type: 'thrall', from: 10, share: 0.45, most: 34 }],
     elites: [{ type: 'gargoyle', at: 160, health: 50 }, { type: 'gargoyle', at: 280, health: 74 }, { type: 'gargoyle', at: 400, health: 96 }],
     thorns: [[520, 330, 80], [1400, 330, 80], [960, 230, 70], [520, 880, 80], [1400, 880, 80], [960, 980, 70]] },
@@ -16,7 +16,7 @@ Object.assign(CONFIG.places, {
     elites: [{ type: 'vknight', at: 140, health: 46 }, { type: 'vknight', at: 260, health: 68 }, { type: 'vknight', at: 380, health: 90 }] },
   blood3: { name: '백작의 알현실', moon: true, pack: 3, packs: 'bat',
     foes: '핏빛 하인, 흡혈박쥐, 촛불 시녀, 흡혈 기사, 가고일', text: '붉은 달이 뜨면 모든 몬스터가 빨라집니다. 백작이 피의 사슬을 걸면 멀리 달아나 끊으세요. 끊으면 백작이 한동안 비틀거립니다.',
-    monster: 'thrall', strength: 1.7, health: 1.7, rate: 0.5, boss: 'vcount',
+    monster: 'thrall', strength: 1.55, health: 1.7, rate: 0.5, boss: 'vcount',
     extra: [{ type: 'maid', from: 20, share: 0.09, most: 6 }, { type: 'bat', from: 0, share: 0.24, most: 30 }],
     elites: [{ type: 'vknight', at: 120, health: 50 }, { type: 'gargoyle', at: 210, health: 60 }, { type: 'vknight', at: 300, health: 80 }, { type: 'gargoyle', at: 390, health: 90 }] },
 });
@@ -53,11 +53,11 @@ Object.assign(CONFIG, {
     stakes: { count: 6, every: 0.42, radius: 58, time: 0.8, damage: 28 },
     callAt: [0.7, 0.35], guards: [['thrall', 'thrall', 'thrall', 'thrall', 'maid'], ['thrall', 'thrall', 'thrall', 'maid', 'maid']] },
   // 보스: 핏빛 백작. 박쥐 떼로 흩어졌다가 등 뒤에 나타나 벤다. 피의 사슬은 거리를 벌리면 끊긴다
-  vcount: { name: '핏빛 백작', health: 430, healthPerPoint: 10, strength: 19, speed: 5.9, radius: 40, drain: 0.02, chase: 1, near: 170, rest: 1.25, rageBelow: 0.5, hurry: 0.75,
-    slash: { reach: 215, angle: 125, windup: 0.8, again: 0.55, damage: 36 },
+  vcount: { name: '핏빛 백작', health: 290, healthPerPoint: 10, strength: 17, speed: 5.9, radius: 40, drain: 0.02, chase: 1, near: 170, rest: 1.25, rageBelow: 0.5, hurry: 0.75,
+    slash: { reach: 215, angle: 125, windup: 0.8, again: 0.55, damage: 33 },
     mist: { time: 0.9, far: 120, windup: 0.75 },
     spears: { windup: 0.8, count: 9, spread: 1.5, speed: 320, size: 10, damage: 27 },
-    chain: { most: 330, time: 2.9, away: 130, damage: 34, heal: 0.07, dizzy: 2.6, rest: 0.9 },
+    chain: { most: 330, time: 2.9, away: 130, damage: 30, heal: 0.07, dizzy: 2.6, rest: 0.9 },
     swarm: { time: 2.6, bats: 8 }, rain: { count: 9, spread: 230, radius: 54, every: 0.13, time: 0.9, damage: 28 },
     callAt: [0.75, 0.5, 0.25] },
 });

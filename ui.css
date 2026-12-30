@@ -63,6 +63,8 @@ button:disabled{opacity:.7;cursor:default}
 #jobs strong{display:block;font:15px/1.3 var(--text);color:var(--dim)}
 #job-effect{display:block;margin-top:3px}
 .goal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 9px;margin-top:6px;line-height:1.3}
+/* 좁은 창: 스킬 칸이 전직 칸을 가리지 않게 전직 칸을 위로 올린다 */
+#app.snug:not(.touch,.narrow,.short):is(.slim,:has(#skills>div:nth-child(3)),:has(#ult:not([hidden]))) #jobs{bottom:132px}#app.short.slim:not(.touch) #jobs{bottom:111px}#app.touch.tight:not(.narrow,.short) #jobs{bottom:246px}
 .goal b{font-family:var(--text)}.goal span span,.goal em{color:var(--dim);font-style:normal}
 .goal i{flex:0 0 100%;height:6px;background:#2a2a2e}.goal u{display:block;height:100%;transform:scaleX(0);transform-origin:0 0;background:#bcbcc3}
 #pad{display:none;position:fixed;left:15px;bottom:15px;width:150px;height:150px;background:rgba(27,27,30,.6);box-shadow:inset 0 0 0 3px rgba(228,228,232,.4);touch-action:none;-webkit-touch-callout:none}
@@ -172,7 +174,7 @@ details label{display:flex;justify-content:space-between}details input{width:100
 #who-skills{display:flex;flex-wrap:wrap;gap:6px 24px}#who-skills span{display:flex;align-items:center;gap:9px;white-space:nowrap}#app #who-skills svg{width:32px;height:32px}
 #regions{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px 12px}#regions .locked:not([aria-pressed=true]){color:#7c7c84}
 #place-facts div,#event-facts div{display:grid;grid-template-columns:90px 1fr;padding:3px 0}
-#modes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:auto}
+#modes,#event-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:auto}
 .lock{display:flex;align-items:center;gap:12px;color:var(--dim)}.lock svg{width:32px;height:32px;flex:none}
 .note{position:relative;isolation:isolate;width:min(600px,100%);margin:auto;padding:33px 36px;display:grid;gap:15px}#how .note{width:min(960px,100%)}#how ul{grid-template-columns:1fr 1fr;gap:12px 36px}#how li b{display:block;margin:0;font:15px/1.5 var(--bold)}
 /* 상점: 상자 세 개와 여는 화면 */
@@ -232,8 +234,8 @@ details label{display:flex;justify-content:space-between}details input{width:100
 
 /* ---------- 휴대폰 ---------- */
 .touch:not(.narrow) #deck{left:0;right:0;transform:none;justify-content:center}
-.touch:not(.narrow) #active{position:absolute;right:24px;bottom:132px;width:90px;height:90px}
-.touch:not(.narrow) #ult{position:absolute;right:126px;bottom:132px;width:90px;height:90px}
+.touch:not(.narrow) #active{position:absolute;right:24px;bottom:141px;width:90px;height:90px}
+.touch:not(.narrow) #ult{position:absolute;right:126px;bottom:141px;width:90px;height:90px}
 /* 좁은 화면: 시간이 체력과 겹치지 않게 아래로 내린다 */
 .tight:not(.short) #hud #time{top:57px}.tight #boss{top:102px}
 /* 세로 화면 */
@@ -283,7 +285,7 @@ details label{display:flex;justify-content:space-between}details input{width:100
 :is(.narrow,.short) .list button::before{border-width:15px;border-image:var(--plate) 15 fill}:is(.narrow,.short) .list [aria-pressed=true]::before{border-image-source:var(--plate-on)}:is(.narrow,.short) .list [aria-pressed=true]{color:#0e0e10!important}#app:is(.narrow,.short) .list .locked[aria-pressed=true] b{color:#0e0e10}
 :is(.narrow,.short) .list .can::after{right:9px;top:9px}:is(.narrow,.short) .list .can[aria-pressed=true]::after{background:#1d7a63}
 .narrow .chain{inset:6px 6px 24px}
-.narrow .detail{flex-direction:column;gap:9px}.narrow #place-view{width:100%;height:150px}.narrow #modes{gap:6px;margin-top:6px}.narrow #regions{gap:6px;grid-template-columns:1fr 1fr}.narrow #regions button{min-width:0}.narrow #modes button,.narrow #regions button,.narrow #tabs button{padding:0;white-space:nowrap}
+.narrow .detail{flex-direction:column;gap:9px}.narrow #place-view{width:100%;height:150px}.narrow :is(#modes,#event-modes){gap:6px;margin-top:6px}.narrow #regions{gap:6px;grid-template-columns:1fr 1fr}.narrow #regions button{min-width:0}.narrow :is(#modes,#event-modes) button,.narrow #regions button,.narrow #tabs button{padding:0;white-space:nowrap}
 .narrow #heroes{grid-template-columns:1fr;gap:12px}
 .narrow #chosen{display:grid;grid-template:auto auto 1fr/120px 1fr;gap:0 12px}.narrow #who-face{grid-area:1/1/4/2;width:120px;height:120px}.narrow #who-face canvas{height:102px;max-width:108px}.narrow #who-text{line-height:1.35;margin-top:3px}.narrow #who-tags{align-self:start;line-height:1.35}
 .narrow #who-row{flex-wrap:wrap;gap:3px 9px}.narrow #roster{gap:12px}.narrow :is(#who-skills,#who-next){grid-column:1/-1!important}

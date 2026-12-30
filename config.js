@@ -22,40 +22,40 @@ const CONFIG = {
       strength: 9, health: 10, speed: 7, magic: 4, defense: 0, haste: -0.2,
       text: '공격은 느리지만 체력이 높습니다. 속성 스킬이 없는 대신 모든 피해가 크고, 스킬이 5레벨이 되면 크게 세집니다.' },
     nick: { name: '닉', element: 'electric', job: 'thunder',
-      strength: 9, health: 7, speed: 9, magic: 5, defense: 0, haste: 0.1,
+      strength: 8, health: 6, speed: 9, magic: 5, defense: 0, haste: 0.1,
       text: '빠르게 움직입니다. 몸이 약해서 치고 빠져야 합니다.' },
     jaina: { name: '줄리', element: 'fire', job: 'mage',
-      strength: 4, health: 5, speed: 7, magic: 14, defense: 0, haste: 0,
+      strength: 4, health: 5, speed: 7, magic: 13.2, defense: 0, haste: 0,
       text: '마력이 가장 높습니다. 몸이 약해서 거리를 벌려야 합니다.' },
     eleanor: { name: '엘레노어', element: 'wind', job: 'ranger',
       strength: 9, health: 9, speed: 7, magic: 9, defense: 0, haste: 0.25,
       text: '엘프입니다. 화살을 빠르게 쏘며 멀리 떨어져 싸웁니다.' },
     gareth: { name: '가레스', element: 'none', job: 'knight',
-      strength: 14, health: 12, speed: 6, magic: 0, defense: 4, haste: -0.2,
-      text: '갑옷이 두껍고 힘이 가장 세지만 발이 느립니다.' },
+      strength: 8.6, health: 7, speed: 6, magic: 0, defense: 2, haste: -0.2,
+      text: '갑옷이 두껍고 창이 묵직하지만 발이 느립니다.' },
     lena: { name: '레나', element: 'dark', job: 'executor',
       strength: 13, health: 12, speed: 7, magic: 2, defense: 0, haste: -0.1,
       text: '체력을 걸고 싸웁니다. 체력이 줄어들수록 위험하지만 강해집니다.' },
     mary: { name: '메리', element: 'dark', job: 'summoner',
-      strength: 3, health: 5, speed: 7, magic: 12, defense: 0, haste: 0,
-      text: '몸이 약하고 공격도 약하지만, 인형이 대신 싸워 줍니다.' },
+      strength: 3, health: 8, speed: 7, magic: 13, defense: 0, haste: 0,
+      text: '혼자서는 공격이 약하지만, 인형이 대신 싸워 줍니다.' },
     iris: { name: '이리스', element: 'ice', job: 'thrower',
-      strength: 8, health: 6, speed: 8, magic: 8, defense: 0, haste: 0,
+      strength: 6.4, health: 6, speed: 8, magic: 8, defense: 0, haste: 0,
       text: '여러 마리를 한꺼번에 때리고 느리게 만듭니다. 한 번의 피해가 낮아서 보스와는 오래 싸워야 합니다.' },
     corvo: { name: '모르텐', element: 'poison', job: 'plaguedoctor',
-      strength: 3, health: 6, speed: 8, magic: 14, defense: 0, haste: 0,
+      strength: 3, health: 4, speed: 7.5, magic: 8, defense: 0, haste: 0,
       text: '바닥에 독을 깔고 몬스터를 끌고 다닙니다. 피해가 천천히 들어가서 빠른 몬스터와 보스에게 약합니다.' },
     nox: { name: '녹스', element: 'dark', job: 'shadow',
-      strength: 14, health: 7, speed: 9, magic: 4, defense: 0, haste: 0,
+      strength: 9.4, health: 4, speed: 9, magic: 4, defense: 0, haste: 0,
       text: '단검으로 표식을 쌓고 대시로 터뜨립니다. 대시가 끝난 뒤 0.5초 동안 피해를 받지 않지만, 몸이 약해서 오래 버티지는 못합니다.' },
     ruben: { name: '루벤', element: 'none', job: 'clockmaker',
-      strength: 10, health: 10, speed: 7, magic: 4, defense: 0, haste: 0,
+      strength: 7.1, health: 7, speed: 7, magic: 4, defense: 0, haste: 0,
       text: '몸 둘레에서 커다란 시곗바늘이 돕니다. 바늘이 오는 때에 맞춰 움직여야 합니다.' },
     melissa: { name: '멜리사', element: 'none', job: 'gardener',
-      strength: 3, health: 5, speed: 8, magic: 11, defense: 0, haste: 0,
+      strength: 3, health: 5, speed: 8, magic: 7.4, defense: 0, haste: 0,
       text: '쓰러진 몬스터의 자리에 식인꽃을 피웁니다. 꽃밭을 지키면 강하지만, 자리를 자주 옮기면 약해집니다.' },
     nerissa: { name: '네리사', element: 'water', job: 'tidecaller',
-      strength: 3, health: 7, speed: 8, magic: 10, defense: 0, haste: 0,
+      strength: 3, health: 14, speed: 8, magic: 10, defense: 2, haste: 0,
       text: '물줄기로 적시고 해일로 쓸어 냅니다. 대시와 해일이 하나라서 방향을 잘 골라야 합니다.' },
     gunter: { name: '군터', element: 'fire', job: 'blacksmith',
       strength: 12, health: 10, speed: 6, magic: 0, defense: 1, haste: 0,
@@ -174,7 +174,7 @@ const CONFIG = {
   learnLevel: 3,         // learn 스킬을 배우는 레벨
 
   // 저주 바늘: 메리의 약한 기본 공격. 처음부터 몬스터를 pierce마리 꿰뚫고 그 뒤의 몬스터까지 맞힌다
-  needle:   { type: 'magic', element: 'dark', interval: 1.3, rate: 0.36, reach: 330, speed: 430, size: 8, pierce: 2 },
+  needle:   { type: 'magic', element: 'dark', interval: 1.3, rate: 0.55, reach: 330, speed: 430, size: 8, pierce: 2 },
   // 소환: 인형이 대신 싸운다. 인형마다의 숫자는 아래 minions. back초 뒤 쓰러진 인형이 돌아온다
   // reach: 메리에게서 이만큼까지만 싸우러 간다
   // wither: 싸우지 않아도 1초마다 최대 체력의 이만큼 체력이 줄어든다. 다 닳으면 쓰러졌다가 back초 뒤 가득 찬 채 돌아온다 (인형극의 막 동안에는 줄지 않는다)
@@ -200,15 +200,15 @@ const CONFIG = {
   frost:    { type: 'magic', element: 'ice', interval: 7, rate: 0.8, reach: 150, time: 3, slow: 0.3, bigSlow: 0.15 },
 
   // 독병: 몬스터가 모인 곳에 던진다. 깨질 때 splash의 피해를 주고 time초 동안 독 웅덩이가 남는다. rate는 중독이 한 번에 주는 피해
-  flask:    { type: 'magic', element: 'poison', interval: 2.1, rate: 0.26, splash: 0.6, reach: 300, speed: 620, size: 10, radius: 62, time: 3 },
+  flask:    { type: 'magic', element: 'poison', interval: 2.1, rate: 0.22, splash: 0.55, reach: 300, speed: 620, size: 10, radius: 62, time: 3 },
   // 중독: 웅덩이에서 나온 뒤에도 time초 동안 every초마다 피해를 받는다
   venom:    { type: 'magic', element: 'poison', rate: 0.26, every: 0.5, time: 2 },
   // 전염: 중독된 몬스터가 쓰러지면 jump 안의 몬스터 targets마리에게 독이 옮는다
   contagion: { type: 'magic', element: 'poison', rate: 0.26, targets: 2, jump: 110 },
   // 연금술사가 독병과 함께 차례로 던지는 병. 회복 병은 1초마다 최대 체력의 heal만큼 회복하는 웅덩이가 된다
-  fireBrew: { type: 'magic', element: 'fire', rate: 1.2, blast: 80, burn: 2, burnRate: 0.35 },
-  iceBrew:  { type: 'magic', element: 'ice', rate: 0.9, blast: 85, time: 3, slow: 0.4, bigSlow: 0.2 },
-  healBrew: { type: 'magic', element: 'none', radius: 58, time: 3, heal: 0.01 },
+  fireBrew: { type: 'magic', element: 'fire', rate: 0.95, blast: 80, burn: 2, burnRate: 0.28 },
+  iceBrew:  { type: 'magic', element: 'ice', rate: 0.7, blast: 85, time: 3, slow: 0.4, bigSlow: 0.2 },
+  healBrew: { type: 'magic', element: 'none', radius: 58, time: 3, heal: 0.007 },
 
   // 단검: 녹스의 약한 기본 공격. gap초 간격으로 count번 연달아 던지고 모두 꿰뚫는다
   dagger:   { type: 'physical', element: 'dark', interval: 1.2, rate: 0.24, reach: 300, speed: 640, size: 9, count: 2, gap: 0.13 },
@@ -216,7 +216,7 @@ const CONFIG = {
   // 레벨이 오르면 3개를 터뜨릴 때 blast 안의 몬스터도 다치고, 쓰러뜨리면 spread 안의 몬스터에게 옮아간다
   brand:    { type: 'physical', element: 'dark', rate: 0, most: 3, each: 1, blast: 80, spread: 110 },
   // 그림자 대시: most번까지 모아 두고 interval초마다 하나씩 찬다. size는 몸 가운데에서 베는 거리. 끝난 뒤 safe초 동안 피해를 받지 않는다
-  shade:    { type: 'physical', element: 'dark', interval: 4.7, rate: 0.8, speed: 900, time: 0.2, size: 32, most: 2, safe: 0.5 },
+  shade:    { type: 'physical', element: 'dark', interval: 5.7, rate: 0.8, speed: 900, time: 0.2, size: 32, most: 2, safe: 0.5 },
 
   // 시곗바늘: 루벤의 둘레에서 늘 돈다. turn초에 한 바퀴. 짧은 바늘은 길이가 shortReach배, 피해가 heavy배이고 shortTurn초에 한 바퀴
   // half는 바늘 너비의 절반. 5레벨 초침은 third의 피해로 thirdTurn초에 한 바퀴
@@ -235,9 +235,9 @@ const CONFIG = {
   // 가지치기: 대시로 near 안을 지난 꽃이 grow만큼 자라고 시간을 새로 얻는다
   prune:    { type: 'magic', element: 'none', rate: 1.2, near: 60, grow: 0.25 },
   // 가시덩굴: 가시 여왕. far 안의 꽃 둘을 잇고, 닿은 몬스터는 every초마다 다치고 slow만큼 느려진다
-  vine:     { type: 'magic', element: 'none', rate: 0.45, far: 270, half: 11, every: 0.5, slow: 0.35, bigSlow: 0.15, most: 8 },
+  vine:     { type: 'magic', element: 'none', rate: 0.75, far: 270, half: 11, every: 0.5, slow: 0.35, bigSlow: 0.15, most: 8 },
   // 꽃가루 독: 꽃가루술사. 물릴 때마다 하나씩 most개까지 쌓이고, 하나마다 every초에 rate만큼 다친다. 가득 차면 burst 안이 모두 다치고 독이 spread개 옮는다
-  pollen:   { type: 'magic', element: 'poison', rate: 0.05, every: 0.5, time: 5, most: 5, burst: 85, burstRate: 1.2, spread: 2 },
+  pollen:   { type: 'magic', element: 'poison', rate: 0.03, every: 0.5, time: 5, most: 5, burst: 85, burstRate: 0.5, spread: 1 },
 
   // 물줄기: 네리사의 약한 기본 공격. 좁은 곳을 모두 꿰뚫고 조금 밀어낸다. 맞을 때마다 젖음이 wets개까지 쌓여 wetTime초 동안 남는다
   stream:   { type: 'magic', element: 'water', interval: 1.1, rate: 0.95, push: 0.9, reach: 275, half: 17, wets: 3, wetTime: 6 },
@@ -247,7 +247,7 @@ const CONFIG = {
   // 썰물: 해일이 지나간 곳의 경험치와 보석이 끌려온다. swift만큼 대시가 빨리 찬다
   ebb:      { type: 'magic', element: 'water', rate: 0 },
   // 촉수: 심해의 부름. 흠뻑 젖은 몬스터를 times번 조인다. blast 안의 다른 몬스터도 near만큼 다친다. 같은 몬스터는 rest초 동안 다시 붙잡지 않는다
-  tendril:  { type: 'magic', element: 'water', rate: 0.85, times: 3, every: 0.35, blast: 62, near: 0.6, most: 10, rest: 2.5, slow: 0.4 },
+  tendril:  { type: 'magic', element: 'water', rate: 0.55, times: 3, every: 0.35, blast: 62, near: 0.6, most: 10, rest: 2.5, slow: 0.25 },
 
   // 망치 내리치기: 군터의 기본 공격. windup초 동안 들었다가 ahead만큼 앞의 radius 안을 친다
   // 몬스터를 칠 때마다 열이 하나씩 heats까지 오르고, 하나마다 망치 피해가 hot만큼 는다. rest초 동안 치지 못하면 1초에 하나씩 식는다
@@ -315,7 +315,7 @@ const CONFIG = {
       elites: [{ type: 'hob', at: 240, health: 40 }, { type: 'hob', at: 360, health: 65 }] },
     forest2: { name: '고블린 야영지',
       foes: '고블린, 고블린 궁수, 홉고블린', text: '궁수가 멀리서 화살을 쏩니다. 주술사는 체력이 줄 때마다 홉고블린을 부릅니다.',
-      monster: 'goblin', strength: 1, health: 1, rate: 0.99, boss: 'wizard',
+      monster: 'goblin', strength: 0.85, health: 1, rate: 0.94, boss: 'wizard',
       extra: { type: 'archer', from: 40, share: 0.04, most: 4 },
       elites: [{ type: 'hob', at: 240, health: 45 }, { type: 'hob', at: 360, health: 70 }] },
     forest3: { name: '고블린 요새',
@@ -330,31 +330,31 @@ const CONFIG = {
       pools: [[960, 300, 105], [420, 860, 115], [1500, 860, 115]] },
     swamp:   { name: '늪 한가운데',
       foes: '슬라임, 파란 슬라임, 가시 슬라임', text: '웅덩이에 들어가면 느려집니다. 초록 슬라임은 쓰러지면 둘로 나뉩니다.',
-      monster: 'slime', strength: 1, health: 0.8, rate: 0.48, boss: 'king',
+      monster: 'slime', strength: 0.92, health: 0.8, rate: 0.48, boss: 'king',
       extra: { type: 'blue', from: 120, share: 0.2, most: 20 },
       elites: [{ type: 'spike', at: 240, health: 44 }, { type: 'spike', at: 360, health: 72 }],
       pools: [[480, 330, 120], [1440, 330, 120], [480, 870, 120], [1440, 870, 120]] }, // 웅덩이: x, y, 크기
     swamp3:  { name: '깊은 늪',
       foes: '슬라임, 독 슬라임, 가시 슬라임', text: '독 슬라임이 쓰러진 자리에는 독이 남습니다. 심연의 슬라임은 땅속으로 숨었다가 발밑에서 솟아오릅니다.',
-      monster: 'slime', strength: 1.2, health: 1, rate: 0.5, boss: 'abyss',
+      monster: 'slime', strength: 1.08, health: 1, rate: 0.5, boss: 'abyss',
       extra: { type: 'toxic', from: 30, share: 0.2, most: 18 },
       elites: [{ type: 'spike', at: 180, health: 40 }, { type: 'spike', at: 300, health: 62 }, { type: 'spike', at: 420, health: 84 }],
       pools: [[400, 280, 125], [960, 240, 95], [1520, 280, 125], [400, 920, 125], [960, 960, 95], [1520, 920, 125]] },
     grave1:  { name: '묘지 입구',
       foes: '해골, 구울', text: '해골은 한 번 쓰러져도 다시 일어납니다. 구울은 멀리서 뛰어듭니다. 묘지기는 삽을 휘두르고 땅에서 해골을 파냅니다.',
-      monster: 'undead', strength: 1.1, health: 0.95, rate: 0.72, boss: 'keeper',
-      elites: [{ type: 'ghoul', at: 210, health: 45 }, { type: 'ghoul', at: 330, health: 68 }, { type: 'ghoul', at: 430, health: 78 }] },
+      monster: 'undead', strength: 0.9, health: 0.85, rate: 0.72, boss: 'keeper',
+      elites: [{ type: 'ghoul', at: 240, health: 40 }, { type: 'ghoul', at: 345, health: 68 }, { type: 'ghoul', at: 430, health: 68 }] },
     // walls: 낮은 돌벽 [x, y, 너비, 높이]. 캐릭터와 해골은 지나지 못하고 유령은 지난다. 보스가 나타나면 무너진다
     grave2:  { name: '지하 납골당',
       foes: '해골, 유령, 구울', text: '유령은 벽을 지나오고, 흐려진 동안에는 맞지 않습니다. 망령이 나타나면 벽이 무너집니다.',
-      monster: 'undead', strength: 1.15, health: 0.95, rate: 0.62, boss: 'banshee',
-      extra: { type: 'ghost', from: 15, share: 0.15, most: 30 },
+      monster: 'undead', strength: 0.95, health: 0.88, rate: 0.5, boss: 'banshee',
+      extra: { type: 'ghost', from: 15, share: 0.09, most: 30 },
       elites: [{ type: 'ghoul', at: 180, health: 48 }, { type: 'ghoul', at: 300, health: 70 }, { type: 'ghoul', at: 420, health: 92 }],
       walls: [[380, 300, 260, 50], [1280, 300, 260, 50], [380, 850, 260, 50], [1280, 850, 260, 50]] },
     grave3:  { name: '왕의 무덤',
       foes: '해골, 유령, 해골 기사', text: '해골 기사는 방패를 들면 피해를 절반만 받습니다. 공격한 뒤를 노리세요. 해골 왕은 한 번 쓰러져도 끝나지 않습니다.',
-      monster: 'undead', strength: 1.2, health: 1.15, rate: 0.76, boss: 'boneKing',
-      extra: { type: 'ghost', from: 60, share: 0.2, most: 18 },
+      monster: 'undead', strength: 1, health: 1.08, rate: 0.76, boss: 'boneKing',
+      extra: { type: 'ghost', from: 60, share: 0.14, most: 18 },
       elites: [{ type: 'knight', at: 150, health: 40 }, { type: 'knight', at: 270, health: 62 }, { type: 'knight', at: 390, health: 85 }] },
   },
 
@@ -372,13 +372,13 @@ const CONFIG = {
   pool:  { slow: 0.3 },  // 웅덩이에 들어가면 캐릭터의 이동 속도가 30% 줄어든다
 
   // 해골: 쓰러지면 time초 뒤 최대 체력의 health만큼으로 한 번 다시 일어난다. 경험치와 재화는 두 번째에 준다
-  undead: { speed: 5.6, health: 0.75, radius: 14, shards: 2, rise: { time: 2.8, health: 0.5 } },
+  undead: { speed: 5.6, health: 0.75, radius: 14, shards: 2, rise: { time: 2.8, health: 0.4 } },
   // 유령: 벽을 지난다. every초마다 time초 동안 흐려져 맞지 않고, 그동안 speed배로 빨라진다
-  ghost: { speed: 4.8, health: 0.9, radius: 14, ghostly: true, fade: { every: 3.6, time: 1.3, speed: 1.6 } },
+  ghost: { speed: 4.8, health: 0.9, radius: 14, ghostly: true, fade: { every: 3.6, time: 1, speed: 1.35 } },
 
   // 엘리트: 구울. 웅크렸다가 캐릭터가 있던 곳으로 뛰어든다. 체력이 절반 아래면 두 번 이어서 뛴다
   ghoul: { healthPerPoint: 10, strength: 15, speed: 6, radius: 26, shards: 15,
-    leap: { near: 340, windup: 0.75, air: 0.95, radius: 85, damage: 30, rest: 1.3 } },
+    leap: { near: 340, windup: 0.75, air: 0.95, radius: 76, damage: 26, rest: 1.3 } },
   // 엘리트: 해골 기사. 방패를 든 동안 피해를 guard배만 받는다. 벤 뒤 rest초 동안 방패가 내려간다
   knight: { healthPerPoint: 10, strength: 16, speed: 5.4, radius: 26, shards: 15, guard: 0.5,
     slash: { near: 125, reach: 155, angle: 115, windup: 0.85, damage: 32, rest: 1.8 } },
@@ -417,7 +417,7 @@ const CONFIG = {
 
   // 보스: 고블린 주술사. 거리를 두고 마법탄과 마법진을 번갈아 쓴다. 체력을 summonEvery만큼 잃을 때마다 홉고블린을 부른다
   wizard: {
-    name: '고블린 주술사', health: 210, healthPerPoint: 10, strength: 12, speed: 5.2, radius: 34,
+    name: '고블린 주술사', health: 165, healthPerPoint: 10, strength: 11, speed: 5.2, radius: 34,
     keep: [220, 340], pause: 1.5, windup: 0.6, rest: 0.9,
     fan: { count: 5, spread: 0.95, speed: 280, size: 12, damage: 18 },
     circles: { count: 4, radius: 84, time: 1.05, apart: 135, damage: 26 },
@@ -453,7 +453,7 @@ const CONFIG = {
 
   // 보스: 심연의 슬라임. 땅속에 숨었다가 warn초 동안 멈춘 표시에서 솟아오른다. 체력이 절반 아래면 두 번 이어서 숨는다
   abyss: {
-    name: '심연의 슬라임', health: 300, healthPerPoint: 10, strength: 16, speed: 5.2, radius: 48, chase: 1.3, rest: 1.5, rageBelow: 0.5,
+    name: '심연의 슬라임', health: 260, healthPerPoint: 10, strength: 16, speed: 5.2, radius: 48, chase: 1.3, rest: 1.5, rageBelow: 0.5,
     dive: { time: 1.9, warn: 0.85, radius: 125, damage: 36 },
     ring: { count: 16, hole: 1, speed: 230, size: 11, damage: 20 },
     spit: { windup: 0.7, count: 5, radius: 72, apart: 135, time: 1, damage: 22 },
@@ -482,7 +482,7 @@ const CONFIG = {
   // 보스: 해골 왕. 처음 쓰러지면 최대 체력의 rise.health만큼으로 다시 일어나 더 자주, 더 많이 공격한다
   boneKing: {
     name: '해골 왕', health: 240, healthPerPoint: 10, strength: 18, speed: 5.8, radius: 42, chase: 1.1, near: 195, rest: 1.3,
-    rise: { time: 2.4, health: 0.4 }, guards: 4,
+    rise: { time: 2.4, health: 0.35 }, guards: 4,
     sweep: { reach: 225, angle: 125, windup: 0.85, again: 0.6, damage: 36 },
     spikes: { windup: 0.7, rows: 3, count: 7, spread: 0.42, apart: 74, every: 0.1, radius: 44, time: 0.75, damage: 30 },
     callAt: 0.6, knightHealth: 26,
@@ -963,15 +963,15 @@ const CONFIG = {
   // cast 속성 스킬로 처치, brink 체력이 절반 아래일 때 처치, drained 처치로 회복한 체력, dolls 인형으로 처치, needles 저주 바늘로 처치, backs 돌아오는 고리칼로 처치, spreads 독을 옮긴 횟수, cuts 대시로 처치, tolls 종소리로 처치, blooms 꽃으로 처치, waves 해일로 처치, pillars 불기둥으로 처치, blend 마력탄과 속성 스킬 레벨의 합, 스킬 이름은 그 스킬의 레벨. path가 있으면 그 스킬을 배운 판에서, 조건을 채우는 순간 카드 없이 바로 전직한다
   promotions: {
     minLevel: 5,
-    swordsman: { name: '검사', goals: { sweeps: 15 }, look: 'power', bonus: 0.3, reach: 0.2 },
+    swordsman: { name: '검사', goals: { sweeps: 15 }, look: 'power', bonus: 0.27, reach: 0.2 },
     hunter:    { name: '사냥꾼', goals: { streak: 40 }, look: 'swift', bonus: 0.05, speed: 0.1, haste: 0.2 },
     // sturdy: 받는 피해가 줄어드는 비율 (방어로 빼기 전에)
     // 성기사: 1초마다 최대 체력의 heal만큼 회복. 대시하면 dashHeal만큼 회복하고, 대시가 끝나면 aegis초 동안 받는 피해가 aegisCut만큼 줄어든다
-    paladin:   { name: '성기사', goals: { level: 10 }, look: 'holy', bonus: 0.1, sturdy: 0.2, heal: 0.011, dashHeal: 0.03, aegis: 1, aegisCut: 0.5 },
+    paladin:   { name: '성기사', goals: { level: 10 }, look: 'holy', bonus: 0.05, sturdy: 0.2, heal: 0.011, dashHeal: 0.03, aegis: 1, aegisCut: 0.5 },
     // 수호기사: 대시가 방패 돌진으로 바뀐다
-    guardian:  { name: '수호기사', goals: { hurt: 50 }, look: 'power', defense: 3, sturdy: 0.2, active: 'charge' },
+    guardian:  { name: '수호기사', goals: { hurt: 50 }, look: 'power', defense: 4, sturdy: 0.2, active: 'charge' },
     // 화염 마법사: 파이어볼에 맞은 몬스터가 burn초 동안 불탄다 (1초마다 마력 × burnRate)
-    pyro:      { name: '화염 마법사', goals: { cast: 40 }, look: 'fire', bonus: 0.15, burn: 3, burnRate: 0.8 },
+    pyro:      { name: '화염 마법사', goals: { cast: 40 }, look: 'fire', bonus: 0.05, burn: 3, burnRate: 0.65 },
     // 전기 마법사: 번개가 더 이어지고, 감전 시간이 stun초 늘어난다
     storm:     { name: '전기 마법사', goals: { cast: 40 }, look: 'electric', bonus: 0.25, jumps: 2, stun: 0.3 },
     // 질풍 검사: 검술 쪽. 베기와 회전 베기가 세지고 빨라진다
@@ -981,47 +981,47 @@ const CONFIG = {
     // 정령술사: 정령이 spirits마리 늘고 boost만큼 세진다. 활 스킬(drop)은 더 쓰지 않고, 올려 둔 활 스킬 레벨마다 정령 피해가 carry만큼 는다
     spiritist: { name: '정령술사', path: 'spirit', goals: { spirit: 4 }, look: 'wind', spirits: 2, boost: { spirit: 1 }, drop: ['shot', 'rain'], carry: 0.1 },
     // 명궁: 화살이 shots발 늘어난다
-    marksman:  { name: '명궁', path: 'power', goals: { power: 4 }, look: 'swift', bonus: 0.1, shots: 1 },
+    marksman:  { name: '명궁', path: 'power', goals: { power: 4 }, look: 'swift', bonus: 0.05, shots: 1 },
     // 사신: 체력이 finish 비율 아래인 몬스터를 바로 처치한다. 엘리트와 보스에게는 그때부터 피해가 finishBig만큼 늘어난다
-    reaper:    { name: '사신', goals: { level: 10, brink: 40 }, look: 'reaper', bonus: 0.25, defense: 4, finish: 0.25, finishBig: 0.5 },
+    reaper:    { name: '사신', goals: { level: 10, brink: 40 }, look: 'reaper', bonus: 0.45, defense: 5, finish: 0.25, finishBig: 0.5 },
     // 밤의 군주: 준 피해의 drain(엘리트와 보스는 drainBig)만큼 회복하고, 넘치면 최대 체력의 shield까지 보호막이 된다
-    nightlord: { name: '밤의 군주', goals: { level: 10, drained: 200 }, look: 'night', drain: 0.012, drainBig: 0.05, shield: 0.3 },
+    nightlord: { name: '밤의 군주', goals: { level: 10, drained: 200 }, look: 'night', drain: 0.011, drainBig: 0.04, shield: 0.3 },
     // 인형술사: 칼 인형에 더해 troupe의 인형들이 나온다
-    puppeteer: { name: '인형술사', goals: { level: 10, dolls: 60 }, look: 'puppet', bonus: 0.15, troupe: ['shield', 'witch'] },
+    puppeteer: { name: '인형술사', goals: { level: 10, dolls: 60 }, look: 'puppet', bonus: 0.35, troupe: ['shield', 'witch'] },
     // 네크로맨서: 인형이 사라지고 소환 스킬이 부활로 바뀐다 (레벨은 그대로)
-    necromancer: { name: '네크로맨서', goals: { level: 10, needles: 60 }, look: 'necro', bonus: 0.15, undead: true },
+    necromancer: { name: '네크로맨서', goals: { level: 10, needles: 60 }, look: 'necro', bonus: 0.2, undead: true },
     // 빙결사: 고리칼에 freeze번 맞은 몬스터가 ice초 동안 언다. 얼어 있는 몬스터는 피해를 shatter만큼 더 받는다
     // 엘리트와 보스는 얼지 않고 그동안 iceSlow만큼 느려진다. 한 번 얼면 iceRest초가 지나야 다시 언다
     cryo:      { name: '빙결사', goals: { level: 10, frost: 3 }, look: 'cryo', bonus: 0.25, freeze: 2, ice: 1.8, shatter: 0.3, iceSlow: 0.4, iceRest: 4 },
     // 칼날 무희: 고리칼을 rings개 더 던진다. 대신 하나하나의 피해가 thin만큼 줄어든다
-    dancer:    { name: '칼날 무희', goals: { level: 10, backs: 60 }, look: 'dance', rings: 1, thin: 0.3, haste: 0.1, speed: 0.1 },
+    dancer:    { name: '칼날 무희', goals: { level: 10, backs: 60 }, look: 'dance', rings: 1, thin: 0.42, haste: 0.05, speed: 0.05 },
     // 역병 군주: 독이 farther만큼 더 멀리, more마리에게 더 옮고, 중독이 linger초 더 이어진다
     plague:    { name: '역병 군주', goals: { level: 10, spreads: 60 }, look: 'plague', bonus: 0.1, farther: 0.4, more: 1, linger: 1 },
     // 연금술사: 독병을 던질 때마다 불, 얼음, 회복 병을 차례로 하나 더 던진다
     alchemist: { name: '연금술사', goals: { level: 10, flask: 3 }, look: 'alchemy', bonus: 0.05, mix: true },
     // 그림자 군주: 대시를 시작한 자리에 linger초 동안 분신이 남아 every초마다 단검을 던진다. echo는 분신이 주는 피해의 비율
-    shadowlord: { name: '그림자 군주', goals: { level: 10, cuts: 60 }, look: 'shadow', bonus: 0.05, linger: 5, every: 0.8, echo: 1.2 },
+    shadowlord: { name: '그림자 군주', goals: { level: 10, cuts: 60 }, look: 'shadow', bonus: 0.12, linger: 5, every: 0.8, echo: 1.2 },
     // 환영 검객: 표식 3개를 터뜨리면 대시가 하나 돌아온다. 한 번 돌아온 뒤 renew초 동안은 다시 돌아오지 않는다
-    phantom:   { name: '환영 검객', goals: { level: 10, brand: 3 }, look: 'phantom', bonus: 0.05, renew: 5.5 },
+    phantom:   { name: '환영 검객', goals: { level: 10, brand: 3 }, look: 'phantom', bonus: 0.02, renew: 11 },
     // 자정의 종지기: 종소리에 맞은 몬스터가 밀려난 뒤 hush초 멈춘다. 엘리트와 보스는 hushBig만큼 느려진다
-    tollkeeper: { name: '자정의 종지기', goals: { level: 10, tolls: 60 }, look: 'midnight', bonus: 0.2, hush: 1, hushBig: 0.4 },
+    tollkeeper: { name: '자정의 종지기', goals: { level: 10, tolls: 60 }, look: 'midnight', bonus: 0.25, hush: 1, hushBig: 0.4 },
     // 태엽 폭주: 처치하면 kick, 엘리트와 보스를 맞히면 nudge만큼 바늘이 빨라진다. limit배가 되면 시계 안이 터지고(blow) slack배에서 다시 시작한다
     // 느린 동안에는 바늘이 두껍고 피해가 크다 (slack일 때 thick만큼)
-    mainspring: { name: '태엽 폭주', goals: { level: 10, hands: 3 }, look: 'spring', bonus: 0.05, limit: 2.5, slack: 0.7, kick: 0.04, nudge: 0.05, blow: 3, thick: 0.6 },
+    mainspring: { name: '태엽 폭주', goals: { level: 10, hands: 3 }, look: 'spring', bonus: 0.05, limit: 2.5, slack: 0.7, kick: 0.04, nudge: 0.05, blow: 2.3, thick: 0.6 },
     // 가시 여왕: 가까운 꽃끼리 가시덩굴(vine)로 이어진다
-    thornqueen: { name: '가시 여왕', goals: { level: 10, prune: 3 }, look: 'thorn', bonus: 0.1, vines: true },
+    thornqueen: { name: '가시 여왕', goals: { level: 10, prune: 3 }, look: 'thorn', bonus: 0.4, vines: true },
     // 꽃가루술사: 꽃에 물리면 꽃가루 독(pollen)이 쌓이고, 가득 차면 터진다. 독으로 쓰러지면 그 자리에 꽃이 핀다
     pollinator: { name: '꽃가루술사', goals: { level: 10, blooms: 60 }, look: 'pollen', bonus: 0.05, dust: true },
     // 해일의 여왕: 해일이 끝까지 간 뒤 back의 피해로 돌아온다
-    tidequeen: { name: '해일의 여왕', goals: { level: 10, waves: 60 }, look: 'tide', bonus: 0.05, back: 0.65 },
+    tidequeen: { name: '해일의 여왕', goals: { level: 10, waves: 60 }, look: 'tide', bonus: 0.05, back: 1 },
     // 심해의 부름: 몬스터가 한 번에 drench만큼 더 젖고, 흠뻑 젖으면 촉수(tendril)가 붙잡아 조인다
-    abyssal:   { name: '심해의 부름', goals: { level: 10, stream: 3 }, look: 'abyss', bonus: 0.1, tendrils: true, drench: 1 },
+    abyssal:   { name: '심해의 부름', goals: { level: 10, stream: 3 }, look: 'abyss', bonus: 0.05, tendrils: true, drench: 1 },
     // 용광로: 끝까지 달아오른 망치가 식지 않는다(steady). 가득 찬 동안 each번 칠 때마다 불기둥이 솟는다
-    furnace:   { name: '용광로', goals: { level: 10, pillars: 60 }, look: 'forge', bonus: 0.05, steady: true, each: 3 },
+    furnace:   { name: '용광로', goals: { level: 10, pillars: 60 }, look: 'forge', bonus: 0.13, steady: true, each: 3 },
     // 모루의 주인: 대시가 끝난 자리에 모루(anvil)가 서고, 곁에서 망치를 치면 충격파를 낸다
     anvilmaster: { name: '모루의 주인', goals: { level: 10, hammer: 3 }, look: 'anvil', bonus: 0.25, anvils: true },
     // 원소술사: 마력탄과 속성 마법을 원소탄 하나로 합친다 (merge)
-    elementalist: { name: '원소술사', goals: { blend: 4 }, look: 'prism', bonus: 0.15, merge: true },
+    elementalist: { name: '원소술사', goals: { blend: 4 }, look: 'prism', bonus: 0.1, merge: true },
   },
 
   // 화면에 보이는 크기와 경기장 크기 (경기장은 화면의 2배)
@@ -1033,6 +1033,13 @@ const CONFIG = {
 // 경쟁전: 골렘을 상대로 오래 버틴다. 규칙은 rival.js, 그림과 맵은 golems.js, 방과 순위표와 패스 화면은 lobby.js
 // 시간은 모두 버틴 시간(초). 보스가 있는 동안에는 멈춘다
 CONFIG.rival = {
+  // heroes: 경쟁전에서만 다른 캐릭터. stats는 시작 스탯(강화 전), cards는 카드 한 장이 올리는 양
+  heroes: {
+    jaina: { stats: { magic: 10 }, cards: { magic: 1, health: 1 } }, // 사용자: 마력 15, 체력 70쯤
+    gunter: { stats: { strength: 10.5, health: 8 } }, ruben: { stats: { strength: 9.8, health: 9 } }, nerissa: { stats: { health: 15, magic: 12 } },
+    nox: { stats: { strength: 15, health: 9 } }, iris: { stats: { strength: 10, health: 9 } }, nick: { stats: { strength: 10.5, health: 8 } },
+    corvo: { stats: { magic: 11, health: 7 } }, gareth: { stats: { strength: 9.5, health: 8 } }, johnson: { stats: { strength: 10, health: 10 } }, lena: { stats: { strength: 14, health: 13 } },
+  },
   name: '경쟁전', level: 5,             // level: 모든 캐릭터에게 적용하는 강화 레벨 (사용자: 최대)
   land: { name: '고대 골렘 유적', strength: 1, health: 1, rate: 1, monster: 'golemM' },
   eliteEvery: 120, bossEvery: 300,     // 엘리트와 보스가 같은 때에 겹치면 보스만 나온다

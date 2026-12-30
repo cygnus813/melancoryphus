@@ -59,7 +59,7 @@ const GUNTER = {
     for (const g of hits) if (g.hp > 0) { this.strike(g, damage, Math.atan2(g.y - p.y, g.x - p.x), 1.2, 'hammer'); if (this.result) return; }
     for (const v of anvils) { this.ringAnvil(v, hot); if (this.result) return; }
     this.countSweep(before);
-    if (this.stats.slag && (hits.length || anvils.length)) this.spill(x, y, r, vent);
+    if (this.stats.slag && (hits.length || anvils.length)) this.spatter(x, y, r, vent);
     if (vent) {
       if (this.sk('pillar', 'again')) f.vents.push({ in: .45, x, y, rate: this.sk('pillar', 'again') });
       if (this.sk('slag', 'burst')) this.burstPools(x, y);
@@ -82,7 +82,7 @@ const GUNTER = {
     this.countSweep(before);
   },
   // 쇳물: 내리친 자리에서 튀어 가까운 몬스터 밑이나 빈 땅에 떨어진다. 망치가 뜨거울수록 많이 튄다
-  spill(x, y, r, vent) {
+  spatter(x, y, r, vent) {
     const c = CONFIG.slag, f = this.forge, { arena } = CONFIG, n = 1 + this.sk('slag', 'count') + (f.heat * 2 >= CONFIG.hammer.heats ? 1 : 0) + (vent ? 1 : 0);
     const prey = this.within(x, y, r + c.throw).filter(g => !inside(g, x, y, r * .6)), turn = rand(0, TAU);
     for (let i = 0; i < n; i++) {

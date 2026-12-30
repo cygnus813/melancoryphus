@@ -10,7 +10,7 @@ const PARTY = {
   revive: { reach: 62, time: 3, longer: 1, health: 0.4, safe: 1.5 }, // 곁의 거리, 걸리는 시간, 쓰러질 때마다 늘어나는 시간, 일어날 때의 체력, 맞지 않는 시간
   rate: 15,              // 1초에 보내는 횟수
   lost: 15,              // 이만큼(초) 소식이 없으면 나간 것으로 본다
-  version: 1,            // 두 사람의 판이 다르면 잇지 않는다
+  version: 2,            // 두 사람의 판이 다르면 잇지 않는다
 };
 
 const Party = (() => {
@@ -188,8 +188,9 @@ const Party = (() => {
     const body = heroLook(s, m.who, look, m.wear), held = heldBy(m.who, look).weapon, tool = weaponTexture(s, held, m.wear, m.who);
     if (c.mate) { for (const o of c.mate.art) o.destroy(); }
     const old = c.mate || { x: s.player.x, y: s.player.y, tx: s.player.x, ty: s.player.y, hp: 1, maxHp: 1, aim: 0, dash: null, hurt: 0, r: PLAYER_R, bolts: [] };
-    const shadow = img('shadow').setDepth(-500), one = img(body + '-stand').setOrigin(.5, 1), sword = img(tool), ward = img('ward').setVisible(false);
-    c.mate = Object.assign(old, { nick: m.nick, who: m.who, look: body, shadow, body: one, sword, ward, art: [shadow, one, sword, ward], pool: [], shots: [] });
+    const shadow = img('shadow').setDepth(-500), one = img(body + '-stand').setOrigin(.5, 1), sword = img(tool), ward = img('ward').setVisible(false), off = img(tool).setVisible(false), two = heldBy(m.who, look).two;
+    c.mate = Object.assign(old, { nick: m.nick, who: m.who, look: body, job: m.job, wear: m.wear, two, shadow, body: one, sword, off, ward, art: [shadow, one, sword, off, ward], pool: [], shots: [] });
+    c.mate.see = null; c.mate.see = MateSight.make(s, c.mate); MateSight.build(c.mate, c.mate.build);
     s.children.bringToTop(one);
   }
 
@@ -218,12 +219,14 @@ const Party = (() => {
       const m = c.mate;
       if (!m || o.n <= (m.n ?? -1)) return;
       const fell = o.down && !m.down;
-      Object.assign(m, { n: o.n, tx: o.x, ty: o.y, hp: o.hp, maxHp: o.maxHp, pose: o.pose, flip: o.flip, tool: o.tool, level: o.level, down: o.down, warded: o.ward, dash: o.dash, shots: o.shots });
+      Object.assign(m, { n: o.n, tx: o.x, ty: o.y, hp: o.hp, maxHp: o.maxHp, pose: o.pose, flip: o.flip, tool: o.tool, level: o.level, down: o.down, warded: o.ward, dash: o.dash, shots: o.shots, hand: o.off });
       if (Math.hypot(m.x - o.x, m.y - o.y) > 400) { m.x = o.x; m.y = o.y; }
       if (fell) { s.say(`${m.nick} 님이 쓰러졌다! 곁에서 일으키세요`); sound('hurt'); }
       if (c.role === 'guest') { s.xp = o.xp; if (Math.abs(o.time - s.time_) > .25) s.time_ = o.time; }
       if (s.down && m.down && c.role === 'host') ending(s, 'lose');
     },
+    build(s, c, o) { if (c.mate) { c.mate.build = o; MateSight.build(c.mate, o); } }, // 친구의 능력치와 스킬 레벨
+    kit(s, c, o) { const m = c.mate; if (!m || o.n <= (m.kitAt ?? -1)) return; m.kitAt = o.n; MateSight.read(s, m, o); }, // 친구가 만든 것 (mates.js)
     mob(s, c, o) { // 방장의 몬스터가 새로 나왔다
       c.fresh = true;
       const g = s.addEnemy(o.type, o.x, o.y, { hp: o.hp, strength: o.strength, r: o.r, speed: o.speed });
@@ -266,7 +269,12 @@ const Party = (() => {
     level(s, c) { c.wait = { me: false, mate: false, at: performance.now() }; s.xp = s.need(); levelUp.call(s); },
     picked(s, c) { if (c.wait) c.wait.mate = true; through(s); },
     hold(s, c, o) { c.held = o.on; o.on ? showNotice(`${c.mate?.nick || '친구'} 님이 잠시 멈췄습니다.`) : hideNotice(); },
-    flare(s, c, o) { if (!GLOW_AT[o.ink] && o.ink >= 0) return; const { kind, x, y, more } = o; c.fresh = true; s.flare(kind, x, y, { ...more, ink: GLOW_AT[o.ink] || GLOW.steel, on: o.on ? c.mate : null }); c.fresh = false; },
+    flare(s, c, o) {
+      const { kind, x, y, more } = o, m = c.mate, ink = Array.isArray(o.ink) ? o.ink : GLOW_AT[o.ink] || GLOW.steel, skin = s.skin;
+      if (!m || !PAINT[kind]) return;
+      c.fresh = true; s.skin = null; // 조각은 내 의상의 것이라 뿌리지 않는다
+      try { s.flare(kind, x, y, { ...more, ink, on: o.on ? m : null, ...o.to ? { to: m } : null }); } finally { s.skin = skin; c.fresh = false; }
+    },
     end(s, c, o) { if (!s.result) { s.down = null; finish.call(s, o.result); } },
   };
   const GLOW_AT = Object.values(GLOW);
@@ -559,17 +567,20 @@ const Party = (() => {
   patch('flare', old => function (kind, x, y, more = {}) {
     old.call(this, kind, x, y, more);
     if (!on(this) || this.coop.fresh || kind === 'hit' || !this.running) return;
-    const { on: tied, ink, to, points, path, ...rest } = more;
-    if (to || path) return;
-    try { quick(JSON.stringify({ k: 'flare', kind, x: Math.round(x), y: Math.round(y), on: tied === this.player, ink: GLOW_AT.indexOf(ink), more: { ...rest, ...points ? { points } : null } })); } catch {}
+    const { on: tied, ink, ...rest } = more, mine = rest.to === this.player;
+    if (mine) delete rest.to;
+    try { quick(JSON.stringify({ k: 'flare', kind, x: Math.round(x), y: Math.round(y), on: tied === this.player, to: mine, ink: GLOW_AT.includes(ink) ? GLOW_AT.indexOf(ink) : ink, more: rest })); } catch {}
   });
 
   /* ---------- 매 순간 ---------- */
   function state(s) {
     const p = s.player, w = p.sword, c = s.coop, r = v => Math.round(v * 10) / 10;
     quick(JSON.stringify({ k: 'state', n: c.out = (c.out || 0) + 1, time: r(s.time_ * 10) / 10, x: r(p.x), y: r(p.y), hp: Math.ceil(p.hp), maxHp: p.maxHp, pose: poseOf(s), flip: p.body.flipX, dash: !!p.dash, ward: s.ward > 0 || s.aegis > 0, level: s.level, xp: r(s.xp), down: s.down && { got: r(s.down.got), need: s.down.need },
-      tool: [r(w.x - p.x), r(w.y - p.y), +w.rotation.toFixed(2), +w.scaleX.toFixed(2), w.flipX, +w.originX.toFixed(3), +w.originY.toFixed(3), w.visible],
+      tool: [r(w.x - p.x), r(w.y - p.y), +w.rotation.toFixed(2), +w.scaleX.toFixed(2), w.flipX, +w.originX.toFixed(3), +w.originY.toFixed(3), w.visible], off: p.off.visible && [r(p.off.x - p.x), r(p.off.y - p.y), p.off.flipX, p.off.flipY, +p.off.originX.toFixed(3), +p.off.originY.toFixed(3)],
       shots: s.bolts.slice(0, 40).map(b => [b.o.texture.key.split('@')[0], Math.round(b.o.x), Math.round(b.o.y), +b.o.rotation.toFixed(2), +b.o.scaleX.toFixed(2)]) }));
+    quick(JSON.stringify({ k: 'kit', n: c.out, ...packKit(s) }));
+    const build = JSON.stringify(packBuild(s));
+    if (build !== c.build) { c.build = build; send({ k: 'build', ...packBuild(s) }); }
   }
   function drawMate(s, dt) {
     const m = s.coop.mate, ease = 1 - Math.exp(-15 * dt);
@@ -578,16 +589,19 @@ const Party = (() => {
     m.shadow.setPosition(m.x, m.y + 16);
     const key = `${m.look}-${m.pose || 'stand'}`;
     if (s.textures.exists(key)) m.body.setTexture(key);
-    m.body.setPosition(m.x, m.y + 18).setFlipX(!!m.flip).setAngle(m.down ? -90 : 0).setDepth(m.y);
+    m.body.setAlpha(1).setPosition(m.x, m.y + 18).setFlipX(!!m.flip).setAngle(m.down ? -90 : 0).setDepth(m.y);
     if (m.down) m.body.setTint(0x9aa0b4); else m.body.clearTint();
     const [x, y, a, size, flip, ox, oy, seen] = m.tool || [0, 0, 0, 0, false, .5, .5, false];
     m.sword.setVisible(seen && !m.down).setPosition(m.x + x, m.y + y).setRotation(a).setScale(size).setFlipX(flip).setOrigin(ox, oy).setDepth(m.y + 1);
+    m.off.setVisible(!!m.hand && !m.down);
+    if (m.hand) { const [hx, hy, fx, fy, hox, hoy] = m.hand; m.off.setPosition(m.x + hx, m.y + hy).setFlip(fx, fy).setOrigin(hox, hoy).setDepth(m.y + 1); }
     m.ward.setVisible(!!m.warded && !m.down).setPosition(m.x, m.y - 12).setDepth(m.y + 2);
     // 친구가 쏜 것
-    const list = (m.shots || []).filter(b => s.textures.exists(b[0]));
+    const list = (m.shots || []).filter(b => s.textures.exists(b[0])).map(b => [m.see.shotSkin(b[0]), ...b.slice(1)]);
     m.pool ||= [];
     while (m.pool.length < list.length) { const o = s.add.image(0, 0, 'bit'); m.pool.push(o); m.art.push(o); }
     m.pool.forEach((o, i) => { const b = list[i]; o.setVisible(!!b); if (b) o.setTexture(b[0]).setPosition(o.was === b[0] ? o.x + (b[1] - o.x) * ease : b[1], o.was === b[0] ? o.y + (b[2] - o.y) * ease : b[2]).setRotation(b[3]).setScale(b[4]).setDepth(3400).setAlpha(.75); o.was = b?.[0]; });
+    MateSight.draw(s, m, dt); // 친구가 만든 것
     for (const [q, d] of [[m, m.down], [s.player, s.down]]) if (d) { // 일으키는 원
       const { reach } = PARTY.revive;
       s.ground.fillStyle(0xf2c230, .1).fillCircle(q.x, q.y, reach).lineStyle(DOT * 1.4, 0xf2c230, .6).strokeCircle(q.x, q.y, reach).fillStyle(0xffe88a, .3).fillCircle(q.x, q.y, reach * d.got / d.need);
