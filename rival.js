@@ -1,7 +1,7 @@
 // 경쟁전의 규칙: 골렘과 포탑, 무작위 엘리트와 보스, 버틴 시간, 포인트. game.js의 Arena에 더해진다. 숫자는 config.js의 rival
 // this.rival은 경쟁하는 방({ id, name })이고, 보통 판에서는 null이다. this.stay는 버틴 시간(초)으로 보스가 있는 동안에는 멈춘다
 const { rival: RULE } = CONFIG;
-const landOf = place => CONFIG.places[place] || eventLand(place) || RULE.land;
+const landOf = place => CONFIG.places[place] || eventLand(place) || duoLand(place) || RULE.land;
 const minutesAfter = s => s.bossesDown ? Math.max(0, s.stay - RULE.bossEvery) / 60 : 0; // 첫 보스를 쓰러뜨린 뒤 지난 시간(분)
 
 const RIVAL = {

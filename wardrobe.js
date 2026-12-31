@@ -96,6 +96,7 @@ function takeGift() {
 /* ---------- 의상 칸 ---------- */
 const byGrade = (a, b) => GRADES.indexOf(b.costume.cost) - GRADES.indexOf(a.costume.cost);
 const waitText = (id, costume) => {
+  if (costume.duo) return '달조각으로 교환';
   if (costume.pass) return '경쟁전 패스 보상';
   if (costume.event) return '이벤트 보상';
   if (costume.box) return bannerOn()?.key === costume.box ? '상자에서 나옴' : '지난 한정 상자';

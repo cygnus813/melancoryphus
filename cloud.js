@@ -56,6 +56,8 @@ const Cloud = (() => {
   // 양쪽에서 얻은 캐릭터, 의상, 장식, 맵을 모두 가진 기록. 한쪽 기록만 쓰더라도 산 것은 사라지지 않게 한다 (early에 넣으면 tidy가 가진 캐릭터에게 옮긴다)
   // 이벤트는 더 많이 깬 쪽을 쓴다
   const bestEvent = (a = {}, b = {}) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, { wins: Math.max(a[k]?.wins || 0, b[k]?.wins || 0), steps: (a[k]?.steps || 0) | (b[k]?.steps || 0) }]));
+  // 달조각은 받은 것과 쓴 것 모두 큰 쪽, 깬 난이도는 합친다
+  const bestDuo = (a = {}, b = {}) => ({ earned: Math.max(a.earned || 0, b.earned || 0), spent: Math.max(a.spent || 0, b.spent || 0), wins: Object.fromEntries([...new Set([...Object.keys(a.wins || {}), ...Object.keys(b.wins || {})])].map(k => [k, (a.wins?.[k] || 0) | (b.wins?.[k] || 0)])) });
   // 기간 한정 상자는 더 많이 연 쪽을 쓴다 (무료로 두 번 열지 못하게)
   const mostOpened = (a = {}, b = {}) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, (a[k]?.opens || 0) >= (b[k]?.opens || 0) ? a[k] : b[k]]));
   // 퀘스트는 더 새로운 날과 주의 것, 같은 날이면 더 많이 한 쪽. 받은 보상은 둘을 합친다
@@ -70,7 +72,7 @@ const Cloud = (() => {
     for (const { wallet: w } of [d, other]) for (const id of CONFIG.order) early[id] = [...(early[id] || []), ...(w.heroes[id]?.looks || []), ...(w.early[id] || [])];
     const heroes = Object.fromEntries([...new Set([...Object.keys(d.wallet.heroes), ...Object.keys(other.wallet.heroes)])].map(id => { const a = d.wallet.heroes[id], b = other.wallet.heroes[id]; return [id, { ...b, ...a, level: Math.max(a?.level || 1, b?.level || 1) }]; }));
     const cleared = { ...other.cleared }; for (const k in d.cleared) cleared[k] = Math.max(d.cleared[k], cleared[k] ?? 0);
-    return tidyOwn({ ...d, pass: { ...d.pass, nick: d.pass.nick || other.pass.nick, rooms: [...d.pass.rooms, ...other.pass.rooms] }, cleared, places: [...new Set([...d.places, ...other.places])], wallet: { ...d.wallet, heroes, gift: Math.max(d.wallet.gift, other.wallet.gift), quests: bestQuests(d.wallet.quests, other.wallet.quests), coupons: [...new Set([...d.wallet.coupons, ...other.wallet.coupons])], early, profile: { ...d.wallet.profile, have: [...d.wallet.profile.have, ...other.wallet.profile.have] }, event: bestEvent(d.wallet.event, other.wallet.event), banner: mostOpened(d.wallet.banner, other.wallet.banner) } });
+    return tidyOwn({ ...d, pass: { ...d.pass, nick: d.pass.nick || other.pass.nick, rooms: [...d.pass.rooms, ...other.pass.rooms] }, cleared, places: [...new Set([...d.places, ...other.places])], wallet: { ...d.wallet, heroes, gift: Math.max(d.wallet.gift, other.wallet.gift), quests: bestQuests(d.wallet.quests, other.wallet.quests), coupons: [...new Set([...d.wallet.coupons, ...other.wallet.coupons])], early, profile: { ...d.wallet.profile, have: [...d.wallet.profile.have, ...other.wallet.profile.have] }, event: bestEvent(d.wallet.event, other.wallet.event), duo: bestDuo(d.wallet.duo, other.wallet.duo), banner: mostOpened(d.wallet.banner, other.wallet.banner) } });
   }
   function settle() {
     if (!known || busy) return;

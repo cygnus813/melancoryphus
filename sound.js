@@ -196,6 +196,10 @@ const NAMES = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b'];
 const pitch = midi => 440 * 2 ** ((midi - 69) / 12);
 const midiOf = n => NAMES.indexOf(n.slice(0, -1)) + 12 * (Number(n.at(-1)) + 1);
 const chordOf = c => { const minor = c.endsWith('m'), root = NAMES.indexOf((minor ? c.slice(0, -1) : c).toLowerCase()); return [root, root + (minor ? 3 : 4), root + 7, root + 12]; };
+// 둘이서만 하는 맵 (duo.js)
+SONGS.duo1 = { ...SONGS.frost1, bpm: 110, key: 5 };
+SONGS.duo2 = { ...SONGS.blood2, bpm: 112, key: 1 };
+SONGS.duo3 = { ...SONGS.eve, bpm: 132, key: -3 };
 for (const k in SONGS) { // 가락을 칸 번호로 풀어 놓는다
   const s = SONGS[k]; let at = 0;
   s.notes = {}; s.key ||= 0;

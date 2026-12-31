@@ -67,10 +67,10 @@ function makeTextures(s) {
   });
 }
 const PLACES = Object.keys(CONFIG.places);
-const BOSSES = [...PLACES.map(p => CONFIG.places[p].boss), 'twinAxe', ...EVE_BOSSES, ...RULE.bosses.types], ELITES = [...EVE_ELITES, 'hob', 'spike', 'ghoul', 'knight', 'berserk', 'drummer', 'giant', 'hexer', 'vknight', 'gargoyle', ...RULE.elites.types], BIG = [...BOSSES, ...ELITES];
+const BOSSES = [...PLACES.map(p => CONFIG.places[p].boss), 'twinAxe', ...EVE_BOSSES, ...DUO_BOSSES, ...RULE.bosses.types], ELITES = [...EVE_ELITES, ...DUO_ELITES, 'hob', 'spike', 'ghoul', 'knight', 'berserk', 'drummer', 'giant', 'hexer', 'vknight', 'gargoyle', ...RULE.elites.types], BIG = [...BOSSES, ...ELITES];
 // 부채꼴의 테두리 점
 const fan = ({ x, y, a, half }, r) => [{ x, y }, ...Array.from({ length: 19 }, (_, i) => { const b = a + half * (i / 9 - 1); return { x: x + Math.cos(b) * r, y: y + Math.sin(b) * r }; })];
-const BLOOD = { slime: 0x6fcf5a, small: 0x94e06a, blue: 0x3f8fe0, spike: 0xa45ad0, king: 0x2fae7a, toxic: 0xd4649f, abyss: 0x40559c, undead: 0xefe6cf, boneKing: 0xefe6cf, knight: 0xb9c2d6, ghost: 0xd8eef6, echo: 0xd8eef6, banshee: 0xaab4d4, ghoul: 0x8a3a4a, keeper: 0x8a3a4a, ...ORC_DUST, ...GOLEM_DUST, ...FROST_DUST, ...BLOOD_DUST, ...EVE_DUST };
+const BLOOD = { slime: 0x6fcf5a, small: 0x94e06a, blue: 0x3f8fe0, spike: 0xa45ad0, king: 0x2fae7a, toxic: 0xd4649f, abyss: 0x40559c, undead: 0xefe6cf, boneKing: 0xefe6cf, knight: 0xb9c2d6, ghost: 0xd8eef6, echo: 0xd8eef6, banshee: 0xaab4d4, ghoul: 0x8a3a4a, keeper: 0x8a3a4a, ...ORC_DUST, ...GOLEM_DUST, ...FROST_DUST, ...BLOOD_DUST, ...EVE_DUST, ...DUO_DUST };
 
 /* ---------- 게임 ---------- */
 class Arena extends Phaser.Scene {
@@ -1779,7 +1779,7 @@ class Arena extends Phaser.Scene {
       const look = g.half ? 'kingHalf' : g.type, prey = g.prey?.hp > 0 ? g.prey : p, pose = beastPose(g, prey, t), up = g.z / 620;
       const hop = (BEASTS[look].slime ? SLIME_POSES[pose][2] || 0 : BEAST_POSES[pose]?.lift ? 1 : 0) * DOT;
       g.shadow.setPosition(g.x, g.y + g.r * .95).setScale(g.r / 16 * (1 - up * .6) / RES);
-      const windup = g.state === 'down' ? Math.max(0, 1 - g.t / .6) : g.state === 'windup' ? (g.mark || g.cone).k : g.state === 'charge' ? 1 - g.t / g.chargeTime : g.line && g.state === 'aim' ? g.line.k : g.state === 'split' ? 1 - g.t / CONFIG.king.splitTime : 0;
+      const windup = g.state === 'down' ? Math.max(0, 1 - g.t / .6) : g.state === 'windup' ? (g.mark || g.cone)?.k || 0 : g.state === 'charge' ? 1 - g.t / (g.chargeTime || g.t || 1) : g.line && g.state === 'aim' ? g.line.k : g.state === 'split' ? 1 - g.t / CONFIG.king.splitTime : 0;
       const jitter = windup ? Math.sin(t * 70) * 3 * windup : 0;
       g.body.setTexture(`${look}-${pose}`).setPosition(g.x + jitter, g.y + g.r - hop - g.z).setFlipX(prey.x < g.x).setDepth(g.z > 1 ? 4500 : g.y);
       if (g.type in SEEN) { const a = SEEN[g.type](g, t); g.body.setAlpha(a); g.shadow.setAlpha(a); }
@@ -1857,11 +1857,11 @@ class Arena extends Phaser.Scene {
   }
 }
 
-Object.assign(Arena.prototype, SUMMONS, FOES, FX, BREWS, SHADES, HEROES3, GUNTER, GRAVES, MARTA, DALLAE, FORKED, FORKED2, RIVAL, ORC_FOES, REALM, FROST_FOES, BLOOD_FOES, EVE);
+Object.assign(Arena.prototype, SUMMONS, FOES, FX, BREWS, SHADES, HEROES3, GUNTER, GRAVES, MARTA, DALLAE, FORKED, FORKED2, RIVAL, ORC_FOES, REALM, FROST_FOES, BLOOD_FOES, EVE, DUO);
 Object.defineProperties(Arena.prototype, Object.getOwnPropertyDescriptors(ULTS)); // get이 있어 그대로 옮긴다
 
-const ACT = Object.fromEntries(['hob', 'lord', 'archer', 'wizard', 'goblinKing', 'spike', 'king', 'undead', 'ghost', 'ghoul', 'knight', 'toad', 'abyss', 'keeper', 'banshee', 'echo', 'boneKing', 'berserk', 'drummer', 'boar', 'twinShield', 'twinAxe', 'chief', 'flake', 'giant', 'hexer', 'yeti', 'serpent', 'queen', 'bat', 'maid', 'vknight', 'gargoyle', 'greatBat', 'bishop', 'vcount', 'nightling', 'goblinFire', 'masker', 'dokkaebi', 'totem', 'gloomling', 'exorcist', 'turret', 'golemR', 'golemBomb', 'golemBlink', ...RULE.elites.types, ...RULE.bosses.types].map(k => [k, Arena.prototype[k + 'Act']]));
-const ELITE_NAME = { hob: '홉고블린이', spike: '가시 슬라임이', ghoul: '구울이', knight: '해골 기사가', berserk: '오크 광전사가', drummer: '오크 북잡이가', giant: '서리 거인이', hexer: '얼음 주술사가', vknight: '흡혈 기사가', gargoyle: '가고일이', dokkaebi: '외다리 도깨비가', totem: '장승이' };
+const ACT = Object.fromEntries(['hob', 'lord', 'archer', 'wizard', 'goblinKing', 'spike', 'king', 'undead', 'ghost', 'ghoul', 'knight', 'toad', 'abyss', 'keeper', 'banshee', 'echo', 'boneKing', 'berserk', 'drummer', 'boar', 'twinShield', 'twinAxe', 'chief', 'flake', 'giant', 'hexer', 'yeti', 'serpent', 'queen', 'bat', 'maid', 'vknight', 'gargoyle', 'greatBat', 'bishop', 'vcount', 'nightling', 'goblinFire', 'masker', 'dokkaebi', 'totem', 'gloomling', 'exorcist', 'starling', 'moonGuard', 'moonStag', 'moonSpider', 'sunPriest', 'moonPriest', 'turret', 'golemR', 'golemBomb', 'golemBlink', ...RULE.elites.types, ...RULE.bosses.types].map(k => [k, Arena.prototype[k + 'Act']]));
+const ELITE_NAME = { hob: '홉고블린이', spike: '가시 슬라임이', ghoul: '구울이', knight: '해골 기사가', berserk: '오크 광전사가', drummer: '오크 북잡이가', giant: '서리 거인이', hexer: '얼음 주술사가', vknight: '흡혈 기사가', gargoyle: '가고일이', dokkaebi: '외다리 도깨비가', totem: '장승이', moonGuard: '달그림자 파수꾼이' };
 // 흐려지는 몬스터의 진하기
 const SEEN = { ...FROST_SEEN, ...BLOOD_SEEN, ...EVE_SEEN, ghost: g => g.faint ? .32 : .9, echo: (g, t) => .5 + Math.sin(t * 6) * .12, abyss: g => g.state === 'under' ? 0 : g.state === 'sink' ? g.t / .5 : 1, banshee: g => g.state === 'gone' ? 0 : 1, gDriller: g => g.state === 'under' ? 0 : g.state === 'sink' ? g.t / .5 : 1 };
 // 이름 뒤에 받침에 맞는 이/가를 붙인다
@@ -2359,14 +2359,14 @@ const tierOf = id => Object.values(CONFIG.tiers).find(t => t.heroes.includes(id)
 // heroes: 가진 캐릭터의 레벨, 영혼석, 산 의상(looks), 입은 의상(wear). early: 아직 없는 캐릭터의 의상. gift: 오늘의 선물을 마지막으로 받은 날. misses: 최고급 상자에서 새 캐릭터가 안 나온 횟수. profile: 프로필 장식 (decor.js). banner: 기간 한정 상자를 연 횟수. luck: 행운의 부적 (special.js)
 const count = (v, top = 1e9) => clamp(Math.floor(Number(v)) || 0, 0, top);
 function tidy(raw) { // 예전에 저장한 것이나 저장 코드를 지금 형식으로 맞춘다
-  const { coins, gems, silver, misses, heroes, early, gift, profile, event, banner, luck, coupons, quests } = raw || {}, own = {}, wait = {};
+  const { coins, gems, silver, misses, heroes, early, gift, profile, event, duo, banner, luck, coupons, quests } = raw || {}, own = {}, wait = {};
   const lookIds = (id, ...lists) => (COSTUMES[id] || []).map(c => c.id).filter(k => lists.some(list => Array.isArray(list) && list.includes(k)));
   for (const id of CONFIG.order) if (CONFIG.starters.includes(id) || heroes?.[id]) {
     const { level, souls, looks, wear } = heroes?.[id] || {}, have = lookIds(id, looks, early?.[id]);
     own[id] = { level: Math.max(1, count(level, CONFIG.growth.max)), souls: count(souls), looks: have, wear: have.includes(wear) ? wear : '' };
   }
   for (const id of CONFIG.order) if (!own[id]) { const have = lookIds(id, early?.[id]); if (have.length) wait[id] = have; }
-  return { coins: count(coins), gems: count(gems), silver: count(silver), misses: count(misses), heroes: own, early: wait, gift: count(gift, 1e6), profile: tidyProfile(profile), event: tidyEvent(event), banner: tidyBanner(banner), luck: count(luck, CONFIG.special.luck.most), coupons: tidyCoupons(coupons), quests: tidyQuests(quests) };
+  return { coins: count(coins), gems: count(gems), silver: count(silver), misses: count(misses), heroes: own, early: wait, gift: count(gift, 1e6), profile: tidyProfile(profile), event: tidyEvent(event), duo: tidyDuo(duo), banner: tidyBanner(banner), luck: count(luck, CONFIG.special.luck.most), coupons: tidyCoupons(coupons), quests: tidyQuests(quests) };
 }
 // 기간 한정 상자마다 연 횟수와, 한정 의상이 나오지 않고 연 횟수 (special.js)
 function tidyBanner(raw) { return Object.fromEntries(Object.keys(CONFIG.banners).filter(k => raw?.[k]).map(k => [k, { opens: count(raw[k].opens), dry: count(raw[k].dry) }])); }
@@ -2374,6 +2374,8 @@ function tidyBanner(raw) { return Object.fromEntries(Object.keys(CONFIG.banners)
 function tidyCoupons(raw) { return [...new Set((Array.isArray(raw) ? raw : []).filter(k => typeof k === 'string' && k.length <= 24))].slice(0, 200); }
 // 이벤트마다 깬 횟수와 받은 단계 (event.js)
 function tidyEvent(raw) { return Object.fromEntries(Object.keys(CONFIG.events).filter(k => raw?.[k]).map(k => [k, { wins: count(raw[k].wins), steps: count(raw[k].steps, 3) }])); }
+// 다인 플레이의 달조각: 지금까지 받은 것과 쓴 것, 맵마다 깬 난이도 (duo-box.js)
+function tidyDuo(raw) { return { earned: count(raw?.earned), spent: Math.min(count(raw?.spent), count(raw?.earned)), wins: Object.fromEntries(Object.keys(CONFIG.duos).filter(k => raw?.wins?.[k]).map(k => [k, count(raw.wins[k], 7)])) }; }
 // 퀘스트: 세고 있는 날과 주, 그동안 한 일, 보상을 받은 칸 (quests.js)
 function tidyQuests(raw) {
   const { day, days, dayGot, week, weeks, weekGot } = raw || {}, sums = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => /^[a-z]{1,12}$/.test(k)).slice(0, 20).map(([k, n]) => [k, count(n)]));

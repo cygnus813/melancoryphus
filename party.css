@@ -10,3 +10,10 @@
 #together[hidden]{display:none}#together button{margin-top:9px}
 .narrow #party-ways,.narrow #party-two{grid-template-columns:1fr;gap:12px}.narrow #party-two .way:last-child{grid-column:auto}.short #party-ways{gap:12px}.short #party-ways .way{padding:12px 18px;gap:6px}
 .short #mate,.narrow #mate{left:9px;top:66px;font-size:13px}
+
+/* 맵 고르기와 달조각 교환소 */
+#party-maps{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}#party-maps button{display:grid;gap:6px;padding:6px 6px 9px;justify-items:center;align-content:start}#party-maps canvas{width:100%;height:78px;object-fit:cover;display:block}#party-maps b{font:18px/1.2 var(--bold);white-space:nowrap}
+.narrow #party-maps{grid-template-columns:1fr 1fr}.narrow #party-maps canvas{height:66px;object-fit:cover}.short #party-maps canvas{height:60px;object-fit:cover}
+#party-box{margin-left:auto}.moonbit{width:27px;height:27px}#duo-say{min-height:24px;color:#ffd75a}
+.duo-art{display:grid;place-items:center;min-height:150px}#app .duo-art .ware{width:72px;height:72px;filter:none}#duo .duo-art canvas.avatar,#duo .duo-art>canvas:first-child:last-child{min-width:108px}.duo-art canvas{max-width:100%;height:auto;max-height:150px}.look .duo-art.see canvas{height:150px}.short .look .duo-art.see canvas,.narrow .look .duo-art.see canvas{height:111px}.short .duo-art,.narrow .duo-art{min-height:111px}
+#party-two .way:not(:last-child){grid-template-columns:1fr auto;column-gap:12px;padding:15px 21px}#party-two .way:not(:last-child)>:is(h3,p){grid-column:1}#party-two #party-hero{grid-column:2;grid-row:1/3;align-self:center;margin:0}

@@ -14,6 +14,13 @@
   add('back', 'epic', [['b-storm', '벼락 치는 들판'], ['b-abyss', '깊은 바닷속'], ['b-library', '마법 서재']]);
   add('back', 'legend', [['b-dragon', '용이 나는 하늘'], ['b-eclipse', '검은 태양']]);
   // 개발자 전용 세트: 쿠폰으로만 준다. 셋을 다 쓰면 명함 테두리와 닉네임도 빛난다 (profile.js의 nameCard)
+  // 다인 플레이의 보상: 처음 깨면 받는 수식언과 달조각으로 바꾸는 것 (duo-box.js)
+  add('title', 'special', [['t-duo1', '달밤을 함께 걷는']], { pass: true });
+  add('title', 'epic', [['t-duo2', '별실로 이어진']], { pass: true });
+  add('title', 'legend', [['t-duo3', '월식을 걷어 낸']], { pass: true });
+  add('frame', 'special', [['f-duomoon', '초승달 고리']], { pass: true });
+  add('frame', 'epic', [['f-duothread', '별실 매듭']], { pass: true });
+  add('back', 'special', [['b-duomoon', '갈라진 달']], { pass: true });
   add('title', 'dev', [['dev-title', '세계를 만든']], { pass: true });
   add('frame', 'dev', [['dev-frame', '창조주의 왕관']], { pass: true });
   add('back', 'dev', [['dev-back', '태초의 블랙홀']], { pass: true });
@@ -25,6 +32,19 @@
   const line = (dot, x0, y0, x1, y1, c) => { const n = max(abs(x1 - x0), abs(y1 - y0), 1); for (let i = 0; i <= n; i++) dot(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c); };
 
   /* ---------- 프레임 ---------- */
+  F['f-duomoon'] = { live: true, draw: ({ ring, dot, corner, art }, t) => {
+    ring(3, '#1c2750'); ring(4, '#8fa8e8', '#dfe8ff'); ring(5, '#4f64a8', '#6f86c8'); ring(6, '#141a38');
+    corner(['..yyy..', '.yyw...', 'yyw....', 'yyw....', 'yyw...y', '.yyyyy.', '..yyy..'], { y: '#ffe9a8', w: '#fffbe6' }, 0, 0);
+    for (let i = 0; i < 4; i++) { const [x, y] = around(floor(t * 3) + i * 27, 4); dot(x, y, '#ffffff', 2, 2); }
+  } };
+  F['f-duothread'] = { live: true, draw: ({ ring, dot, corner }, t) => {
+    ring(3, '#221c44'); ring(6, '#141028');
+    for (let k = 0; k < 108; k++) for (const s of [0, PI]) { const [x, y] = around(k, 4), [ox, oy] = out(x, y), w = round(sin(k * .47 + s + t * .4) * 1.4); dot(x + ox * w, y + oy * w, s ? '#ffd86a' : '#8fd8ff'); }
+    corner(['..y..', '.yyy.', 'yywyy', '.yyy.', '..y..'], { y: '#ffe08a', w: '#ffffff' }, 1, 1);
+    const [x, y] = around(floor(t * 5), 4); dot(x - 1, y, '#ffffff', 3); dot(x, y - 1, '#ffffff', 1, 3);
+  } };
+  B['b-duomoon'] = { still: d => { wash(d, ['#3c4a86', '#2a3468', '#1a2048', '#0e1230'], (x, y) => min(1, hypot(x - 92, y - 20) / 76)); stars(d, 40, 14); disc(d, 86, 20, 13, '#eef2ff'); disc(d, 82, 16, 2, '#b9c6ea'); disc(d, 84, 27, 2, '#b9c6ea');
+    for (let y = 6; y < 35; y++) { const x = 88 + [0, 1, 2, 1, 0, -1, 0, 1][y % 8]; d(x, y, '#141a3c', 3); if (hypot(x + 6 - 90, y - 20) < 13) d(x + 3, y, '#ffe08a', max(0, round(12 - abs(y - 20) * .75))); } hills(d, 48, 6, '#0a0c20', 2); } };
   F['f-rope'] = { draw: ({ ring, dot, corner }) => {
     ring(3, '#4a3520'); ring(6, '#2c1f12');
     for (let k = 0; k < 108; k++) { const [x, y] = around(k, 4), [a, b] = around(k, 5), c = ['#e0c08a', '#c49a60', '#8f6a3c'][k % 3]; dot(x, y, c); dot(a, b, ['#8f6a3c', '#e0c08a', '#c49a60'][k % 3]); }

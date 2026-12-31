@@ -2,27 +2,27 @@
 // 방장(host)의 게임이 몬스터를 움직이고, 두 사람은 각자 자기 캐릭터와 공격을 계산한다. 손님은 준 피해를 방장에게 보내고, 몬스터의 자리를 받아 그린다
 // 두 기기는 WebRTC로 바로 이어진다. 인터넷이 그것을 막으면(학교 와이파이 등) 서버의 중계(remote.relay)로 이어진다 (사이트의 party-server.js)
 const PARTY = {
-  places: ['forest1'],   // 시험판: 이 맵만
-  more: 3, most: 200,    // 몬스터가 나오는 수의 배율, 동시에 살아 있는 최대 수
+  places: ['forest1', ...Object.keys(CONFIG.duos)], // 숲 입구와 둘이서만 하는 맵 (duo.js)
+  more: 1.6, most: 80,   // 몬스터가 나오는 수의 배율, 동시에 살아 있는 최대 수
   tough: 2,              // 엘리트와 보스의 체력
-  need: 1.5,             // 레벨업에 필요한 경험치
+  need: 0.8,             // 레벨업에 필요한 경험치. 구슬은 둘이 반씩 받으므로 1.6 × 0.5 = 0.8이면 혼자 할 때와 같은 빠르기
   cards: 15,             // 카드를 고를 시간(초)
   revive: { reach: 62, time: 3, longer: 1, health: 0.4, safe: 1.5 }, // 곁의 거리, 걸리는 시간, 쓰러질 때마다 늘어나는 시간, 일어날 때의 체력, 맞지 않는 시간
   rate: 15,              // 1초에 보내는 횟수
   direct: 7,             // 바로 잇기를 기다리는 시간(초). 지나면 중계로 잇는다
   lost: 15,              // 이만큼(초) 소식이 없으면 나간 것으로 본다
-  version: 6,            // 두 사람의 판이 다르면 잇지 않는다
+  version: 8,            // 두 사람의 판이 다르면 잇지 않는다
 };
 
 const Party = (() => {
   const el = (tag, id, text = '') => Object.assign(document.createElement(tag), { id, textContent: text });
   const STATES = ['chase', 'windup', 'rest', 'charge', 'air', 'landed', 'aim', 'rush', 'split', 'down'];
   const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
-  let remote = null, pc = null, sure = null, fast = null, role = null, code = '', tries = 0, heard = 0, mateIs = null, relay = null, met = false, failed = false, level = 'normal';
+  let at = PARTY.places[1], remote = null, pc = null, sure = null, fast = null, role = null, code = '', tries = 0, heard = 0, mateIs = null, relay = null, met = false, failed = false, level = 'normal';
 
   /* ---------- 화면 ---------- */
   const page = Object.assign(el('section', 'party'), { className: 'book', hidden: true });
-  page.innerHTML = `<header><button class="back">뒤로</button><h2>다인 플레이</h2></header>
+  page.innerHTML = `<header><button class="back">뒤로</button><h2>다인 플레이</h2><button id="party-box">달조각 교환소</button></header>
     <div class="body">
       <div id="party-login" class="only-here" hidden><span></span><button>구글로 로그인</button></div>
       <div id="party-ways">
@@ -32,16 +32,16 @@ const Party = (() => {
       <div id="party-two" hidden>
         <div class="way"><h3>나</h3><p id="party-me"></p><button id="party-hero">캐릭터 바꾸기</button></div>
         <div class="way"><h3 id="party-mate"></h3><p id="party-they"></p></div>
-        <div class="way"><h3>난이도</h3><div id="party-modes"></div></div>
+        <div class="way"><h3>난이도</h3><div id="party-modes"></div><h3>맵</h3><div id="party-maps"></div><p id="party-rule"></p><p id="party-pay" class="dim"></p></div>
       </div>
       <p id="party-say" class="say" role="status"></p>
-      <p class="dim">시험판입니다. 맵은 ${CONFIG.places.forest1.name} 하나이고, 최고 기록과 다음 맵 열기에는 들어가지 않습니다. 코인, 보석, 영혼석은 받습니다. 두 기기를 바로 잇기 때문에 상대 기기에 인터넷 주소(IP)가 전해지고, 바로 잇지 못하면 서버가 중계합니다. 아는 친구와만 하세요.</p>
+      <p class="dim">최고 기록과 다음 맵 열기에는 들어가지 않습니다. 코인, 보석, 영혼석은 받습니다. 두 기기를 바로 잇기 때문에 상대 기기에 인터넷 주소(IP)가 전해지고, 바로 잇지 못하면 서버가 중계합니다. 아는 친구와만 하세요.</p>
     </div>
     <footer><button id="party-go" hidden>시작</button></footer>`;
   $('kinds').after(page);
   VIEWS.push('party');
   const card = $('kind-party');
-  card.classList.remove('soon'); card.removeAttribute('aria-disabled'); card.dataset.say = '친구와 둘이 같은 맵에서 함께 싸웁니다 (시험판)';
+  card.classList.remove('soon'); card.removeAttribute('aria-disabled'); card.dataset.say = '친구와 둘이 전용 맵에서 함께 싸우고 달조각을 모읍니다';
   const mateBox = Object.assign(el('div', 'mate'), { hidden: true });
   mateBox.innerHTML = '<b></b><i><u></u></i><span></span>';
   const notice = Object.assign(el('div', 'together'), { hidden: true });
@@ -64,10 +64,20 @@ const Party = (() => {
     $('party-me').textContent = heroLine({ who: scene.who });
     $('party-mate').textContent = mateIs.nick;
     $('party-they').textContent = heroLine(mateIs);
+    const land = landOf(at);
+    $('party-maps').replaceChildren(...PARTY.places.map(k => {
+      const b = el('button', ''), name = document.createElement('b');
+      name.textContent = landOf(k).name; b.append(landscape(scene, k), name);
+      b.setAttribute('aria-pressed', k === at); b.disabled = role !== 'host';
+      b.addEventListener('click', () => { at = k; send({ k: 'level?', level, place: at }); draw(); });
+      return b;
+    }));
+    $('party-rule').textContent = land.rule || land.text;
+    $('party-pay').textContent = `보스 ${land.title || CONFIG[land.boss].name}. ${typeof duoPayLine === 'function' ? duoPayLine(at, level) : ''}`;
     $('party-modes').replaceChildren(...MODES.map(m => {
       const b = el('button', '', CONFIG.modes[m].name);
       b.setAttribute('aria-pressed', m === level); b.disabled = role !== 'host';
-      b.addEventListener('click', () => { level = m; send({ k: 'level?', level }); draw(); });
+      b.addEventListener('click', () => { level = m; send({ k: 'level?', level, place: at }); draw(); });
       return b;
     }));
   }
@@ -213,6 +223,7 @@ const Party = (() => {
     scene.coop = { on: true, role, mate: null, ids: 0, mobs: new Map(), dead: new Map(), orbs: new Map(), hits: [], sent: 0, seq: 0, ack: 0, tick: 0, seen: -1, wait: null, held: false, solo: false, falls: 0 };
     scene.down = null;
     view('party'); onTitle(false); begin(true);
+    if (scene.land.title) $('boss-name').textContent = scene.land.title;
     scene.player.x += role === 'host' ? -40 : 40; // 겹쳐서 시작하지 않는다
     makeMate(scene, mateIs);
     $('restart').hidden = true;
@@ -236,12 +247,12 @@ const Party = (() => {
       if (!IDS.includes(o.who)) return;
       const first = !mateIs;
       mateIs = { who: o.who, job: o.job, wear: o.wear, nick: nickFits(o.nick) ? o.nick : '친구' };
-      if (first) { if (relay && sure !== relay.sure) { const by = relay; setTimeout(() => { if (relay === by && sure !== by.sure) { by.close(); relay = false; } }, 15000); } tell(`이어졌습니다${relay && sure === relay.sure ? '(중계)' : ''}. ${role === 'host' ? '준비되면 시작을 누르세요.' : '방장이 시작하기를 기다리는 중입니다.'}`); if (role === 'host') send({ k: 'level?', level }); }
+      if (first) { if (relay && sure !== relay.sure) { const by = relay; setTimeout(() => { if (relay === by && sure !== by.sure) { by.close(); relay = false; } }, 15000); } tell(`이어졌습니다${relay && sure === relay.sure ? '(중계)' : ''}. ${role === 'host' ? '준비되면 시작을 누르세요.' : '방장이 시작하기를 기다리는 중입니다.'}`); if (role === 'host') send({ k: 'level?', level, place: at }); }
       draw();
       if (c?.on && !c.solo) makeMate(s, mateIs);
       return;
     }
-    if (o.k === 'level?') { if (MODES.includes(o.level)) level = o.level; return draw(); }
+    if (o.k === 'level?') { if (MODES.includes(o.level)) level = o.level; if (PARTY.places.includes(o.place)) at = o.place; return draw(); }
     if (o.k === 'start') return role === 'guest' && PARTY.places.includes(o.place) && MODES.includes(o.mode) ? start(o) : undefined;
     if (o.k === 'busy' && role === 'host') return tell('친구가 아직 결과를 보고 있습니다. 잠시 뒤 다시 누르세요.');
     if (o.k === 'bye') return gone();
@@ -267,7 +278,7 @@ const Party = (() => {
       c.fresh = false;
       Object.assign(g, { id: o.id, tx: o.x, ty: o.y, host: o.hp, late: [], base: null }, o.z ? { z: o.z } : null);
       c.mobs.set(o.id, g);
-      if (BOSSES.includes(o.type)) { s.boss = g; s.bossMax = g.maxHp; sound('roar'); }
+      if (BOSSES.includes(o.type)) { s.boss = g; s.bossMax = s.bosses().reduce((n, b) => n + b.maxHp, 0); sound('roar'); }
     },
     big(s, c, o) { // 큰 몬스터의 동작과 위험 표시
       for (const b of o.list) { const g = c.mobs.get(b.id); if (g) Object.assign(g, { z: b.z, t: b.t, chargeTime: b.c, mark: b.mark, line: b.line, cone: b.cone, a: b.a }); }
@@ -299,6 +310,7 @@ const Party = (() => {
     },
     coin(s, c, o) { s.purse.coins += o.n; },
     say(s, c, o) { s.say(o.text); },
+    duo(s, c, o) { s.hearDuo(o); }, // 달빛 자리 (duo.js)
     boss(s) { s.clearGoblins(); s.dropWalls(); s.coop.mobs.clear(); },
     level(s, c) { c.wait = { me: false, mate: false, at: performance.now() }; s.xp = s.need(); levelUp.call(s); },
     picked(s, c) { if (c.wait) c.wait.mate = true; through(s); },
@@ -320,6 +332,12 @@ const Party = (() => {
   const patch = (name, make) => { const old = base[name] = A[name]; A[name] = make(old); };
   const finish = A.finish, levelUp = A.checkLevel;
   const alive = m => m && !m.down && m.hp > 0;
+  // 둘이서만 하는 맵의 규칙 (duo.js)
+  patch('readyRealm', old => function () { old.call(this); this.readyDuo(); });
+  patch('tendRealm', old => function (dt) { old.call(this, dt); this.tendDuo(dt); });
+  patch('drawRealm', old => function () { old.call(this); this.drawDuo(); });
+  A.tellMate = function (o) { if (host(this)) send(o); };
+  A.duoKill = function (g) { killedByMate(this, g); };
 
   patch('need', old => function () { return Math.round(old.call(this) * (this.coop?.on ? PARTY.need : 1)); });
   patch('perMinute', old => function () { return old.call(this) * (host(this) ? PARTY.more : 1); });
@@ -667,7 +685,7 @@ const Party = (() => {
       this.time_ += dt;
       this.player.hurt = 0;
       rising(this, dt);
-      this.spawn(dt); this.moveGoblins(dt); this.burning(dt); this.moveBolts(dt); this.moveShots(dt); this.collect(dt); this.schedule();
+      this.spawn(dt); this.moveGoblins(dt); this.burning(dt); this.moveBolts(dt); this.moveShots(dt); this.collect(dt); this.schedule(); this.tendDuo(dt);
       this.effects(dt); this.follow();
       if (!this.result && !this.down) this.player.fall = 0;
       if (!this.result) this.checkLevel();
@@ -697,6 +715,7 @@ const Party = (() => {
     if (!s.coop?.on) return old(s);
     for (const o of s.orbs) if (s.result === 'win' && o.gems && !o.paid) { s.purse.gems += o.gems; o.paid = true; }
     bank(s); s.soul = paySouls(s);
+    if (typeof payDuo === 'function') payDuo(s);
   });
   showResult = wrap(showResult, old => s => {
     old(s);
@@ -704,9 +723,12 @@ const Party = (() => {
     mateBox.hidden = true; onward = null;
     $('start').textContent = joined() ? '함께 다시 하기' : '다인 플레이로';
     $('restart').hidden = $('to-pick').hidden = true;
-    if (s.result === 'win') $('menu-text').textContent = `${withObject(CONFIG[s.land.boss].name)} 함께 쓰러뜨렸습니다.`;
+    if (s.result === 'win') $('menu-text').textContent = `${withObject(s.land.title || CONFIG[s.land.boss].name)} 함께 쓰러뜨렸습니다.`;
+    else if (s.boss && s.land.title) $('menu-text').textContent = `${s.land.title}의 체력이 ${Math.max(1, Math.ceil(s.bossRest() * 100))}% 남았습니다.`;
+    $('event-got').hidden = !s.duoGot; $('event-got').textContent = s.duoGot || '';
   });
-  const leave = () => { const s = scene; s.coop = null; s.down = null; hideNotice(); mateBox.hidden = true; };
+  const leave = () => { const s = scene; if (s.place in CONFIG.duos) s.place = place; // 혼자 하는 맵으로 되돌린다
+    s.coop = null; s.down = null; hideNotice(); mateBox.hidden = true; };
   begin = wrap(begin, old => fresh => {
     if (fresh && scene?.coop?.on && scene.result) { dropMate(); leave(); toTitle('party'); return draw(); }
     old(fresh);
@@ -723,6 +745,7 @@ const Party = (() => {
   $('party-login').querySelector('button').addEventListener('click', () => $('login').click());
   $('party-make').addEventListener('click', make);
   $('party-join').addEventListener('click', join);
+  if (typeof openDuoBox === 'function') { openDuoFrom = open; $('party-box').addEventListener('click', openDuoBox); }
   $('party-in').addEventListener('keydown', e => { if (e.code === 'Escape') return; e.stopPropagation(); if (e.code === 'Enter' && !e.isComposing) join(); });
   $('party-hero').addEventListener('click', () => openHeroes('party'));
   // 캐릭터를 고르고 돌아온다
@@ -730,7 +753,7 @@ const Party = (() => {
   $('pick-back').addEventListener('click', e => { if (picking !== 'party') return; e.stopImmediatePropagation(); send(me()); open(); }, true);
   $('party-go').addEventListener('click', () => {
     if (!joined() || role !== 'host') return;
-    const o = { k: 'start', place: PARTY.places[0], mode: level };
+    const o = { k: 'start', place: at, mode: level };
     send(o); start(o);
   });
   // 소식이 끊기면 나간 것으로 본다. 화면이 가려져도 살아 있다고 알린다
