@@ -1,6 +1,6 @@
 // 다인 플레이: 두 사람이 같은 맵에서 함께 싸운다
 // 방장(host)의 게임이 몬스터를 움직이고, 두 사람은 각자 자기 캐릭터와 공격을 계산한다. 손님은 준 피해를 방장에게 보내고, 몬스터의 자리를 받아 그린다
-// 두 기기는 WebRTC로 바로 이어진다. 서버(Party.plug)는 처음에 서로를 찾을 때만 쓴다 (사이트의 party-server.js)
+// 두 기기는 WebRTC로 바로 이어진다. 인터넷이 그것을 막으면(학교 와이파이 등) 서버의 중계(remote.relay)로 이어진다 (사이트의 party-server.js)
 const PARTY = {
   places: ['forest1'],   // 시험판: 이 맵만
   more: 3, most: 200,    // 몬스터가 나오는 수의 배율, 동시에 살아 있는 최대 수
@@ -9,15 +9,16 @@ const PARTY = {
   cards: 15,             // 카드를 고를 시간(초)
   revive: { reach: 62, time: 3, longer: 1, health: 0.4, safe: 1.5 }, // 곁의 거리, 걸리는 시간, 쓰러질 때마다 늘어나는 시간, 일어날 때의 체력, 맞지 않는 시간
   rate: 15,              // 1초에 보내는 횟수
+  direct: 7,             // 바로 잇기를 기다리는 시간(초). 지나면 중계로 잇는다
   lost: 15,              // 이만큼(초) 소식이 없으면 나간 것으로 본다
-  version: 5,            // 두 사람의 판이 다르면 잇지 않는다
+  version: 6,            // 두 사람의 판이 다르면 잇지 않는다
 };
 
 const Party = (() => {
   const el = (tag, id, text = '') => Object.assign(document.createElement(tag), { id, textContent: text });
   const STATES = ['chase', 'windup', 'rest', 'charge', 'air', 'landed', 'aim', 'rush', 'split', 'down'];
   const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
-  let remote = null, pc = null, sure = null, fast = null, role = null, code = '', tries = 0, heard = 0, mateIs = null, level = 'normal';
+  let remote = null, pc = null, sure = null, fast = null, role = null, code = '', tries = 0, heard = 0, mateIs = null, relay = null, met = false, failed = false, level = 'normal';
 
   /* ---------- 화면 ---------- */
   const page = Object.assign(el('section', 'party'), { className: 'book', hidden: true });
@@ -34,7 +35,7 @@ const Party = (() => {
         <div class="way"><h3>난이도</h3><div id="party-modes"></div></div>
       </div>
       <p id="party-say" class="say" role="status"></p>
-      <p class="dim">시험판입니다. 맵은 ${CONFIG.places.forest1.name} 하나이고, 최고 기록과 다음 맵 열기에는 들어가지 않습니다. 코인, 보석, 영혼석은 받습니다. 두 기기를 바로 잇기 때문에 상대 기기에 인터넷 주소(IP)가 전해집니다. 아는 친구와만 하세요.</p>
+      <p class="dim">시험판입니다. 맵은 ${CONFIG.places.forest1.name} 하나이고, 최고 기록과 다음 맵 열기에는 들어가지 않습니다. 코인, 보석, 영혼석은 받습니다. 두 기기를 바로 잇기 때문에 상대 기기에 인터넷 주소(IP)가 전해지고, 바로 잇지 못하면 서버가 중계합니다. 아는 친구와만 하세요.</p>
     </div>
     <footer><button id="party-go" hidden>시작</button></footer>`;
   $('kinds').after(page);
@@ -80,8 +81,9 @@ const Party = (() => {
     const was = pc;
     tries++;
     if (role === 'host' && code) remote?.drop(code).catch(() => {});
-    pc = sure = fast = mateIs = null; role = null; code = '';
-    was?.close();
+    const by = relay;
+    pc = sure = fast = mateIs = relay = null; met = failed = false; role = null; code = '';
+    was?.close(); by?.close?.();
     if (say !== undefined) tell(say);
     draw();
   }
@@ -99,7 +101,28 @@ const Party = (() => {
     pc = new RTCPeerConnection({ iceServers: ICE });
     const own = pc;
     pc.ondatachannel = e => wire(e.channel);
-    pc.onconnectionstatechange = () => { if (own === pc && own.connectionState === 'failed') sure?.readyState === 'open' ? gone() : close('두 기기를 바로 잇지 못했습니다. 와이파이나 데이터를 바꾸어 다시 해 보세요.'); };
+    pc.onconnectionstatechange = () => { if (own !== pc || own.connectionState !== 'failed') return; if (sure?.readyState === 'open') gone(); else failed = true; };
+  }
+  // 중계: 이어지지 않을 때를 위해 처음부터 함께 열어 둔다. 상대도 열었으면 met. 어느 길을 쓸지는 방장이 정한다
+  // relay: null 여는 중, false 쓸 수 없음, 아니면 { sure, fast, close } (RTCDataChannel처럼 쓴다)
+  function openRelay(key, my) {
+    if (!remote?.relay || !key) { relay = false; return; }
+    remote.relay(key, role === 'host' ? 'h' : 'g').then(got => {
+      if (my !== tries) return got.close();
+      relay = got;
+      got.sure.onmessage = e => { const { k } = JSON.parse(e.data); if (k === 'knock') met = true; else if (k === 'use' && role === 'guest') useRelay(); };
+      got.sure.onclose = () => { if (relay === got) relay = false; }; // 규칙을 게시하지 않았으면 여기로 온다
+      got.sure.send(JSON.stringify({ k: 'knock' }));
+    }, () => { if (my === tries) relay = false; });
+  }
+  function useRelay() {
+    const old = pc, by = relay;
+    if (sure) sure.onclose = null;
+    sure = null; mateIs = null;
+    pc = { close() {} }; // 이어진 상태라는 표시
+    old?.close();
+    if (role === 'host') by.sure.send(JSON.stringify({ k: 'use' }));
+    wire(by.fast); wire(by.sure);
   }
   // 내 주소를 모두 모은 뒤 한 번에 보낸다
   const gathered = () => new Promise(done => { const own = pc; if (own.iceGatheringState === 'complete') return done(); own.addEventListener('icegatheringstatechange', () => own.iceGatheringState === 'complete' && done()); setTimeout(done, 3000); });
@@ -110,11 +133,12 @@ const Party = (() => {
     const my = ++tries;
     try {
       tell('방을 만드는 중입니다.');
+      const key = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
       role = 'host'; connect();
       wire(pc.createDataChannel('sure')); wire(pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 }));
       await pc.setLocalDescription(await pc.createOffer()); await gathered();
       if (my !== tries) return;
-      const made = await remote.make(pc.localDescription.sdp);
+      const made = await remote.make(JSON.stringify({ sdp: pc.localDescription.sdp, relay: key }));
       if (my !== tries) return void remote?.drop(made).catch(() => {});
       code = made; draw(); tell('친구를 기다리는 중입니다. 10분 동안 열려 있습니다.');
       for (let i = 0; i < 240; i++) { // 처음 1분은 2초, 그 뒤에는 3초마다 본다
@@ -124,9 +148,10 @@ const Party = (() => {
         if (my !== tries) return;
         if (!got?.answer) continue;
         tell('친구와 잇는 중입니다.');
-        await pc.setRemoteDescription({ type: 'answer', sdp: got.answer });
+        openRelay(key, my);
+        await pc.setRemoteDescription({ type: 'answer', sdp: got.answer }).catch(() => { failed = true; }); // 오래 가려져 있어 못 쓰게 됐어도 중계로 잇는다
         remote.drop(code).catch(() => {});
-        return waitOpen(my);
+        return waitOpen(my, 45);
       }
       close('시간이 지나 방이 닫혔습니다. 다시 만드세요.');
     } catch (e) { if (my === tries) close(why(e)); }
@@ -144,18 +169,27 @@ const Party = (() => {
       if (my !== tries) return;
       if (!room) return tell('없는 방입니다. 코드를 다시 확인하세요.');
       if (room.answer) return tell('이미 다른 사람이 들어간 방입니다.');
+      const { sdp, relay: key } = JSON.parse(room.offer);
       role = 'guest'; connect();
-      await pc.setRemoteDescription({ type: 'offer', sdp: room.offer });
+      await pc.setRemoteDescription({ type: 'offer', sdp });
       await pc.setLocalDescription(await pc.createAnswer()); await gathered();
       if (my !== tries) return;
       await remote.answer(want, pc.localDescription.sdp);
-      tell('친구와 잇는 중입니다.');
-      return waitOpen(my);
+      openRelay(key, my);
+      tell('친구와 잇는 중입니다. 친구도 게임 화면을 켜 두어야 합니다.');
+      return waitOpen(my, 90); // 방장이 코드를 보내러 다른 앱에 가 있을 수 있다
     } catch (e) { if (my === tries) close(why(e)); }
   }
-  async function waitOpen(my) {
-    for (let i = 0; i < 50; i++) { if (my !== tries || joined()) return; await pause(500); }
-    if (my === tries) close('두 기기를 바로 잇지 못했습니다. 와이파이나 데이터를 바꾸어 다시 해 보세요.');
+  async function waitOpen(my, limit) {
+    const from = performance.now(), age = () => (performance.now() - from) / 1000;
+    while (age() < limit) {
+      if (my !== tries || joined()) return;
+      const direct = sure?.readyState === 'open';
+      if (role === 'host' && !direct && relay && met && (failed || age() > PARTY.direct) && sure !== relay.sure) useRelay();
+      if (relay === false && (failed || age() > 25)) break;
+      await pause(250);
+    }
+    if (my === tries && !joined()) close(relay === false || failed && !relay ? '두 기기를 바로 잇지 못했고, 중계 서버도 쓸 수 없습니다. 와이파이나 데이터를 바꾸어 다시 해 보세요.' : '친구의 화면에서 답이 없습니다. 둘 다 게임 화면을 켜 둔 채로 다시 해 보세요.');
   }
   // 상대가 나갔거나 끊겼다
   function gone() {
@@ -202,7 +236,7 @@ const Party = (() => {
       if (!IDS.includes(o.who)) return;
       const first = !mateIs;
       mateIs = { who: o.who, job: o.job, wear: o.wear, nick: nickFits(o.nick) ? o.nick : '친구' };
-      if (first) { tell(role === 'host' ? '이어졌습니다. 준비되면 시작을 누르세요.' : '이어졌습니다. 방장이 시작하기를 기다리는 중입니다.'); if (role === 'host') send({ k: 'level?', level }); }
+      if (first) { if (relay && sure !== relay.sure) { const by = relay; setTimeout(() => { if (relay === by && sure !== by.sure) { by.close(); relay = false; } }, 15000); } tell(`이어졌습니다${relay && sure === relay.sure ? '(중계)' : ''}. ${role === 'host' ? '준비되면 시작을 누르세요.' : '방장이 시작하기를 기다리는 중입니다.'}`); if (role === 'host') send({ k: 'level?', level }); }
       draw();
       if (c?.on && !c.solo) makeMate(s, mateIs);
       return;
