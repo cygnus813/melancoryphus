@@ -46,7 +46,7 @@ const CONFIG = {
       strength: 3, health: 7, speed: 7.5, magic: 8, defense: 0, haste: 0,
       text: '바닥에 독을 깔고 몬스터를 끌고 다닙니다. 피해가 천천히 들어가서 빠른 몬스터와 보스에게 약합니다.' },
     nox: { name: '녹스', element: 'dark', job: 'shadow',
-      strength: 9.4, health: 7, speed: 9, magic: 4, defense: 0, haste: 0,
+      strength: 9.4, health: 6, speed: 9, magic: 4, defense: 0, haste: 0,
       text: '단검으로 표식을 쌓고 대시로 터뜨립니다. 대시가 끝난 뒤 0.5초 동안 피해를 받지 않지만, 몸이 약해서 오래 버티지는 못합니다.' },
     ruben: { name: '루벤', element: 'none', job: 'clockmaker',
       strength: 7.1, health: 7, speed: 7, magic: 4, defense: 0, haste: 0,
@@ -237,7 +237,7 @@ const CONFIG = {
   // 레벨이 오르면 3개를 터뜨릴 때 blast 안의 몬스터도 다치고, 쓰러뜨리면 spread 안의 몬스터에게 옮아간다
   brand:    { type: 'physical', element: 'dark', rate: 0, most: 3, each: 1, blast: 70, spread: 95 },
   // 그림자 대시: most번까지 모아 두고 interval초마다 하나씩 찬다. size는 몸 가운데에서 베는 거리. 끝난 뒤 safe초 동안 피해를 받지 않는다
-  shade:    { type: 'physical', element: 'dark', interval: 7, rate: 0.68, speed: 900, time: 0.2, size: 32, most: 2, safe: 0.5 },
+  shade:    { type: 'physical', element: 'dark', interval: 6, rate: 0.68, speed: 900, time: 0.2, size: 32, most: 2, safe: 0.5 },
 
   // 시곗바늘: 루벤의 둘레에서 늘 돈다. turn초에 한 바퀴. 짧은 바늘은 길이가 shortReach배, 피해가 heavy배이고 shortTurn초에 한 바퀴
   // half는 바늘 너비의 절반. 5레벨 초침은 third의 피해로 thirdTurn초에 한 바퀴
