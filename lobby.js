@@ -118,10 +118,18 @@ const Ranks = (() => {
     }
     return kept;
   }
+  // 저장에서 닉네임이 빠졌어도 서버의 방에는 남아 있다. 그것을 찾아 메뉴에 보인다. 계정 저장을 맞추기 전일 수 있으므로 저장하지는 않는다
+  let nick = '';
+  async function findNick() {
+    const to = remote;
+    try { for (const id of inRooms()) { if (pass.nick) return; const r = await to.room(id); if (to !== remote) return; if (r?.nick) { nick = r.nick; return drawNick(); } } } catch {} // 연결이 안 되면 다음에 열 때 찾는다
+  }
+  const drawNick = () => { if (!$('lobby').hidden) showBadge(); if (!$('profile').hidden) showProfile(); };
   return {
+    get nick() { return nick; },
     get on() { return !!remote; }, get remote() { return remote; }, flush, put, read, dress, rename,
-    plug(to) { remote = to; flush(); showRival(); },
-    unplug() { remote = null; showRival(); },
+    plug(to) { remote = to; nick = ''; flush(); showRival(); findNick(); },
+    unplug() { remote = null; nick = ''; showRival(); drawNick(); },
     // 판을 시작한 때를 서버에 적는다. 버틴 시간이 실제로 흐른 시간보다 길면 서버가 받지 않는다
     begin(room) { started = flush().then(() => remote?.start(room.id)); started.catch(() => {}); },
   };
@@ -235,10 +243,11 @@ function goFound() {
     const id = roomKey(want.name);
     if (want.fresh) { await Ranks.remote.make(want.name, word); Object.assign(want, { fresh: false, id }); }
     await Ranks.remote.join(id, nick, word);
-    pass.nick ||= nick; keepPass();
+    pass.nick = nick; keepPass(); // 메뉴와 프로필에도 이 닉네임이 나온다
     remember(id, want.name);
     closeFound();
     openRoom(await Ranks.remote.room(id));
+    await renameRest(nick, place1);
   }, say);
 }
 function remember(id, name) { if (!pass.rooms.some(r => r.id === id)) { pass.rooms.push({ id, name }); keepPass(); } }
@@ -261,12 +270,13 @@ function openRoom(r) {
   view('room');
   $('room-title').textContent = r.id === 'all' ? '일반 경쟁' : r.name;
   $('nick-say').textContent = ''; tellRoom('');
+  if (r.nick && !pass.nick) { pass.nick = r.nick; keepPass(); } // 저장에서 빠진 닉네임을 방에 적힌 것으로 되살린다
   $('nick-in').value = r.nick || myNick();
   showNick(!r.nick && Ranks.on && !testing);
   showRanks();
 }
 // 다른 화면에서 쓰는 닉네임. 바꾸면 들어간 방 모두에서 바뀐다. 겹치는 방만 다를 수 있다
-function myNick() { return pass.nick; }
+function myNick() { return pass.nick || !testing && Ranks.nick || ''; } // 저장에 없으면 서버의 순위표에 적힌 것
 function openNick() { openRival(); enterRoom('all', true); }
 const tellRoom = text => { $('room-tell').textContent = text; };
 function showNick(open) {
@@ -323,17 +333,21 @@ async function showRanks() {
 function setNick() {
   const say = text => { $('nick-say').textContent = text; }, nick = $('nick-in').value.normalize('NFC').trim(), r = place1;
   if (!nickFits(nick)) return say('닉네임은 한글, 영어, 숫자, _ 로 8글자까지입니다.');
-  if (nick === r.nick) { showNick(false); return; }
+  if (nick === r.nick && nick === pass.nick) { showNick(false); return; }
   say('정하는 중입니다.');
   once(async () => {
     await Ranks.remote.join(r.id, nick);
     r.nick = nick; say('');
     pass.nick = nick; keepPass();
     showNick(false); showRanks();
-    let kept;
-    try { kept = await Ranks.rename(nick, r.id); } catch { return tellRoom('다른 방의 닉네임은 바꾸지 못했습니다. 잠시 뒤 다시 바꿔 보세요.'); }
-    if (place1 === r && kept.length) tellRoom(`${kept.join(', ')}에서는 다른 사람이 쓰는 닉네임이라 그대로 두었습니다.`);
+    await renameRest(nick, r);
   }, say);
+}
+// 방 r에서 정한 닉네임을 들어간 다른 방에도 쓴다
+async function renameRest(nick, r) {
+  let kept;
+  try { kept = await Ranks.rename(nick, r.id); } catch { return tellRoom('다른 방의 닉네임은 바꾸지 못했습니다. 잠시 뒤 다시 바꿔 보세요.'); }
+  if (place1 === r && kept.length) tellRoom(`${kept.join(', ')}에서는 다른 사람이 쓰는 닉네임이라 그대로 두었습니다.`);
 }
 $('kind-rival').addEventListener('click', openRival);
 $('go-all').addEventListener('click', () => enterRoom('all'));
