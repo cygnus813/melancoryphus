@@ -163,6 +163,16 @@ const ICONS = {
 };
 // 이미 있는 그림을 쓰는 아이콘
 const BORROW = { spirit: 'spirit', bolt: 'bolt', fireball: 'fireball', gem: 'gem', soul: 'soul', silver: 'silver', basic: 'basic', fine: 'fine', best: 'best' };
+// 액티브 아이템 (growth.js)
+Object.assign(ICONS, {
+  'item-heal': ['....llll....', '....LllL....', '....WwwW....', '.....ww.....', '....WwwW....', '..WW.gg.WW..', '.W.gggggg.W.', 'W.ggwwgggg.W', 'WggwwggggGgW', 'WggwggwggGgW', 'WggggwwwgGGW', 'WgggggwgGGGW', '.WgggGGGGGW.', '..WWWWWWWW..'],
+  'item-magnet': ['.wwww....wwww.', '.wWWx....wWWx.', '.wWWx....wWWx.', '.rrrR....rrrR.', '.rprR....rprR.', '.rprR....rprR.', '.rprR....rprR.', '.rprrR..rrprR.', '.rrprrrrrprrR.', '..rrpppppprR..', '...rrrrrrRR...', '.....RRRR.....'],
+  'item-guard': ['......ff......', '......ff......', '.....fyyf.....', '.....fyyf.....', 'fffffyyyyfffff', '.fyyyywwyyyyf.', '..fyywwwwyyf..', '...fywwwwyf...', '...fyywwyyf...', '..fyyyyyyyyf..', '..fyyyffyyyf..', '.fyyff..ffyyf.', '.fff......fff.'],
+  'item-shield': ['....WWWWWWWWW.', '....WBBBBBBBx.', 'wwwwwwwwwBBBx.', 'wbbbbcbbwBBBx.', 'wbbbbcbbwBBBx.', 'wbccccccwBBBx.', 'wbbbbcbbwBBx..', 'wbbbbcbbwBBx..', '.wbbbcbwBBx...', '.wbbbcbwBx....', '..wbbbw.x.....', '...wbw........', '....w.........'],
+  'item-boots': ['.....ttttt....', '.....tTTTt....', 'ww...llllL....', '.www.llllL....', '..wwwllllL....', 'ww..wllllL....', '.wwwwllllL....', '...wwllllll...', '.....llllllll.', '.....lllllllll', '.....LLLLLLLLL', '.....WW..WWWWW'],
+  'item-glass': ['yyyyyyyyyyyy', '.YYYYYYYYYY.', '.c........c.', '.c.ffffff.c.', '..cffffffc..', '...cffffc...', '....cffc....', '....cffc....', '...c.ff.c...', '..c..ff..c..', '.c..ffff..c.', '.c.ffffff.c.', '.YYYYYYYYYY.', 'yyyyyyyyyyyy'],
+  'item-horn': ['...........YY.', '..........Yyyo', '........wwYyoo', '......wwwsYyO.', '....wwwssSYY..', '...wwwssSS....', '..wwrrSSS.....', '.wwwrrSS......', '.wwssSS.......', 'Ywwss.........', 'YY.S..........'],
+});
 Object.assign(ICONS, { pyro: ICONS.flame, storm: ICONS.electric, elementalist: ICONS.orbs });
 
 // 아이콘을 svg 안에 넣을 네모들로 바꾼다. 같은 색이 이어지면 하나로 합친다

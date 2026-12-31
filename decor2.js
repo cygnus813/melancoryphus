@@ -18,6 +18,11 @@
   add('title', 'special', [['t-duo1', '달밤을 함께 걷는']], { pass: true });
   add('title', 'epic', [['t-duo2', '별실로 이어진']], { pass: true });
   add('title', 'legend', [['t-duo3', '월식을 걷어 낸']], { pass: true });
+  // 플레이어 레벨의 보상 (config.js의 account)
+  add('title', 'special', [['t-lv10', '길을 아는']], { pass: true });
+  add('title', 'epic', [['t-lv30', '백 번 살아 돌아온']], { pass: true });
+  add('title', 'legend', [['t-lv50', '전장의 전설']], { pass: true });
+  add('frame', 'legend', [['f-lv50', '전설의 월계관']], { pass: true });
   add('frame', 'special', [['f-duomoon', '초승달 고리']], { pass: true });
   add('frame', 'epic', [['f-duothread', '별실 매듭']], { pass: true });
   add('back', 'special', [['b-duomoon', '갈라진 달']], { pass: true });
@@ -32,6 +37,12 @@
   const line = (dot, x0, y0, x1, y1, c) => { const n = max(abs(x1 - x0), abs(y1 - y0), 1); for (let i = 0; i <= n; i++) dot(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c); };
 
   /* ---------- 프레임 ---------- */
+  F['f-lv50'] = { live: true, draw: ({ ring, dot, art }, t) => {
+    ring(3, '#3a2608'); ring(4, '#d99a2b', '#ffe89a'); ring(5, '#a8701c', '#f2c230'); ring(6, '#241706');
+    for (const s of [0, 1]) for (let i = 0; i < 8; i++) { const y = 31 - i * 3.2, x = 3 - sin(i / 7 * PI) * 2, at = v => s ? 35 - v : v; for (const [dx, dy, c] of [[0, 0, '#5fbf62'], [1, -1, '#d0f7a8'], [2, 0, '#2f6f3c'], [1, 1, '#3f9a4c'], [-1, 1, '#5fbf62']]) dot(at(x + dx), y + dy, c); }
+    art(['f...f...f', 'yf.yfy.fy', 'yyfyyyfyy', 'yyyrwryyy', 'YYYYYYYYY'], { f: '#fffbd0', y: '#ffd75a', Y: '#d99a2b', r: '#f0475c', w: '#ffffff' }, 13, 0);
+    for (let i = 0; i < 3; i++) { const [x, y] = around(floor(t * 4) + i * 36, 4); dot(x, y, '#ffffff', 2, 2); }
+  } };
   F['f-duomoon'] = { live: true, draw: ({ ring, dot, corner, art }, t) => {
     ring(3, '#1c2750'); ring(4, '#8fa8e8', '#dfe8ff'); ring(5, '#4f64a8', '#6f86c8'); ring(6, '#141a38');
     corner(['..yyy..', '.yyw...', 'yyw....', 'yyw....', 'yyw...y', '.yyyyy.', '..yyy..'], { y: '#ffe9a8', w: '#fffbe6' }, 0, 0);

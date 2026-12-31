@@ -579,6 +579,24 @@ const CONFIG = {
   // 캐릭터 강화: 레벨마다 영혼석 cost개, 아래 스탯이 step씩 오른다 (공격 속도와 공격 범위는 오르지 않는다)
   // 스킬도 함께 강해진다. ultAt 레벨(처음 강화했을 때): 궁극기, basicAt 레벨: 기본 공격 피해 +basic, 4레벨: special(캐릭터마다 다름), 최고 레벨: 궁극기 게이지가 faster만큼 더 참
   // special의 숫자는 아래 skills의 효과와 같은 이름이고, skills에 적은 스킬에 더해진다
+  // 플레이어 레벨 (growth.js). need: 다음 레벨에 필요한 경험치 = first + more x (지금 레벨 - 1). 일반 모드에서 이기는 한 판이 1,500쯤, 지는 판이 500쯤이다
+  // xp: 한 마리마다 kill, elite, boss, 이기면 win. 여기에 난이도(modes)와 맵(뒤의 맵마다 place씩)을 곱한다. 이벤트는 event배, 경쟁전과 다인 플레이는 맵과 상관없이 other배
+  // old: 레벨이 생기기 전에 한 판들의 경험치. 저장된 판 수와 승리로 어림한다. top 레벨까지만 준다
+  // prizes: 레벨 보상. 장식은 decor.js 형식의 id. 5의 배수는 은실(silver + 레벨), 나머지는 코인, 보석, 영혼석 차례 (growth.js의 prizesAt)
+  // items: 액티브 아이템. at 레벨에 열리고 wait초마다 쓴다. 판을 시작할 때도 wait초를 기다린다. time은 이어지는 시간
+  account: { max: 50, first: 600, more: 90,
+    xp: { kill: 1, elite: 20, boss: 100, win: 300, modes: { easy: 0.7, normal: 1, hard: 1.3 }, place: 0.03, event: 1.5, other: 0.4 },
+    old: { win: 1300, lose: 450, rival: 200, top: 40 },
+    prizes: { silver: 40, decor: { 10: ['t-lv10'], 30: ['t-lv30'], 50: ['t-lv50', 'f-lv50'] } },
+    items: {
+      heal:   { name: '회복약', short: '회복', at: 3, wait: 70, heal: 0.3, ink: 'leaf', text: '최대 체력의 30%를 바로 회복합니다' },
+      magnet: { name: '자석', short: '자석', at: 7, wait: 45, ink: 'exp', text: '맵에 떨어진 경험치, 보석, 물약을 모두 끌어옵니다' },
+      guard:  { name: '수호의 별', short: '무적', at: 12, wait: 75, time: 3, ink: 'holy', text: '3초 동안 무적이 됩니다' },
+      shield: { name: '겹방패', short: '방패', at: 18, wait: 60, time: 12, blocks: 2, ink: 'guard', text: '12초 안에 받는 공격을 두 번 막습니다' },
+      boots:  { name: '바람 장화', short: '장화', at: 24, wait: 40, time: 5, speed: 0.4, ink: 'gale', text: '5초 동안 이동 속도가 40% 빨라집니다' },
+      glass:  { name: '멈춘 모래시계', short: '시계', at: 32, wait: 80, time: 3, slow: 0.7, ink: 'gold', text: '3초 동안 몬스터가 멈춥니다. 엘리트와 보스는 멈추지 않고 느려집니다' },
+      horn:   { name: '전쟁 뿔피리', short: '피리', at: 40, wait: 75, time: 7, damage: 0.35, ink: 'fire', text: '7초 동안 주는 피해가 35% 늘어납니다' },
+    } },
   growth: { max: 5, cost: 100, step: 0.03, stats: ['strength', 'health', 'speed', 'magic', 'defense'],
     basic: 0.05, ultAt: 2, basicAt: 3, specialAt: 4, faster: 0.2,
     special: {

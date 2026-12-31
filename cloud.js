@@ -67,12 +67,14 @@ const Cloud = (() => {
     const d = span(a, b, 'day', 'days', 'dayGot'), w = span(a, b, 'week', 'weeks', 'weekGot');
     return { day: d.day, days: d.days, dayGot: d.dayGot, week: w.week, weeks: w.weeks, weekGot: w.weekGot };
   }
+  // 레벨과 합계는 더 많은 쪽
+  const mostPlayer = (a, b) => ({ xp: Math.max(a.xp, b.xp), got: Math.max(a.got, b.got), item: a.item || b.item });
   function withLooks(d, other) {
     const early = {};
     for (const { wallet: w } of [d, other]) for (const id of CONFIG.order) early[id] = [...(early[id] || []), ...(w.heroes[id]?.looks || []), ...(w.early[id] || [])];
     const heroes = Object.fromEntries([...new Set([...Object.keys(d.wallet.heroes), ...Object.keys(other.wallet.heroes)])].map(id => { const a = d.wallet.heroes[id], b = other.wallet.heroes[id]; return [id, { ...b, ...a, level: Math.max(a?.level || 1, b?.level || 1) }]; }));
     const cleared = { ...other.cleared }; for (const k in d.cleared) cleared[k] = Math.max(d.cleared[k], cleared[k] ?? 0);
-    return tidyOwn({ ...d, pass: { ...d.pass, nick: d.pass.nick || other.pass.nick, rooms: [...d.pass.rooms, ...other.pass.rooms] }, cleared, places: [...new Set([...d.places, ...other.places])], wallet: { ...d.wallet, heroes, gift: Math.max(d.wallet.gift, other.wallet.gift), quests: bestQuests(d.wallet.quests, other.wallet.quests), coupons: [...new Set([...d.wallet.coupons, ...other.wallet.coupons])], early, profile: { ...d.wallet.profile, have: [...d.wallet.profile.have, ...other.wallet.profile.have] }, event: bestEvent(d.wallet.event, other.wallet.event), duo: bestDuo(d.wallet.duo, other.wallet.duo), banner: mostOpened(d.wallet.banner, other.wallet.banner) } });
+    return tidyOwn({ ...d, pass: { ...d.pass, nick: d.pass.nick || other.pass.nick, rooms: [...d.pass.rooms, ...other.pass.rooms] }, cleared, places: [...new Set([...d.places, ...other.places])], wallet: { ...d.wallet, heroes, gift: Math.max(d.wallet.gift, other.wallet.gift), quests: bestQuests(d.wallet.quests, other.wallet.quests), player: mostPlayer(d.wallet.player, other.wallet.player), life: most(d.wallet.life, other.wallet.life), coupons: [...new Set([...d.wallet.coupons, ...other.wallet.coupons])], early, profile: { ...d.wallet.profile, have: [...d.wallet.profile.have, ...other.wallet.profile.have] }, event: bestEvent(d.wallet.event, other.wallet.event), duo: bestDuo(d.wallet.duo, other.wallet.duo), banner: mostOpened(d.wallet.banner, other.wallet.banner) } });
   }
   function settle() {
     if (!known || busy) return;

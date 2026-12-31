@@ -1,7 +1,7 @@
-// 경쟁전의 화면: 일반과 프라이빗, 방 찾기, 닉네임, 순위표, 패스. 규칙은 rival.js, 숫자는 config.js의 rival
+// 경쟁전의 화면: 닉네임, 순위표, 패스. 방은 모두가 함께 쓰는 'all' 하나다 (프라이빗은 2026-12-31에 없앰. 서버의 방과 저장의 pass.rooms는 지우지 않고 그대로 둔다). 규칙은 rival.js, 숫자는 config.js의 rival
 // 순위표가 있는 서버는 Ranks.plug(remote)로 끼운다. 사이트에서는 로그인하면 login.js가 끼우고(ranks.js), Claude 링크에는 없다
-//   remote = { uid, room(id): { id, name, owner, nick } | null, make(name, pass), join(id, nick, pass), start(id), submit(id, 시즌, 기록), top(id, 시즌), drop(id, 시즌, uid) }
-//   오류의 code: 'taken' 다른 사람이 쓰는 닉네임, 'permission-denied' 비밀번호가 틀림
+//   remote = { uid, room(id): { id, nick } | null, join(id, nick), start(id), submit(id, 시즌, 기록), top(id, 시즌), dress([id], 시즌, 장식) }
+//   오류의 code: 'taken' 다른 사람이 쓰는 닉네임, 'permission-denied' 서버가 받지 않음
 const PASS = RULE.pass;
 
 /* ---------- 시즌 ---------- */
@@ -75,9 +75,11 @@ function bankPoints(s) {
 
 /* ---------- 서버 ---------- */
 // 보내지 못한 기록은 이 기기에 남겨 두었다가 다시 보낸다. 게임이 갑자기 닫혀도 몇 초 전까지의 기록이 남는다
+// 순위표에 함께 보이는 장식 { title, frame, back }
+const rankLook = () => { const { title, frame } = myDecor(); return { title, frame, back: wallet.profile.back }; };
 const Ranks = (() => {
   const WORN = 'rank-look'; // 순위표에 올라가 있는 내 장식. 지금 장식과 다르면 다시 올려야 한다
-  const LEFT = 'rival-run'; // 이 기기에 남겨 둔 기록 { uid, room, season, secs, hero, skin, title, frame }
+  const LEFT = 'rival-run'; // 이 기기에 남겨 둔 기록 { uid, room, season, secs, hero, skin, title, frame, back }
   let remote = null, started = Promise.resolve(), sending = null;
   const read = () => { try { return JSON.parse(load(LEFT)); } catch { return null; } };
   const put = v => { try { v ? localStorage.setItem(LEFT, JSON.stringify(v)) : localStorage.removeItem(LEFT); } catch {} };
@@ -89,7 +91,7 @@ const Ranks = (() => {
     if (!remote) return 'wait';
     if (run.uid !== remote.uid) { put(null); return 'no'; }
     sending = (async () => {
-      try { await started; await remote.submit(run.room, run.season, { secs: run.secs, hero: run.hero, skin: run.skin, title: run.title || '', frame: run.frame || '' }); put(null); return 'done'; }
+      try { await started; await remote.submit(run.room, run.season, { secs: run.secs, hero: run.hero, skin: run.skin, title: run.title || '', frame: run.frame || '', back: run.back || '' }); put(null); return 'done'; }
       catch (e) { if (e?.code === 'permission-denied') { put(null); return 'no'; } return 'wait'; }
       finally { sending = null; }
     })();
@@ -97,52 +99,41 @@ const Ranks = (() => {
   }
   // 프로필의 장식을 바꾸면 이미 올라간 기록의 장식도 바꾼다. 여러 번 바꿔도 마지막 것만 보낸다
   // 이 기기에서 바꾼 적이 없으면(changed를 받은 적이 없으면) 보내지 않는다. 새 기기의 빈 프로필이 순위표를 지우지 않게 한다
-  const look = () => { const { title, frame } = myDecor(); return { title, frame }; }, inRooms = () => ['all', ...pass.rooms.map(r => r.id)];
   let soon = 0;
   async function dress(changed) {
     if (testing) return;
     if (changed) { try { localStorage.setItem(WORN, 'new'); } catch {} clearTimeout(soon); soon = setTimeout(() => dress(), 1500); return; }
-    const to = remote, now = look(), done = JSON.stringify(now), had = load(WORN);
-    if (!to?.dress || had === done || !had && !now.title && !now.frame) return;
-    try { await to.dress(inRooms(), seasonNow(), now); } catch { return; } // 연결이 안 되면 다음에 순위표를 열 때 다시 보낸다
-    if (to === remote && !testing && JSON.stringify(look()) === done) try { localStorage.setItem(WORN, done); } catch {}
-  }
-  // 닉네임을 바꾸면 들어간 방 모두에서 바꾼다. 그 방의 다른 사람이 쓰고 있어 못 바꾼 방의 이름들을 돌려준다
-  async function rename(nick, except) {
-    const to = remote, kept = [];
-    for (const id of inRooms()) {
-      if (id === except) continue;
-      const r = await to.room(id);
-      if (!r?.nick || r.nick === nick) continue;
-      try { await to.join(id, nick); } catch (e) { if (e?.code !== 'taken') throw e; kept.push(r.name); }
-    }
-    return kept;
+    const to = remote, now = rankLook(), done = JSON.stringify(now), had = load(WORN);
+    if (!to?.dress || had === done || !had && !Object.values(now).some(Boolean)) return;
+    try { await to.dress(['all'], seasonNow(), now); } catch { return; } // 연결이 안 되면 다음에 순위표를 열 때 다시 보낸다
+    if (to === remote && !testing && JSON.stringify(rankLook()) === done) try { localStorage.setItem(WORN, done); } catch {}
   }
   // 저장에서 닉네임이 빠졌어도 서버의 방에는 남아 있다. 그것을 찾아 메뉴에 보인다. 계정 저장을 맞추기 전일 수 있으므로 저장하지는 않는다
   let nick = '';
   async function findNick() {
     const to = remote;
-    try { for (const id of inRooms()) { if (pass.nick) return; const r = await to.room(id); if (to !== remote) return; if (r?.nick) { nick = r.nick; return drawNick(); } } } catch {} // 연결이 안 되면 다음에 열 때 찾는다
+    try { for (const id of ['all', ...pass.rooms.map(r => r.id)]) { if (pass.nick) return; const r = await to.room(id); if (to !== remote) return; if (r?.nick) { nick = r.nick; return drawNick(); } } } catch {} // 연결이 안 되면 다음에 열 때 찾는다
   }
+  const again = () => { if (!$('room').hidden) openRival(); }; // 경쟁전을 보는 중에 로그인 상태가 바뀌었다
   const drawNick = () => { if (!$('lobby').hidden) showBadge(); if (!$('profile').hidden) showProfile(); };
   return {
     get nick() { return nick; },
-    get on() { return !!remote; }, get remote() { return remote; }, flush, put, read, dress, rename,
-    plug(to) { remote = to; nick = ''; flush(); showRival(); findNick(); },
-    unplug() { remote = null; nick = ''; showRival(); drawNick(); },
+    get on() { return !!remote; }, get remote() { return remote; }, flush, put, read, dress,
+    plug(to) { remote = to; nick = ''; flush(); again(); findNick(); },
+    unplug() { remote = null; nick = ''; again(); drawNick(); },
     // 판을 시작한 때를 서버에 적는다. 버틴 시간이 실제로 흐른 시간보다 길면 서버가 받지 않는다
     begin(room) { started = flush().then(() => remote?.start(room.id)); started.catch(() => {}); },
   };
 })();
 
 /* ---------- 한 판의 시작과 끝 ---------- */
-let place1 = null; // 지금 보고 있는 방 { id, name, owner, nick }
+let place1 = null; // 경쟁전에 들어온 나 { id: 'all', nick, ready: 서버에서 닉네임을 확인했는지 }
 function startRun(s) { // begin(game.js)이 새 판을 시작할 때 부른다
   s.run = null;
   if (!s.rival) return;
   turnPass();
   if (testing || !Ranks.on || !s.rival.nick) return;
-  s.run = { uid: Ranks.remote.uid, room: s.rival.id, hero: s.who, skin: wallet.heroes[s.who]?.wear || '', ...myDecor() };
+  s.run = { uid: Ranks.remote.uid, room: s.rival.id, hero: s.who, skin: wallet.heroes[s.who]?.wear || '', ...rankLook() };
   Ranks.begin(s.rival);
 }
 const secsOf = s => Math.floor(s.stay);
@@ -161,7 +152,7 @@ function settleRival(s) {
 function rivalResult(s) {
   const { rival } = s, secs = secsOf(s), level = passLevel(pass), ready = level - pass.got;
   menu(`${comma(secs)}초`, s.sent ? '기록을 보내는 중입니다.' : testing ? '관리자 모드라서 순위표에 올리지 않습니다.' : Ranks.on ? '닉네임을 정하지 않아 순위표에 올리지 않았습니다.' : '로그인하지 않아 순위표에 올리지 않았습니다.', '다시 도전');
-  $('to-pick').textContent = rival.id === 'all' ? '순위표' : `${rival.name} 순위표`; $('to-pick').hidden = false;
+  $('to-pick').textContent = '순위표'; $('to-pick').hidden = false;
   $('score-time').textContent = clock(s.stay); $('score-kills').textContent = s.kills; $('score-level').textContent = s.level;
   $('gain-points').textContent = `+${comma(s.points)}`;
   $('gain-text').textContent = `패스 ${level}레벨, 다음 레벨까지 ${comma(PASS.need - pass.points % PASS.need)}${ready > 0 ? `. 받을 보상 ${ready}개` : ''}`;
@@ -175,7 +166,7 @@ function rivalResult(s) {
     if (how === 'no') return say('서버가 이 기록을 받지 않았습니다.');
     try {
       const list = await ranking(rival.id), at = list.findIndex(r => r.uid === Ranks.remote.uid);
-      if (scene.result) say(at < 0 ? '기록을 보냈습니다.' : `${rival.name} ${at + 1}위${list[at].secs === secs ? ', 내 최고 기록입니다!' : `. 내 최고 기록은 ${comma(list[at].secs)}초입니다.`}`);
+      if (scene.result) say(at < 0 ? '기록을 보냈습니다.' : `${at + 1}위${list[at].secs === secs ? ', 내 최고 기록입니다!' : `. 내 최고 기록은 ${comma(list[at].secs)}초입니다.`}`);
     } catch { say('기록을 보냈습니다.'); }
   });
 }
@@ -185,27 +176,19 @@ async function ranking(id) { return (await Ranks.remote.top(id, seasonNow())).so
 /* ---------- 경쟁전 화면 ---------- */
 const signIn = () => $('login')?.click(); // 사이트에만 있는 로그인 버튼
 function showRival() {
-  if ($('rival').hidden) return;
+  if ($('room').hidden) return;
   turnPass();
   const level = passLevel(pass), ready = level - pass.got;
-  $('rival-season').textContent = `${seasonName(pass.key)}, ${seasonLeft()}일 남음`;
+  $('room-season').textContent = `${seasonName(pass.key)}, ${seasonLeft()}일 남음`;
   $('pass-line').textContent = `${level}레벨${ready > 0 ? `, 받을 보상 ${ready}개` : ''}`;
   $('pass-fill').style.width = pass.points % PASS.need / PASS.need * 100 + '%';
   $('to-pass').classList.toggle('can', ready > 0);
   $('rival-login').hidden = Ranks.on || testing;
   $('rival-in').hidden = !$('login');
-  $('rival-login-text').textContent = $('login') ? '로그인해야 순위표를 보고 기록을 올릴 수 있습니다. 하지 않아도 일반 경쟁은 할 수 있고 포인트도 얻습니다.' : '방과 순위표는 게임 사이트에서만 됩니다. 여기서는 연습하며 포인트를 얻을 수 있습니다.';
-  $('my-rooms').replaceChildren(...pass.rooms.map(r => { const b = document.createElement('button'); b.textContent = r.name; b.addEventListener('click', () => enterRoom(r.id)); return b; }));
-  $('my-rooms').hidden = !pass.rooms.length || !Ranks.on || testing;
+  $('rival-login-text').textContent = $('login') ? '로그인해야 순위표를 보고 기록을 올릴 수 있습니다. 하지 않아도 도전할 수 있고 포인트도 얻습니다.' : '순위표는 게임 사이트에서만 됩니다. 여기서는 연습하며 포인트를 얻을 수 있습니다.';
 }
-function openRival() { view('rival'); $('room-say').textContent = ''; closeFound(); showRival(); }
-const roomKey = text => text.normalize('NFC').replace(/\s+/g, '').toLowerCase();
-const roomFits = id => /^[a-z0-9가-힣-]{1,12}$/.test(id) && id !== 'all';
 const nickFits = n => /^[A-Za-z0-9가-힣_]{1,8}$/.test(n);
-let found = null; // 찾은 방, 또는 새로 만들 방 { name, fresh: true }
-function closeFound() { found = null; $('found').hidden = true; $('found-say').textContent = ''; $('found-pass').value = ''; }
-const said = e => e?.code === 'taken' ? '이 방에서 다른 사람이 쓰는 닉네임입니다.' : e?.code === 'permission-denied' ? '비밀번호가 맞지 않습니다.' : '연결하지 못했습니다. 잠시 뒤 다시 하세요.';
-const needLogin = () => testing ? '관리자 모드를 끄면 방에 들어갈 수 있습니다.' : Ranks.on ? '' : $('login') ? '로그인하면 방에 들어갈 수 있습니다.' : '방은 게임 사이트에서만 됩니다.';
+const said = e => e?.code === 'taken' ? '다른 사람이 쓰는 닉네임입니다.' : e?.code === 'permission-denied' ? '서버가 받지 않았습니다. 새로고침한 뒤 다시 하세요.' : '연결하지 못했습니다. 잠시 뒤 다시 하세요.';
 let busyRoom = false;
 async function once(job, tell) { // 두 번 누르지 않게 한다
   if (busyRoom) return;
@@ -213,71 +196,30 @@ async function once(job, tell) { // 두 번 누르지 않게 한다
   try { await job(); } catch (e) { tell(said(e)); }
   busyRoom = false;
 }
-function findRoom() {
-  const say = text => { $('room-say').textContent = text; }, name = $('room-name').value.normalize('NFC').replace(/\s+/g, ''), id = roomKey(name);
-  closeFound();
-  if (needLogin()) return say(needLogin());
-  if (!roomFits(id)) return say('방 이름은 한글, 영어, 숫자, - 로 12글자까지입니다.');
-  say('찾는 중입니다.');
-  once(async () => {
-    const got = await Ranks.remote.room(id);
-    say('');
-    if (got?.nick) return openRoom(got);
-    found = got || { name, fresh: true };
-    $('found-name').textContent = got ? got.name : `"${name}" 방이 없습니다`;
-    $('found-text').textContent = got ? '비밀번호와 이 방에서 쓸 닉네임을 적으세요.' : '이 이름으로 새 방을 만들 수 있습니다. 친구들에게 알려 줄 비밀번호를 정하세요.';
-    $('found-go').textContent = got ? '들어가기' : '방 만들기';
-    $('found-nick').value ||= myNick();
-    $('found').hidden = false;
-    $('found-pass').focus();
-  }, say);
-}
-function goFound() {
-  const say = text => { $('found-say').textContent = text; }, word = $('found-pass').value.trim(), nick = $('found-nick').value.normalize('NFC').trim();
-  if (!found) return;
-  if (word.length < 4) return say('비밀번호는 4글자부터입니다.');
-  if (!nickFits(nick)) return say('닉네임은 한글, 영어, 숫자, _ 로 8글자까지입니다.');
-  say('들어가는 중입니다.');
-  const want = found;
-  once(async () => {
-    const id = roomKey(want.name);
-    if (want.fresh) { await Ranks.remote.make(want.name, word); Object.assign(want, { fresh: false, id }); }
-    await Ranks.remote.join(id, nick, word);
-    pass.nick = nick; keepPass(); // 메뉴와 프로필에도 이 닉네임이 나온다
-    remember(id, want.name);
-    closeFound();
-    openRoom(await Ranks.remote.room(id));
-    await renameRest(nick, place1);
-  }, say);
-}
-function remember(id, name) { if (!pass.rooms.some(r => r.id === id)) { pass.rooms.push({ id, name }); keepPass(); } }
-function enterRoom(id, rename) {
-  if (id === 'all' && (!Ranks.on || testing)) return openRoom({ id: 'all', name: '일반', nick: '' });
-  $('room-say').textContent = '들어가는 중입니다.';
-  once(async () => {
-    const got = await Ranks.remote.room(id);
-    $('room-say').textContent = '';
-    if (id !== 'all' && !got?.nick) { $('room-name').value = got?.name || id; findRoomLater(); return; }
-    openRoom(got);
-    if (rename) showNick(true);
-  }, text => { $('room-say').textContent = text; });
-}
-const findRoomLater = () => setTimeout(findRoom); // 앞의 일이 끝난 뒤에 찾는다
-
-/* ---------- 방: 순위표 ---------- */
-function openRoom(r) {
-  place1 = r;
+// 경쟁전을 연다. rename이면 닉네임 바꾸기도 함께 연다
+function openRival(rename = false) {
+  place1 = { id: 'all', nick: '', ready: false };
   view('room');
-  $('room-title').textContent = r.id === 'all' ? '일반 경쟁' : r.name;
   $('nick-say').textContent = ''; tellRoom('');
-  if (r.nick && !pass.nick) { pass.nick = r.nick; keepPass(); } // 저장에서 빠진 닉네임을 방에 적힌 것으로 되살린다
-  $('nick-in').value = r.nick || myNick();
-  showNick(!r.nick && Ranks.on && !testing);
-  showRanks();
+  showNick(false); showRival(); showRanks(); meetServer(rename);
 }
-// 다른 화면에서 쓰는 닉네임. 바꾸면 들어간 방 모두에서 바뀐다. 겹치는 방만 다를 수 있다
+// 서버에 적힌 내 닉네임을 읽는다. 없으면 정하게 한다
+async function meetServer(rename = false) {
+  const r = place1, to = Ranks.remote;
+  if (!to || testing) return;
+  tellRoom('');
+  try {
+    const nick = (await to.room('all')).nick;
+    if (place1 !== r || to !== Ranks.remote) return;
+    Object.assign(r, { nick, ready: true });
+    if (nick && !pass.nick) { pass.nick = nick; keepPass(); } // 저장에서 빠진 닉네임을 서버의 것으로 되살린다
+    $('nick-in').value = nick || myNick();
+    showNick(rename || !nick);
+  } catch { if (place1 === r) tellRoom('연결하지 못했습니다. 잠시 뒤 다시 하세요.'); }
+}
+// 다른 화면에서 쓰는 닉네임. 경쟁전의 것 하나다
 function myNick() { return pass.nick || !testing && Ranks.nick || ''; } // 저장에 없으면 서버의 순위표에 적힌 것
-function openNick() { openRival(); enterRoom('all', true); }
+function openNick() { openRival(true); }
 const tellRoom = text => { $('room-tell').textContent = text; };
 function showNick(open) {
   $('nick').hidden = !open;
@@ -285,24 +227,15 @@ function showNick(open) {
   $('nick-change').hidden = !place1.nick || open;
   $('room-go').textContent = '도전하기';
 }
-// 순위표에서 친구 요청을 보내는 버튼. 이미 친구이거나 요청을 보냈으면 그렇게 보인다
-function friendButton(room, v) {
-  const b = document.createElement('button'), now = { friend: '친구입니다', sent: '요청을 보냄', asked: '친구 요청 수락' };
-  const set = state => { b.textContent = now[state] || '친구 요청'; b.disabled = state === 'friend' || state === 'sent'; };
-  set(); Friends.state(v.uid).then(set, () => {});
-  b.addEventListener('click', () => once(async () => { tellRoom('보내는 중입니다.'); const { state, text } = await Friends.askIn(room, v.uid, v.nick); tellRoom(text); set(state); }, tellRoom));
-  return b;
-}
 async function showRanks() {
   const r = place1, list = $('ranks'), note = text => { list.replaceChildren(Object.assign(document.createElement('p'), { className: 'dim', textContent: text })); };
-  $('room-season').textContent = `${seasonName(seasonNow())}, ${seasonLeft()}일 남음`;
-  if (testing || !Ranks.on) return note(needLogin().replace('방에 들어갈 수', '순위표를 볼 수').replace('방은', '순위표는'));
+  if (testing || !Ranks.on) return note(testing ? '관리자 모드를 끄면 순위표를 볼 수 있습니다.' : '');
   note('순위를 불러오는 중입니다.');
   let rows;
   try { await Ranks.flush(); await Ranks.dress(); rows = await ranking(r.id); } catch { return place1 === r && note('순위를 불러오지 못했습니다. 잠시 뒤 다시 들어오세요.'); }
   if (place1 !== r || $('room').hidden) return;
   if (!rows.length) return note('아직 기록이 없습니다. 첫 번째로 올려 보세요.');
-  const me = Ranks.remote.uid, canAsk = typeof Friends !== 'undefined' && Friends.on;
+  const me = Ranks.remote.uid;
   list.replaceChildren(...rows.map((v, i) => {
     const known = CONFIG.characters[v.hero], costume = known && COSTUMES[v.hero]?.find(c => c.id === v.skin), line = document.createElement('div'), el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
     line.className = `rank${v.uid === me ? ' me' : ''}${i < 3 ? ' top' : ''}`;
@@ -310,24 +243,11 @@ async function showRanks() {
     who.className = 'who';
     who.append(titleText(v.title), el('b', '', v.nick), el('span', 'dim', known ? known.name + (costume ? `, ${costume.name}` : '') : ''));
     line.append(el('b', 'no', i + 1), known ? framed(`${v.hero}/${costume?.id || ''}`, v.frame) : el('i', '', ''), who, el('b', 'secs', `${comma(v.secs)}초`));
-    if (v.uid === me) return line;
-    // 다른 사람의 기록을 누르면 할 수 있는 일이 나온다
-    const acts = el('div', 'acts', '');
-    if (canAsk) acts.append(friendButton(r.id, v));
-    if (r.owner === me) { // 방을 만든 사람은 잘못된 기록을 지울 수 있다
-      const b = el('button', '', '기록 지우기');
-      b.addEventListener('click', () => { if (b.dataset.asked) once(async () => { await Ranks.remote.drop(r.id, seasonNow(), v.uid); showRanks(); }, text => { b.textContent = text; }); else { b.dataset.asked = '1'; b.textContent = '정말?'; } });
-      acts.append(b);
-    }
-    if (acts.children.length) {
-      line.append(acts); line.classList.add('can'); line.tabIndex = 0; line.setAttribute('role', 'button'); line.setAttribute('aria-expanded', 'false');
-      const open = () => line.setAttribute('aria-expanded', line.classList.toggle('open'));
-      line.addEventListener('click', e => { if (!acts.contains(e.target)) open(); });
-      line.addEventListener('keydown', e => { if (e.target === line && ['Enter', 'Space'].includes(e.code)) { e.preventDefault(); open(); } });
-    }
+    if (decorOf('back', v.back)) { line.classList.add('scene'); line.prepend(DecorArt.backdrop(v.back)); } // 프로필의 배경
+    if (typeof People !== 'undefined') People.link(line, () => ({ ...v, face: `${v.hero}/${v.skin || ''}` }), r.id); // 누르면 그 사람의 프로필 창 (ranking.js)
     return line;
   }));
-  if (list.querySelector('.can')) list.append(Object.assign(document.createElement('p'), { className: 'dim', textContent: `다른 사람의 기록을 누르면 ${[canAsk && '친구 요청을 보낼', r.owner === me && '기록을 지울'].filter(Boolean).join(' 수 있고, ')} 수 있습니다.` }));
+  if (list.querySelector('.can')) list.append(Object.assign(document.createElement('p'), { className: 'dim', textContent: '기록을 누르면 그 사람의 프로필을 봅니다.' }));
   list.querySelector('.me')?.scrollIntoView({ block: 'nearest' });
 }
 function setNick() {
@@ -340,28 +260,18 @@ function setNick() {
     r.nick = nick; say('');
     pass.nick = nick; keepPass();
     showNick(false); showRanks();
-    await renameRest(nick, r);
   }, say);
 }
-// 방 r에서 정한 닉네임을 들어간 다른 방에도 쓴다
-async function renameRest(nick, r) {
-  let kept;
-  try { kept = await Ranks.rename(nick, r.id); } catch { return tellRoom('다른 방의 닉네임은 바꾸지 못했습니다. 잠시 뒤 다시 바꿔 보세요.'); }
-  if (place1 === r && kept.length) tellRoom(`${kept.join(', ')}에서는 다른 사람이 쓰는 닉네임이라 그대로 두었습니다.`);
-}
-$('kind-rival').addEventListener('click', openRival);
-$('go-all').addEventListener('click', () => enterRoom('all'));
+$('kind-rival').addEventListener('click', () => openRival());
 $('rival-in').addEventListener('click', signIn);
-$('room-find').addEventListener('click', findRoom);
-$('found-go').addEventListener('click', goFound);
 $('nick-go').addEventListener('click', setNick);
 $('nick-change').addEventListener('click', () => showNick(true));
-$('room-back').addEventListener('click', openRival);
 $('room-go').addEventListener('click', () => {
+  if (Ranks.on && !testing && !place1.ready) return meetServer();
   if (Ranks.on && !testing && !place1.nick) { $('nick-say').textContent = '닉네임을 먼저 정하세요.'; return $('nick-in').focus(); }
   openHeroes('rival');
 });
-for (const [input, act] of [['room-name', findRoom], ['found-pass', goFound], ['found-nick', goFound], ['nick-in', setNick]]) $(input).addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter' && !e.isComposing) act(); });
+$('nick-in').addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter' && !e.isComposing) setNick(); });
 
 /* ---------- 패스 화면 ---------- */
 function showPass(said = '') {
@@ -390,4 +300,4 @@ function showPass(said = '') {
 }
 $('to-pass').addEventListener('click', () => { view('pass'); showPass(); });
 $('pass-claim').addEventListener('click', () => { const got = claimPass(); if (got.length) { sound('promote'); showPass(`${got.join(', ')} 받았습니다.`); } });
-$('pass-back').addEventListener('click', openRival);
+$('pass-back').addEventListener('click', () => openRival());

@@ -49,7 +49,7 @@ function buyDecor(d) {
   return true;
 }
 // 장식을 쓴다. id가 비면 벗는다. kind가 face면 초상화 '캐릭터/의상'
-function wearDecor(kind, id) { wallet.profile[kind] = id; keep(); if (kind === 'title' || kind === 'frame') Ranks.dress(true); } // 순위표의 수식언과 프레임도 바꾼다 (lobby.js)
+function wearDecor(kind, id) { wallet.profile[kind] = id; keep(); if (kind !== 'face') Ranks.dress(true); } // 순위표의 수식언, 프레임, 배경도 바꾼다 (lobby.js)
 // 초상화를 고르지 않았으면 지금 고른 캐릭터와 입은 의상을 따라간다
 const myFace = () => wallet.profile.face || faceKey(`${scene.who}/${wallet.heroes[scene.who]?.wear || ''}`);
 // 순위표에 함께 보내는 것. 짧은 글자만 보내고, 받는 쪽은 모르는 글자를 빈 것으로 본다

@@ -164,7 +164,7 @@ function showLooks() {
   const mine = ALL_LOOKS.filter(v => hasLook(v.id, v.costume));
   $('looks').replaceChildren(...mine.map(v => lookCard(v, showLooks)));
   if (mine.length) return;
-  const empty = Object.assign(document.createElement('div'), { className: 'empty' }), go = Object.assign(document.createElement('button'), { textContent: '오늘의 의상 보기' });
+  const empty = Object.assign(document.createElement('div'), { className: 'empty' }), go = Object.assign(document.createElement('button'), { textContent: '의상 보기' });
   empty.innerHTML = '<p>아직 가진 의상이 없습니다.</p>';
   go.addEventListener('click', () => shopTab('today'));
   empty.append(go);

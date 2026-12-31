@@ -1,0 +1,21 @@
+/* 랭킹과 프로필 창 (ranking.js) */
+#menu-ranking{position:absolute;right:126px;top:18px;min-width:96px}
+/* 오른쪽 위에 친구, 랭킹, 퀘스트, 레벨을 두 줄로 둔다. 로고는 그만큼 왼쪽으로 */
+#app:not(.narrow,.short) #menu-level{right:126px;top:78px;min-height:48px}#app:not(.narrow,.short) #lobby .logo.small{transform:translateX(-24px)}
+#ranking-scope{margin-left:auto;width:min(240px,45%)}
+#ranking-login{display:grid;gap:9px}
+#ranking-kinds{flex:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:9px}#ranking-kinds button{padding:0;white-space:nowrap}
+#ranking-list{display:grid;gap:6px}#ranking-list.wait{opacity:.5}
+#ranking-list .rank .who{flex-direction:column;gap:0}.rank.can:focus-visible{outline:3px solid #fff}
+@media (hover:hover){.rank.can:hover{background:#2f2f34}}
+#person{z-index:6}#person .note{display:grid;gap:15px;width:min(480px,calc(100% - 30px))}#person .namecard{width:100%}
+#person dl{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:0}#person dl:empty,#person .say:empty{display:none}
+#person dl div{display:grid;gap:3px;padding:9px 12px;background:#0e0e10;box-shadow:inset 0 0 0 3px #2f2f34}#person dd{margin:0;font:18px/1.3 var(--bold);color:#fff}
+#person .acts{display:flex;flex-wrap:wrap;gap:9px}#person .acts button{flex:1 1 120px;white-space:nowrap}#person .acts:empty{display:none}
+#invite:not([hidden]){position:fixed;z-index:7;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 24px);padding:9px 12px 9px 18px;background:#1d1a10;box-shadow:inset 0 0 0 3px #ffd75a}
+#invite b{color:#ffd75a}#invite button{flex:none;padding:0 15px}
+.narrow #menu-ranking{position:static;flex:none;min-height:54px}
+.narrow #ranking-kinds{grid-template-columns:repeat(4,1fr);gap:6px}.narrow #ranking-kinds button{font:12px/1.2 var(--bold)}
+.narrow #person dl{grid-template-columns:1fr 1fr}.narrow #invite{flex-wrap:wrap}.narrow #invite b{flex:0 0 100%}.narrow #invite button{flex:1}
+.short #menu-ranking{right:9px;top:60px}.short #ranking-kinds{gap:6px}.short #ranking-kinds button{min-height:36px}.short #person .namecard{height:84px}.short #person .note{width:min(600px,calc(100% - 30px));gap:9px}
+.short.slim #menu-friends{min-height:42px}.short.slim #menu-ranking{min-height:42px;top:54px}

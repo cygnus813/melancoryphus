@@ -26,7 +26,7 @@ const Party = (() => {
     <div class="body">
       <div id="party-login" class="only-here" hidden><span></span><button>구글로 로그인</button></div>
       <div id="party-ways">
-        <div class="way"><h3>방 만들기</h3><p>코드가 나오면 친구에게 알려 주세요.</p><b id="party-code"></b><button id="party-make">방 만들기</button></div>
+        <div class="way"><h3>방 만들기</h3><p>코드가 나오면 친구에게 알려 주세요.</p><b id="party-code"></b><button id="party-make">방 만들기</button><button id="party-call">친구 목록에서 초대하기</button></div>
         <div class="way"><h3>들어가기</h3><p>친구가 알려 준 코드 6글자를 적으세요.</p><div class="ask"><input id="party-in" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="방 코드" placeholder="예: ABC234"><button id="party-join">들어가기</button></div></div>
       </div>
       <div id="party-two" hidden>
@@ -745,6 +745,7 @@ const Party = (() => {
   $('party-login').querySelector('button').addEventListener('click', () => $('login').click());
   $('party-make').addEventListener('click', make);
   $('party-join').addEventListener('click', join);
+  $('party-call').addEventListener('click', () => Friends.open());
   if (typeof openDuoBox === 'function') { openDuoFrom = open; $('party-box').addEventListener('click', openDuoBox); }
   $('party-in').addEventListener('keydown', e => { if (e.code === 'Escape') return; e.stopPropagation(); if (e.code === 'Enter' && !e.isComposing) join(); });
   $('party-hero').addEventListener('click', () => openHeroes('party'));
@@ -761,7 +762,19 @@ const Party = (() => {
   addEventListener('pagehide', () => send({ k: 'bye' }));
 
   return {
-    get on() { return joined(); }, get role() { return role; },
+    get on() { return joined(); }, get role() { return role; }, tell,
+    // 친구 초대 (friends.js). 방이 없으면 만들고 그 코드를 돌려준다. 할 수 없으면 까닭을 돌려준다: { code } 또는 { text }
+    async host() {
+      if (joined()) return { text: '이미 다른 친구와 이어져 있습니다.' };
+      if (!remote || pc && role !== 'host') return { text: '지금은 초대할 수 없습니다. 잠시 뒤 다시 하세요.' };
+      open();
+      if (!pc) make();
+      const my = tries;
+      while (!code && my === tries && pc) await pause(150);
+      return code ? { code } : { text: '방을 만들지 못했습니다. 잠시 뒤 다시 하세요.' };
+    },
+    // 초대를 받아들인다
+    enter(want) { open(); if (joined()) return; $('party-in').value = want; join(); },
     plug(to) { remote = to; draw(); },
     unplug() { remote = null; if (!scene?.coop?.on) close(); draw(); },
   };

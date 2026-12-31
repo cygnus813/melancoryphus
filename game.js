@@ -1971,7 +1971,7 @@ function setRunning(on) {
   $('to-title').textContent = '메뉴로';
   if (on) return document.activeElement?.blur();
   $('to-pick').hidden = true; // 게임 중에는 캐릭터와 직업을 바꿀 수 없다
-  menu('일시정지', `${scene.land.name} (${scene.rival ? `경쟁전, ${scene.rival.name}` : scene.hard.name}), ${scene.char.name}, ${CONFIG.jobs[scene.work].name}`, '계속하기');
+  menu('일시정지', `${scene.land.name} (${scene.rival ? '경쟁전' : scene.hard.name}), ${scene.char.name}, ${CONFIG.jobs[scene.work].name}`, '계속하기');
   $('restart').textContent = '처음부터 다시';
   $('restart').hidden = false;
   $('build').innerHTML = build(scene);
@@ -2241,7 +2241,7 @@ function onTitle(on) {
   for (const o of [scene.player.body, scene.player.sword, scene.player.shadow]) o.setVisible(!on);
   if (on) scene.player.off.setVisible(false);
 }
-const VIEWS = ['home', 'lobby', 'kinds', 'event', 'place', 'pick', 'codex', 'shop', 'options', 'how', 'record', 'backup', 'coupon', 'profile', 'rival', 'room', 'pass'];
+const VIEWS = ['home', 'lobby', 'kinds', 'event', 'place', 'pick', 'codex', 'shop', 'options', 'how', 'record', 'backup', 'coupon', 'profile', 'room', 'pass'];
 let picking = false; // 플레이를 눌러 고르는 중인지, 설명만 보는 중인지. 경쟁전에 쓸 캐릭터를 고르면 'rival'
 function view(name) {
   $('title').classList.toggle('deep', !['home', 'lobby'].includes(name));
@@ -2261,20 +2261,19 @@ function toTitle(where = 'lobby') {
   view(where);
   Cloud.settle(); // 하던 판 때문에 미룬 기록 맞추기
 }
-function openMaps(play) { picking = play; showPlace(isOpen(place) || !play ? place : PLACES[0]); view('place'); }
+function openMaps() { picking = true; showPlace(isOpen(place) ? place : PLACES[0]); view('place'); } // 맵의 설명도 여기서 본다
 function openHeroes(play) { picking = play; showHero(play && !hasHero(scene.who) ? IDS[0] : scene.who); view('pick'); }
 $('play').addEventListener('click', () => view('lobby'));
 $('menu-play').addEventListener('click', () => view('kinds'));
-$('kind-normal').addEventListener('click', () => openMaps(true));
-$('menu-maps').addEventListener('click', () => openMaps(false));
+$('kind-normal').addEventListener('click', () => openMaps());
 $('menu-heroes').addEventListener('click', () => openCodex()); // codex.js
 $('menu-shop').addEventListener('click', () => openShop());
 $('menu-options').addEventListener('click', () => { askAdmin(false); view('options'); });
 $('show-how').addEventListener('click', () => view('how'));
 $('show-record').addEventListener('click', () => view('record'));
 $('show-backup').addEventListener('click', () => openBackup());
-$('place-back').addEventListener('click', () => view(picking ? 'kinds' : 'lobby'));
-$('pick-back').addEventListener('click', () => picking === 'rival' ? openRoom(place1) : picking === 'event' ? openEvent() : picking ? openMaps(true) : view('lobby'));
+$('place-back').addEventListener('click', () => view('kinds'));
+$('pick-back').addEventListener('click', () => picking === 'rival' ? openRival() : picking === 'event' ? openEvent() : picking ? openMaps() : view('lobby'));
 for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => view(b.dataset.view));
 // 고르고 있는 메뉴 카드의 설명을 아래에 보여 준다. 플레이의 네 모드도 같다
 for (const [cards, say] of [['tarot', 'say'], ['kind-cards', 'kind-say']]) for (const n of ['pointerover', 'focusin']) $(cards).addEventListener(n, e => {
@@ -2289,7 +2288,7 @@ addEventListener('keydown', e => {
   if ($('title').hidden || e.repeat) return;
   const at = showing();
   if (e.code === 'Escape') { // 위에 뜬 창부터 닫는다
-    const top = [['reveal', 'reveal-close'], ['fitting', 'fit-close'], ['growth', 'growth-close'], ['swap', 'swap-no']].find(([box]) => !$(box).hidden && $(box).closest('section').id === at);
+    const top = [['reveal', 'reveal-close'], ['fitting', 'fit-close'], ['growth', 'growth-close'], ['items', 'items-close'], ['swap', 'swap-no']].find(([box]) => !$(box).hidden && $(box).closest('section').id === at);
     if (top) { if (!$(top[0]).classList.contains('wait')) $(top[1]).click(); e.preventDefault(); return; }
   }
   if (at === 'home' && (e.code === 'Enter' || e.code === 'Space') && !$('play').disabled && document.activeElement !== $('play')) { view('lobby'); $('menu-play').focus(); e.preventDefault(); }
@@ -2359,14 +2358,14 @@ const tierOf = id => Object.values(CONFIG.tiers).find(t => t.heroes.includes(id)
 // heroes: 가진 캐릭터의 레벨, 영혼석, 산 의상(looks), 입은 의상(wear). early: 아직 없는 캐릭터의 의상. gift: 오늘의 선물을 마지막으로 받은 날. misses: 최고급 상자에서 새 캐릭터가 안 나온 횟수. profile: 프로필 장식 (decor.js). banner: 기간 한정 상자를 연 횟수. luck: 행운의 부적 (special.js)
 const count = (v, top = 1e9) => clamp(Math.floor(Number(v)) || 0, 0, top);
 function tidy(raw) { // 예전에 저장한 것이나 저장 코드를 지금 형식으로 맞춘다
-  const { coins, gems, silver, misses, heroes, early, gift, profile, event, duo, banner, luck, coupons, quests } = raw || {}, own = {}, wait = {};
+  const { coins, gems, silver, misses, heroes, early, gift, profile, event, duo, banner, luck, coupons, quests, player, life } = raw || {}, own = {}, wait = {};
   const lookIds = (id, ...lists) => (COSTUMES[id] || []).map(c => c.id).filter(k => lists.some(list => Array.isArray(list) && list.includes(k)));
   for (const id of CONFIG.order) if (CONFIG.starters.includes(id) || heroes?.[id]) {
     const { level, souls, looks, wear } = heroes?.[id] || {}, have = lookIds(id, looks, early?.[id]);
     own[id] = { level: Math.max(1, count(level, CONFIG.growth.max)), souls: count(souls), looks: have, wear: have.includes(wear) ? wear : '' };
   }
   for (const id of CONFIG.order) if (!own[id]) { const have = lookIds(id, early?.[id]); if (have.length) wait[id] = have; }
-  return { coins: count(coins), gems: count(gems), silver: count(silver), misses: count(misses), heroes: own, early: wait, gift: count(gift, 1e6), profile: tidyProfile(profile), event: tidyEvent(event), duo: tidyDuo(duo), banner: tidyBanner(banner), luck: count(luck, CONFIG.special.luck.most), coupons: tidyCoupons(coupons), quests: tidyQuests(quests) };
+  return { coins: count(coins), gems: count(gems), silver: count(silver), misses: count(misses), heroes: own, early: wait, gift: count(gift, 1e6), profile: tidyProfile(profile), event: tidyEvent(event), duo: tidyDuo(duo), banner: tidyBanner(banner), luck: count(luck, CONFIG.special.luck.most), coupons: tidyCoupons(coupons), quests: tidyQuests(quests), player: tidyPlayer(player), life: tidyLife(life) };
 }
 // 기간 한정 상자마다 연 횟수와, 한정 의상이 나오지 않고 연 횟수 (special.js)
 function tidyBanner(raw) { return Object.fromEntries(Object.keys(CONFIG.banners).filter(k => raw?.[k]).map(k => [k, { opens: count(raw[k].opens), dry: count(raw[k].dry) }])); }
@@ -2380,6 +2379,18 @@ function tidyDuo(raw) { return { earned: count(raw?.earned), spent: Math.min(cou
 function tidyQuests(raw) {
   const { day, days, dayGot, week, weeks, weekGot } = raw || {}, sums = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => /^[a-z]{1,12}$/.test(k)).slice(0, 20).map(([k, n]) => [k, count(n)]));
   return { day: count(day, 1e6), days: sums(days), dayGot: count(dayGot, 255), week: count(week, 1e6), weeks: sums(weeks), weekGot: count(weekGot, 255) };
+}
+// 플레이어 레벨과 지금까지의 합계 (growth.js)
+const LIFE = ['kills', 'elites', 'bosses', 'coins', 'gems', 'time', 'plays', 'wins'];
+const xpFor = level => { const { first, more } = CONFIG.account, n = level - 1; return n * first + more * n * (n - 1) / 2; }; // 이 레벨이 되는 데 필요한 경험치의 합계
+function tidyPlayer(raw) { return { xp: count(raw?.xp), got: Math.max(1, count(raw?.got, CONFIG.account.max)), item: Object.keys(CONFIG.account.items).includes(raw?.item) ? raw.item : '' }; }
+function tidyLife(raw) { return Object.fromEntries(LIFE.map(k => [k, count(raw?.[k])])); }
+// 레벨이 생기기 전의 기록: 판 수와 승리로 경험치를 어림한다. 합계는 그때까지 세지 않았으므로 확인되는 만큼만 넣는다 (한 판 최고와 이번 주 퀘스트에서 센 것 중 큰 쪽)
+// 같은 기록에서는 언제나 같은 값이 나온다. 그래서 어느 기기에서 먼저 열어도 같다
+function seedGrowth(w, r, p) {
+  const { win, lose, rival, top } = CONFIG.account.old, { weeks } = w.quests, plays = Math.max(r.plays, r.wins);
+  w.player.xp = Math.min(xpFor(top), r.wins * win + (plays - r.wins) * lose + p.runs * rival);
+  w.life = tidyLife({ ...weeks, kills: Math.max(r.kills, weeks.kills || 0), bosses: Math.max(r.wins, weeks.bosses || 0), time: Math.max(r.time, weeks.time || 0), plays: r.plays + p.runs, wins: r.wins });
 }
 let wallet = tidy();
 const keep = () => save('wallet', JSON.stringify(wallet));
@@ -2422,7 +2433,7 @@ function lockText(el, text) {
 function showPlace(key = place) {
   place = key;
   const { places, regions, modes } = CONFIG, land = places[key], open = isOpen(key);
-  $('place-title').textContent = picking ? '맵 고르기' : '맵';
+  $('place-title').textContent = '맵 고르기';
   const region = Object.values(regions).find(r => r.places.includes(key));
   $('regions').replaceChildren(...Object.values(regions).map(r => { // 지역을 먼저 고르면 그 안의 맵이 나온다
     const b = document.createElement('button'), last = r.places.filter(isOpen).at(-1);
@@ -2438,7 +2449,7 @@ function showPlace(key = place) {
   $('place-name').textContent = land.name;
   $('place-text').textContent = land.text;
   $('place-facts').innerHTML = row('보스', `${CONFIG[land.boss].name} (${clock(CONFIG.bossAt)}에 등장)`) + row('몬스터', land.foes) + (key in cleared ? row('깬 난이도', modes[MODES[cleared[key]]].name) : '');
-  $('modes').hidden = !picking || !open;
+  $('modes').hidden = !open;
   $('modes').replaceChildren(...MODES.map(m => {
     const b = document.createElement('button');
     b.id = 'mode-' + m; b.textContent = modes[m].name;
@@ -2447,7 +2458,7 @@ function showPlace(key = place) {
     return b;
   }));
   lockText($('place-lock'), open ? '' : `${places[PLACES[PLACES.indexOf(key) - 1]].name}의 보스를 쓰러뜨리면 열립니다`);
-  $('place-go').hidden = !picking || !open;
+  $('place-go').hidden = !open;
 }
 $('place-go').addEventListener('click', () => openHeroes(true));
 
@@ -2502,7 +2513,7 @@ function showHero(who) {
 }
 $('go').addEventListener('click', () => { Object.assign(scene, { place: picking === 'event' ? eventNow() || place : place, mode, rival: picking === 'rival' ? place1 : null }); onTitle(false); begin(true); });
 $('to-title').addEventListener('click', () => { if (sure('to-title')) toTitle(); });
-$('to-pick').addEventListener('click', () => { const { rival } = scene; if (rival) { toTitle('rival'); return openRoom(rival); } if (scene.land.event) { toTitle('event'); return; } place = onward || scene.place; toTitle(); openMaps(true); });
+$('to-pick').addEventListener('click', () => { const { rival } = scene; if (rival) { toTitle('kinds'); return openRival(); } if (scene.land.event) { toTitle('event'); return; } place = onward || scene.place; toTitle(); openMaps(); });
 // 시험용: 모든 맵과 캐릭터를 연다. 끄면 원래 열린 것만 남는다
 let mine = null; // 관리자 모드가 켜진 동안 맡아 두는 원래 기록
 const realOwn = () => mine || { wallet, places: opened, cleared, record, pass };
@@ -2544,7 +2555,9 @@ function tidyOwn(d) {
   const r = {}, c = {};
   for (const k of ['plays', 'wins', 'time', 'fast', 'kills']) r[k] = count(d.record?.[k]);
   for (const k of PLACES) if (d.cleared?.[k] !== undefined) c[k] = count(d.cleared[k], MODES.length - 1);
-  return { wallet: tidy(d.wallet), places: tidyPlaces(d.places, c), cleared: c, record: r, pass: tidyPass(d.pass) };
+  const w = tidy(d.wallet), p = tidyPass(d.pass);
+  if (!d.wallet?.player) seedGrowth(w, r, p);
+  return { wallet: w, places: tidyPlaces(d.places, c), cleared: c, record: r, pass: p };
 }
 // 경쟁전의 패스와 들어간 방 (lobby.js)
 function tidyPass(raw) {
@@ -2604,7 +2617,7 @@ function showOwn(d) {
   if (at === 'coupon') showCoupon();
   if (at === 'lobby') showBadge();
   if (at === 'profile') showProfile();
-  if (at === 'rival') showRival();
+  if (at === 'room') showRival();
   if (at === 'pass') showPass();
 }
 addEventListener('storage', e => { if (PLAY.includes(e.key)) catchUp(); });
@@ -2690,7 +2703,7 @@ for (const el of sliders) el.addEventListener('input', () => {
 });
 showVolume();
 for (const n of ['pointerdown', 'pointerup', 'keydown']) addEventListener(n, wakeAudio, true); // 아이폰은 손을 뗄 때 소리가 열린다
-addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && !b.closest('#cards') && b.id !== 'active' && b.id !== 'ult') sound('click'); }, true);
+addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && !b.closest('#cards') && b.id !== 'active' && b.id !== 'ult' && b.id !== 'item') sound('click'); }, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) audio?.ctx.suspend(); else if (audio) wakeAudio(); });
 
 /* ---------- 숫자 조절 (관리자 모드에서만, 이 브라우저에만 저장) ---------- */

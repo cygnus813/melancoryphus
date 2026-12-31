@@ -209,16 +209,15 @@ details label{display:flex;justify-content:space-between}details input{width:100
 
 /* ---------- 경쟁전 ---------- */
 #hud #time.stop{color:#8d8d94}
-#rival>header .dim,#room>header .dim,#pass>header .dim{margin-left:auto;text-align:right}
+#room>header .dim,#pass>header .dim{margin-left:auto;text-align:right}
 #app :is(#to-pass,#gain,#pass-track,#purse) svg{filter:none}
 #to-pass{flex:none;display:grid;grid-template-columns:48px auto 1fr;align-items:center;gap:6px 15px;padding:6px 12px;text-align:left}#to-pass b{font-size:24px}#to-pass span{text-align:right}
 #to-pass.can span{color:#8ff0e0}#to-pass i{grid-column:1/-1;height:9px;background:#2a2a2e}#to-pass u,#pass-top u{display:block;height:100%;background:#7de8d8}
 @media (hover:hover){#to-pass:hover span{color:inherit}}
-#ways{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
 .way{display:grid;gap:12px;padding:21px 24px;background:linear-gradient(#26262b,#111113);box-shadow:inset 0 0 0 3px #55555c}.way h3{font-size:24px}.way p{color:#b6b6bd}.way p.say{color:#fff}
 .ask{display:grid;grid-template-columns:1fr auto;gap:12px}.ask button{min-width:96px}
 :is(.way,.ask) input{width:100%;min-height:48px;margin:0;padding:9px 12px;border:3px solid var(--line);border-radius:0;background:#0e0e10;color:var(--ink);font:16px/1.4 var(--text);user-select:text;-webkit-user-select:text;touch-action:auto}
-#my-rooms{display:flex;flex-wrap:wrap;gap:9px}#my-rooms button{flex:1 1 90px}
+
 #found{display:grid;gap:9px;padding:15px;background:#0e0e10;box-shadow:inset 0 0 0 3px #e4e4e8}#found>b{font-size:24px}#found span{color:#b6b6bd}
 #rival-login{display:grid;gap:9px}#nick{display:grid;gap:6px;padding:15px 18px;background:#0e0e10;box-shadow:inset 0 0 0 3px #e4e4e8}
 #ranks{display:grid;gap:6px}#nick-now{margin-right:auto}#room-go,#pass-claim{min-width:240px;min-height:54px;font:24px/1 var(--bold)}
@@ -376,10 +375,10 @@ details label{display:flex;justify-content:space-between}details input{width:100
 
 .only-here.safe{border-color:#6fcf5a;background:#10190f}.only-here.safe b{color:#94e06a}
 /* 경쟁전: 휴대폰 */
-.narrow #ways{grid-template-columns:1fr;gap:12px}.narrow .way{padding:18px}.narrow #pass-track{grid-template-columns:repeat(5,1fr);gap:6px}.narrow .prize{min-height:93px}
+.narrow .way{padding:18px}.narrow #pass-track{grid-template-columns:repeat(5,1fr);gap:6px}.narrow .prize{min-height:93px}
 .narrow .rank{grid-template-columns:30px 42px 1fr auto;gap:9px;padding:3px 12px}.narrow .rank .acts button{flex:1}.narrow .rank .who{display:grid}.narrow .rank .secs{font-size:18px}
 .narrow :is(#room-go,#pass-claim){min-width:0;flex:1}.narrow #room>footer{flex-wrap:wrap}
-.short #ways{gap:12px}.short .way{padding:12px 18px;gap:6px}.short .rank{min-height:48px}.short .rank canvas{height:39px}.short :is(#room-go,#pass-claim){min-width:160px;min-height:44px}.short .prize{min-height:81px;padding:18px 3px 6px}.short .prize canvas{height:45px}
+.short .way{padding:12px 18px;gap:6px}.short .rank{min-height:48px}.short .rank canvas{height:39px}.short :is(#room-go,#pass-claim){min-width:160px;min-height:44px}.short .prize{min-height:81px;padding:18px 3px 6px}.short .prize canvas{height:45px}
 
 /* ---------- 프로필과 장식 (profile.js, decor.js) ---------- */
 /* 명함: 배경 위에 프레임을 두른 초상화와 수식언, 닉네임. 배경의 도트 하나가 3픽셀 */
@@ -458,3 +457,9 @@ details label{display:flex;justify-content:space-between}details input{width:100
 /* 오늘의 장식: 종류마다 제목을 달고, 넓은 화면에서는 여섯을 한 줄에 */
 #decor-list .kind{display:flex;align-items:center;gap:12px;margin:3px 0 -3px;font:18px/1.3 var(--bold);color:#e4e4ea}#decor-list .kind::after{content:"";flex:1;height:3px;background:#3a3a42}
 #app:not(.narrow,.short) #decor-list .looks{grid-template-columns:repeat(6,1fr);gap:9px}#app:not(.narrow,.short) #decor-list .look{padding:15px 9px 12px}#app:not(.narrow,.short) #decor-list .money{padding:0}
+/* 순위표의 줄에 프로필 배경 */
+.rank.scene{position:relative;isolation:isolate;overflow:hidden}.rank>.backdrop{position:absolute;z-index:-1;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:cover;filter:brightness(.62)}
+.rank.scene :is(.no,.who,.secs){text-shadow:0 0 3px #000,2px 2px 0 #000,-1px -1px 0 #000}.rank.scene .dim{color:#dcdce2}.rank.scene:not(.top) .no{color:#dcdce2}
+#to-pass{grid-template-columns:36px auto 1fr;gap:3px 12px;padding:3px 12px 6px}#to-pass svg{width:36px;height:36px}#to-pass b{font-size:18px}#to-pass i{height:6px}
+.short #to-pass{grid-template-columns:24px auto 1fr 40%;padding:0 12px;min-height:44px}.short #to-pass svg{width:24px;height:24px}.short #to-pass i{grid-column:auto}
+.narrow #tarot button,.narrow #tarot .on{flex-basis:calc(50% - 6px)}

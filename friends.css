@@ -5,11 +5,15 @@
 #friends-login{display:grid;gap:9px}#friends-nick{flex:none}
 #friends-code{font:30px/1.2 var(--bold);color:#fff;letter-spacing:3px;user-select:text;-webkit-user-select:text}
 #friends-list{display:grid;gap:6px}#friends-list h3{margin-top:9px;font-size:24px}
-.friend{display:flex;align-items:center;gap:12px;min-height:60px;padding:3px 18px 3px 6px;background:#1b1b1e;box-shadow:inset 0 0 0 3px #2f2f34}
-.friend .avatar{flex:none;width:72px;height:72px}.friend .who{flex:1;min-width:0;display:grid}.friend .who b{font-size:18px;color:#fff;overflow-wrap:anywhere}
-.friend button{flex:none;min-width:72px;min-height:44px;white-space:nowrap}
+.friend{display:flex;align-items:center;gap:9px;min-height:60px;padding:3px 18px 3px 3px;background:#1b1b1e;box-shadow:inset 0 0 0 3px #2f2f34}
+#app .friend .who{flex:1;min-width:0;justify-content:flex-start;gap:12px;padding:3px;border:0;background:none;text-align:left;box-shadow:none}.friend .avatar{flex:none;width:72px;height:72px}
+.friend .who>span{min-width:0;display:grid}.friend .who b{font-size:18px;color:#fff;overflow-wrap:anywhere}.friend .who small.on{color:#7de88a}
+@media (hover:hover){#app .friend .who:hover{background:#2f2f34;color:inherit}}
+.friend>button:not(.who){flex:none;min-width:72px;min-height:44px;white-space:nowrap}
+.narrow #friends-tabs button{padding:0;white-space:nowrap}
+#friends-tabs,#friends-gifts{flex:none;width:min(600px,100%)}#friends-asks{display:grid;gap:6px}#friends-asks h3{margin-top:9px;font-size:24px}
 #friends.busy .body button{opacity:.7}
 .narrow #menu-friends{position:static;flex:none}
 .narrow #friends-top{grid-template-columns:1fr;gap:12px}.narrow #friends-top .way{padding:18px}
-.narrow .friend{gap:9px;padding:3px 9px 3px 3px}.narrow .friend .avatar{width:54px;height:54px}.narrow .friend button{min-width:0}
+.narrow .friend{gap:9px;padding:3px 9px 3px 3px}.narrow .friend .avatar{width:54px;height:54px}.narrow .friend>button:not(.who){min-width:0;padding:0 9px}
 .short #menu-friends{right:9px;top:9px}.short #friends-top{gap:12px}.short #friends-top .way{padding:12px 18px;gap:6px}.short #friends-code{font-size:24px}.short .friend .avatar{width:48px;height:48px}

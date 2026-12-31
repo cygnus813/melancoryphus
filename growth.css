@@ -1,0 +1,28 @@
+/* 플레이어 레벨과 액티브 아이템 (growth.js) */
+#menu-level{position:absolute;right:18px;top:138px;min-width:96px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 9px}
+#menu-level .count{min-width:24px;padding:0 6px;background:#b02831;color:#fff;font:15px/24px var(--bold);text-align:center}
+#menu-level i{flex:0 0 100%;height:6px;background:#2a2a2e}#menu-level u,#levels-top u,#level-got u{display:block;height:100%;background:#ffd75a}
+#levels-top{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:15px}#levels-top b{font-size:24px}#levels-top i{height:15px;background:#2a2a2e}
+#levels-say:empty{display:none}#levels-say{color:#ffd75a}
+#levels-track{display:grid;grid-template-columns:repeat(10,1fr);gap:9px}#levels-track .avatar{width:54px;height:54px}#levels-track .epithet{font-size:12px;line-height:1.3}
+#app #levels-track svg{filter:none}#levels-track .prize.ready{background:#2c2718;box-shadow:inset 0 0 0 3px #ffd75a}#levels-track .prize.open{background:#2a2a2e}#levels-track .prize.open::after{content:"열림";position:absolute;right:9px;top:6px;font:12px/12px var(--bold)}
+#levels-life{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 24px;margin:0}
+#levels-claim{min-width:300px;min-height:54px;font:24px/1 var(--bold)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:9px}
+.item{display:grid;grid-template-columns:48px 1fr auto;align-items:center;justify-items:start;gap:3px 12px;padding:12px 15px;text-align:left;min-height:84px}
+#app .item svg{grid-row:1/3;width:48px;height:48px;filter:none}.item b{font-size:18px;line-height:1.3}.item span{grid-column:2/4;font:15px/1.35 var(--text);white-space:normal}
+.item[aria-pressed=true]{box-shadow:inset 0 0 0 3px #ffd75a}.item:disabled svg{opacity:.35}
+#item-open{display:flex;align-items:center;gap:9px;min-height:54px;padding:0 18px}#item-open[hidden]{display:none}#app #item-open svg{width:32px;height:32px;filter:none}
+#items .items{margin:12px 0}
+#level-got:not([hidden]){display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 15px;padding:9px 0;border-top:3px solid #2f2f34}#level-got span{justify-self:end;grid-column:2/4}#level-got i{grid-column:1/3;height:9px;background:#2a2a2e}#level-got p{grid-column:1/4;margin:0;color:#ffd75a}#level-got.up b{color:#ffd75a}
+/* 게임 중의 버튼 */
+#item{position:relative;width:75px;height:99px;min-height:0;padding:0;border:0;display:grid;place-items:center;background:var(--panel);box-shadow:inset 0 0 0 3px var(--night),inset 0 0 0 6px #8d8d94,inset 0 0 0 9px var(--panel);color:var(--ink);pointer-events:auto;touch-action:none;-webkit-touch-callout:none}
+#item[hidden]{display:none}#item.ready{background:#143a30;box-shadow:inset 0 0 0 3px var(--night),inset 0 0 0 6px #7cebc8,inset 0 0 0 9px #1f5f4c}#item.ready small{color:#a8f7dd}
+#item:active{box-shadow:inset 0 0 0 3px var(--night),inset 0 0 0 6px #fff,inset 0 0 0 9px #55555c}
+.touch:not(.narrow) #item{position:absolute;right:228px;bottom:141px;width:90px;height:90px}
+.narrow.touch #item{order:-3;width:78px}
+.short.touch #item{right:204px;bottom:126px;width:84px;height:84px}
+#app.snug:not(.touch,.narrow,.short):has(#item:not([hidden])) #jobs{bottom:132px}
+.narrow #menu-level{position:static;flex:none;min-height:54px}.narrow #levels-track{grid-template-columns:repeat(4,1fr);gap:6px}.narrow #levels-life{grid-template-columns:1fr 1fr}.narrow #levels-claim{min-width:0;flex:1}.narrow .items{grid-template-columns:1fr}.narrow #item-open{flex:1;min-width:0;padding:0 9px}
+.short #menu-level{right:auto;left:146px;top:9px;min-width:84px;min-height:48px;padding:0 6px}.short #menu-level i{display:none}.short #menu-level .count{position:absolute;right:-6px;bottom:-21px}.short #levels-claim{min-height:44px}.short #item-open{min-height:44px;padding:0 9px}.short .item{min-height:66px;padding:6px 12px}
+.short.slim #menu-level{left:138px;min-width:0;font-size:12px}.short.slim #lobby .logo.small{transform:translateX(48px) scale(.85)}
