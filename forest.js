@@ -29,7 +29,7 @@ function beastTextures(s) {
     const all = Object.values(poses).flat(), half = Math.max(...all.map(d => Math.abs(d[0] - b.mid))) + 1, top = Math.min(...all.map(d => d[1])), rows = base - top;
     const draw = (name, dots, x0, w, y0 = top, h = rows) => texture(s, name, w * DOT, h * DOT, g => { for (const [x, y, c] of dots) if (y < base) { g.fillStyle = c; g.fillRect((x - x0) * DOT, (y - y0) * DOT, DOT, DOT); } });
     for (const p in poses) draw(`${key}-${p}`, poses[p], b.mid - half, half * 2);
-    if (RISING.includes(key)) for (const p in poses) draw(`risen-${key}-${p}`, poses[p].map(([x, y, c]) => [x, y, ghostly(c)]), b.mid - half, half * 2);
+    if (RISING.includes(key) || ELITES.includes(key)) for (const p in poses) draw(`risen-${key}-${p}`, poses[p].map(([x, y, c]) => [x, y, ghostly(c)]), b.mid - half, half * 2);
     if (b.down) draw(`${key}-down`, downDots(b), b.mid - half, half * 2, base - b.down.length, b.down.length); // 뼈 무더기
     const xs = poses.stand.map(d => d[0]), y0 = Math.min(...poses.stand.map(d => d[1]));
     draw(key, poses.stand, Math.min(...xs), Math.max(...xs) - Math.min(...xs) + 1, y0, base - y0);

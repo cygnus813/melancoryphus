@@ -135,7 +135,7 @@ const SUMMONS = {
     for (let i = 0; i < 2; i++) this.riseBones();
     setupHud(this);
   },
-  riseMost() { return CONFIG.raise.most + this.sk('raise', 'count'); },
+  riseMost() { return CONFIG.raise.most + this.sk('raise', 'count') + (this.minions.some(m => m.kind === 'brute') ? 1 : 0); }, // 큰 부하는 자리를 차지하지 않는다
   riseBones() {
     const p = this.player, a = rand(0, TAU), { arena } = CONFIG;
     this.rise('skeleton', clamp(p.x + Math.cos(a) * 55, 20, arena.width - 20), clamp(p.y + Math.sin(a) * 55, 20, arena.height - 20), { left: CONFIG.raise.time });
@@ -149,6 +149,7 @@ const SUMMONS = {
   },
   // 쓰러진 일반 몬스터가 확률로 되살아난다
   reviving(g) {
+    if (this.perk('undead') && ELITES.includes(g.type)) return this.enthrall(g.type, g.x, g.y, g.r);
     if (!this.perk('undead') || g.big || this.result || this.minions.length >= this.riseMost()) return;
     if (Math.random() < CONFIG.raise.chance + this.sk('raise', 'chance')) this.rise('risen', g.x, g.y, { look: 'risen-' + g.type, r: g.r, left: CONFIG.raise.time, shoot: ['archer', 'golemR', 'turret'].includes(g.type) ? 230 : 0 });
   },
@@ -172,6 +173,7 @@ const SUMMONS = {
       const dx = g.x - m.x, dy = g.y - m.y, d = Math.hypot(dx, dy) || .01, touch = m.r + g.r - 3;
       if (d >= touch) continue;
       if (g.big) { m.x = g.x - dx / d * touch; m.y = g.y - dy / d * touch; } else { g.x = m.x + dx / d * touch; g.y = m.y + dy / d * touch; }
+      if (!m.hurt && this.sk('doll', 'grudge') && m.back !== undefined && m.left === Infinity) g.grudged = this.time_ + this.sk('doll', 'grudgeTime'); // 원망하는 인형
       if (!m.hurt) this.hurtMinion(m, g.state === 'rush' ? CONFIG[g.type].rush.damage : g.strength);
     }
   },
@@ -184,6 +186,7 @@ const SUMMONS = {
   // 쓰러짐: 인형은 잠시 뒤 돌아오고, 되살아난 몬스터와 해골은 사라진다
   dropMinion(m) {
     m.hp = 0; m.prey = null;
+    if (m.left !== Infinity) this.corpseBlast(m);
     m.back = m.left === Infinity ? CONFIG.doll.back : 0;
     sound('dollDown');
     this.burst(m.x, m.y - 10, m.back ? 0xd9b98a : 0x5cf0b0, 12);
@@ -274,7 +277,7 @@ const SUMMONS = {
       if (k === 'raise') b.o.setTexture('bone');
     } else {
       const push = .5 + this.sk(k, 'push'), hit = c.fan ? this.goblins.filter(o => o === g || this.inFan(m, a, c.fan, o)) : [g];
-      for (const o of hit) if (!this.result) this.strike(o, on(o), Math.atan2(o.y - m.y, o.x - m.x), push, k);
+      for (const o of hit) if (!this.result) { this.strike(o, on(o), Math.atan2(o.y - m.y, o.x - m.x), push, k); if (this.sk(k, 'tangle') && o.hp > 0) this.drag(o, this.sk(k, o.big ? 'tangleBig' : 'tangle'), this.sk(k, 'tangleTime')); } // 엉키는 실
     }
   },
 

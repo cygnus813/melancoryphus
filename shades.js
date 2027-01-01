@@ -20,7 +20,8 @@ const SHADES = {
     const near = this.nearest(this.reach('dagger'))[0];
     if (near) p.aim = Math.atan2(near.y - p.y, near.x - p.x);
     p.cast = .16;
-    this.knife(p.x, p.y, p.aim);
+    const fan = f.left === 1 ? this.sk('dagger', 'fan') : 0;
+    for (let i = 0; i < (fan || 1); i++) this.knife(p.x, p.y, p.aim + (fan ? (i - (fan - 1) / 2) * .2 : 0)); // 부채 단검
     if (dt) sound('dagger');
     f.wait = CONFIG.dagger.gap;
     if (!--f.left) this.flurry = null;
@@ -33,14 +34,14 @@ const SHADES = {
 
   // 표식: 스킬을 배운 뒤부터 단검에 맞으면 하나씩 쌓인다
   stamp(g, n = 1) {
-    if (this.stats.brand && g.hp > 0) g.brands = Math.min(CONFIG.brand.most, (g.brands || 0) + n);
+    if (this.stats.brand && g.hp > 0) g.brands = Math.min(this.brandMost(), (g.brands || 0) + n);
   },
   // 표식을 모두 터뜨리며 때린다. 터뜨린 수를 돌려준다
   detonate(g, damage, dir, push, k) {
     const n = g.brands || 0, { brand } = CONFIG, before = this.kills, full = n >= brand.most;
     g.brands = 0;
     if (n) {
-      damage *= 1 + n * (brand.each + this.sk('brand', 'each'));
+      damage *= 1 + this.brandWorth(n) * (brand.each + this.sk('brand', 'each'));
       this.flare('slice', g.x, g.y - 8, { r: 22 + n * 9, ink: full ? GLOW.gold : GLOW.scarlet });
       sound(full ? 'burst' : 'hit');
     }
@@ -124,6 +125,7 @@ const SHADES = {
       const full = g.brands >= CONFIG.brand.most, dots = full ? BRAND_DOTS.full : BRAND_DOTS.one, w = full ? 9 : 5;
       let top = Math.min(g.y - g.r * 2.4, g.body.y - g.body.displayHeight) - DOT * (full ? 9 : 6);
       if (ELITES.includes(g.type) || g.half) top = Math.min(top, g.y - 66 - DOT * w);
+      for (let i = CONFIG.brand.most; i < g.brands; i++) { const x = g.x + (i === CONFIG.brand.most ? -1 : 1) * DOT * 7; for (const [color, a, b, dw, dh] of BRAND_DOTS.one) pen.fillStyle(color, 1).fillRect(x + (a - 2.5) * DOT, top + (b + 2) * DOT, dw * DOT, dh * DOT); } // 깊은 표식
       const n = full ? 1 : g.brands, left = g.x - (n * (w - 1) + 1) * DOT / 2;
       for (let i = 0; i < n; i++) for (const [color, x, y, dw, dh] of dots) pen.fillStyle(color, 1).fillRect(left + (i * (w - 1) + x) * DOT, top + y * DOT, dw * DOT, dh * DOT);
     }

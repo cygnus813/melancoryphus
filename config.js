@@ -212,13 +212,14 @@ const CONFIG = {
     witch:    { name: '마녀 인형', like: 'needle', tough: 3, speed: 4.2, every: 1.2, radius: 13, taunt: 70, shoot: 260 },
     risen:    { name: '되살아난 몬스터', rate: 0.6, tough: 2, speed: 6, every: 1, radius: 14, taunt: 115 },
     skeleton: { name: '해골',      rate: 0.66, tough: 2.5,  speed: 7, every: 1,   radius: 13, taunt: 115 },
+    brute:    { name: '큰 부하',   rate: 1.5, tough: 16, speed: 6, every: 1, fan: [78, 110], radius: 24, taunt: 160 },
   },
   dart:     { type: 'magic', element: 'none', reach: 260, speed: 420, size: 9 }, // 마녀 인형과 되살아난 궁수가 쏘는 탄
 
   // 얼음 고리칼: reach까지 날아갔다가 캐릭터에게 돌아온다. 지나는 몬스터를 모두, 갈 때 한 번 올 때 한 번 때린다
   chakram:  { type: 'physical', element: 'ice', interval: 1.5, rate: 0.95, reach: 215, speed: 430, size: 17 },
   // 서리 고리: 주위 몬스터를 때리고 time초 동안 slow만큼 느리게 한다. 엘리트와 보스는 bigSlow만큼
-  frost:    { type: 'magic', element: 'ice', interval: 7, rate: 0.8, reach: 150, time: 3, slow: 0.3, bigSlow: 0.15 },
+  frost:    { type: 'magic', element: 'ice', interval: 7, rate: 0.8, reach: 150, time: 3, slow: 0.3, bigSlow: 0.15, dart: 460 },
 
   // 독병: 몬스터가 모인 곳에 던진다. 깨질 때 splash의 피해를 주고 time초 동안 독 웅덩이가 남는다. rate는 중독이 한 번에 주는 피해
   flask:    { type: 'magic', element: 'poison', interval: 2.5, rate: 0.22, splash: 0.55, reach: 300, speed: 620, size: 10, radius: 56, time: 3 },
@@ -708,6 +709,97 @@ const CONFIG = {
   // 5레벨 갈림길: 스킬이 5레벨이 되면 둘 중 하나를 고른다. 한 판 동안 바꿀 수 없다
   // 효과의 숫자는 아래 skills와 같은 방식으로 더해진다. 새 스킬에 넣으려면 여기에 두 길을 적고 skills의 다섯째 줄을 FORK로 바꾼다
   forks: {
+    recall: [
+      // past: 지나가며 주는 피해의 비율, beyond: 지나쳐 날아가는 거리, replant: 다시 박히는 수
+      { name: '지나치는 칼', past: 0.4, beyond: 190, replant: 3, text: '돌아온 칼이 반대쪽까지 날아가며 40%의 피해를 한 번 더 줍니다. 세 자루까지 그 자리에 다시 박힙니다' },
+      { name: '빠른 회수', refund: 0.3, damage: 0.15, text: '피해 15% 증가. 칼을 다섯 자루 이상 불러들이면 대시 쿨타임이 30% 줄어듭니다' },
+    ],
+    hum: [
+      // link: 두 칼이 이어지는 거리, half: 칼바람 너비의 절반
+      { name: '맞울림', link: 200, half: 18, text: '가까이 박힌 두 칼 사이를 칼바람이 이어, 그 사이의 몬스터도 벱니다' },
+      // deeper: 겹칠 때마다 더해지는 피해
+      { name: '깊은 울림', deeper: 0.15, slow: 0.2, text: '여러 칼의 울림이 겹친 곳에서 추가 피해가 25%에서 40%로 늘고, 몬스터가 20% 느려집니다' },
+    ],
+    snatch: [
+      { name: '한 바퀴', turn: 1, text: '반 바퀴 대신 한 바퀴를 돕니다' },
+      // hurl: 던지는 거리, heft: 엘리트와 보스에게 늘어나는 피해
+      { name: '관 던지기', hurl: 260, heft: 0.5, text: '대시하는 쪽으로 관을 곧게 던졌다가 끌어옵니다. 엘리트와 보스에게 50% 더 아픕니다' },
+    ],
+    bury: [
+      { name: '두 번째 장례', again: 0.5, text: '같은 자리에서 절반의 피해로 한 번 더 터집니다' },
+      // hold: 막 다 찼을 때의 세기, best: 가장 셀 때
+      { name: '눌러 담기', hold: 1.25, best: 2.5, text: '다 차도 바로 터지지 않고 다음 대시 때 터집니다. 더 담을수록 세져 2.5배까지 오릅니다' },
+    ],
+    swap: [
+      { name: '탈의 기운', aura: 4, might: 0.2, swift: 0.2, calm: 0.25, text: '바꾼 뒤 4초 동안 백정탈은 피해 20% 증가, 각시탈은 이동 속도 20% 증가, 양반탈은 받는 피해 25% 감소' },
+      { name: '한숨 돌리기', mend: 0.03, text: '탈이 바뀔 때마다 최대 체력의 3%를 회복합니다' },
+    ],
+    overlay: [
+      { name: '겹친 탈', both: 1, text: '새로 쓴 탈의 공격도 함께 크게 나갑니다' },
+      { name: '남겨 둔 탈', stay: 4, beat: 1, share: 0.5, text: '벗은 탈이 그 자리에 4초 동안 남아 1초마다 절반의 피해로 공격합니다' },
+    ],
+    needle: [
+      // hex번 맞으면 boom의 피해로 터진다
+      { name: '터지는 저주', count: 1, hex: 3, boom: 1.2, blast: 62, text: '3발을 쏩니다. 바늘에 3번 맞은 몬스터가 터지며 주위도 다칩니다' },
+      { name: '저주의 실', count: 1, thread: 0.2, threadTime: 3, text: '3발을 쏩니다. 바늘에 맞은 몬스터는 3초 동안 소환체에게 피해를 20% 더 받습니다' },
+    ],
+    doll: [
+      { name: '엉키는 실', damage: 0.25, tough: 0.3, tangle: 0.3, tangleBig: 0.15, tangleTime: 2, text: '인형이 벤 몬스터가 2초 동안 느려집니다. 피해 25%, 체력 30% 증가' },
+      { name: '원망하는 인형', tough: 0.3, damage: 0.1, grudge: 0.3, grudgeTime: 3, text: '인형을 때린 몬스터는 3초 동안 저주 바늘에 30% 더 다칩니다. 피해 10%, 체력 30% 증가' },
+    ],
+    raise: [
+      // corpse: 터지는 크기, perSecond: 1초에 터지는 수
+      { name: '시체 폭발', chance: 0.15, corpse: 58, boom: 0.9, perSecond: 2, text: '되살아날 확률 55%로 증가. 되살아난 몬스터가 사라질 때 작게 터집니다. 1초에 2번까지' },
+      // thrall초 동안 싸운다. rest: 보스전에서 다시 일어나기까지 쉬는 시간
+      { name: '큰 부하', damage: 0.3, thrall: 20, rest: 8, text: '피해 30% 증가. 쓰러뜨린 엘리트가 되살아나 20초 동안 함께 싸웁니다. 보스전에서는 마지막 엘리트가 다시 일어납니다' },
+    ],
+    reap: [
+      { name: '큰 낫질', damage: 0.3, reach: 0.15, text: '피해 30% 증가, 범위 15% 증가' },
+      // bloody: 더 쓰는 체력의 비율, later초 뒤에 scar의 피해로 다시 베인다
+      { name: '피의 검흔', bloody: 1, scar: 0.7, later: 1, text: '체력을 두 배로 쓰는 대신, 벤 자리가 1초 뒤 70%의 피해로 한 번 더 베입니다' },
+    ],
+    nova: [
+      { name: '두 번째 어둠', again: 0.5, text: '절반의 피해로 한 번 더 터집니다' },
+      // brink, wider: 체력이 0에 가까울 때 늘어나는 피해와 크기
+      { name: '벼랑 끝', brink: 1, wider: 0.3, text: '체력이 적을수록 크고 세게 터져 피해가 두 배까지 늘어납니다. 체력이 20% 아래면 체력을 쓰지 않고 터집니다' },
+    ],
+    chakram: [
+      { name: '거대 고리칼', wide: 0.8, text: '고리칼이 80% 더 커집니다' },
+      // beat초마다 loiter번 때린다. circle: 맴도는 크기(고리칼의 배)
+      { name: '맴도는 고리칼', loiter: 3, beat: 0.15, share: 0.4, circle: 1.9, text: '가장 먼 곳에서 맴돌며 40%의 피해로 3번 더 때린 뒤 돌아옵니다' },
+    ],
+    frost: [
+      // stab: 가시 하나의 피해, fly: 날아가는 거리(고리 범위의 배)
+      { name: '얼음 파편', faster: 0.25, shards: 8, stab: 0.9, fly: 1.7, text: '고리가 퍼질 때 얼음 가시 8개가 사방으로 날아갑니다. 쿨타임 25% 감소' },
+      // nip: 0.5초마다 주는 피해
+      { name: '서리 지대', faster: 0.25, zone: 4, nip: 0.12, text: '고리가 4초 동안 따라다니며 다가오는 몬스터를 느리게 하고 조금씩 다치게 합니다. 쿨타임 25% 감소' },
+    ],
+    dagger: [
+      { name: '부채 단검', fan: 5, text: '마지막 단검을 부채꼴로 5개 던져 여러 몬스터에게 표식을 남깁니다' },
+      { name: '돌아오는 단검', home: 1, damage: 0.35, text: '단검이 끝까지 날아갔다가 돌아오며 표식을 한 번 더 남깁니다. 피해 35% 증가' },
+    ],
+    brand: [
+      { name: '옮는 표식', spread: 1, text: '표식을 터뜨려 쓰러뜨리면 주위 몬스터에게 표식이 하나씩 옮아갑니다' },
+      // thin: 셋을 넘은 표식의 힘
+      { name: '깊은 표식', deep: 2, thin: 0.5, text: '표식이 5개까지 쌓입니다. 넷째와 다섯째는 절반의 힘입니다' },
+    ],
+    flask: [
+      { name: '두 병', count: 1, text: '독병을 2개 던집니다' },
+      { name: '진한 독', layers: 3, half: 0.5, longer: 1.5, text: '독이 1.5초 더 오래가고, 독병에 맞을 때마다 3번까지 겹칩니다. 둘째와 셋째는 절반의 피해입니다' },
+    ],
+    contagion: [
+      // plague: 터지는 크기, boom: 옮은 독 한 번의 몇 배인지
+      { name: '역병 폭발', plague: 62, boom: 2.2, text: '중독된 몬스터가 쓰러지면 터지며 주위에 피해를 주고 독을 옮깁니다' },
+      { name: '쇠약', damage: 0.3, weary: 0.25, wearyBig: 0.12, sap: 0.2, text: '중독된 몬스터가 25% 느려지고, 부딪혀 주는 피해도 20% 줄어듭니다. 옮은 독의 피해 30% 증가' },
+    ],
+    seed: [
+      { name: '흩뿌리기', count: 1, damage: 0.2, text: '씨앗을 하나 더 쏘고 피해 20% 증가' },
+      { name: '파고드는 씨앗', dig: 1, damage: 0.3, text: '엘리트와 보스 곁에 꽃이 4번 대신 3번 맞힐 때마다 핍니다. 피해 30% 증가' },
+    ],
+    prune: [
+      { name: '큰 가위', bite: 0.8, text: '스친 꽃이 무는 피해가 80% 늘어납니다' },
+      { name: '옮겨 심기', carry: 3, text: '대시로 스친 꽃이 3송이까지 대시가 끝난 자리로 따라옵니다' },
+    ],
     coffin: [
       { name: '무거운 관', damage: 0.7, slow: 0.3, push: 1.6, text: '관이 느려지는 대신 피해가 70% 늘고, 몬스터를 멀리 튕겨 냅니다' },
       { name: '열린 뚜껑', wraith: 1, text: '관이 지나간 자리에서 유령이 나와 가까운 몬스터에게 달려듭니다' },
@@ -859,56 +951,56 @@ const CONFIG = {
       { damage: 0.2, text: '피해 20% 증가' },
       { angle: 60,   text: '더 넓은 각도를 벱니다' },
       { cheap: 0.5,  text: '쓰는 체력이 절반으로 줄어듭니다' },
-      { damage: 0.3, reach: 0.15, text: '피해 30% 증가, 범위 15% 증가' },
+      FORK,
     ],
     needle: [
       {},
       { damage: 0.3, text: '피해 30% 증가' },
       { count: 1,    text: '2발을 쏩니다' },
       { pierce: 1, damage: 0.2, text: '몬스터 1마리를 더 꿰뚫고 피해 20% 증가' },
-      { count: 1, damage: 0.3, text: '3발을 쏘고 피해 30% 증가' },
+      FORK,
     ],
     chakram: [
       {},
       { damage: 0.2, text: '피해 20% 증가' },
       { wide: 0.35,  text: '고리칼이 35% 커집니다' },
       { damage: 0.3, text: '피해 30% 증가' },
-      { wide: 0.8,   text: '고리칼이 80% 더 커집니다' },
+      FORK,
     ],
     frost: [
       {},
       { time: 1,     text: '느려지는 시간 1초 증가' },
       { reach: 0.25, text: '범위 25% 증가' },
       { slow: 0.15,  text: '15% 더 느려집니다' },
-      { faster: 0.25, damage: 0.5, text: '쿨타임 25% 감소, 피해 50% 증가' },
+      FORK,
     ],
     dagger: [
       {},
       { damage: 0.3, text: '피해 30% 증가' },
       { wide: 0.3, reach: 0.2, text: '단검이 30% 커지고 20% 더 멀리 날아갑니다' },
       { damage: 0.3, text: '피해 30% 증가' },
-      { count: 1,    text: '세 번 연달아 던집니다' },
+      FORK,
     ],
     brand: [
       {},
       { each: 0.25,  text: '표식 하나마다 대시 피해가 125% 늘어납니다' },
       { blast: 0.5,  text: '표식 3개를 터뜨리면 주위 몬스터도 절반의 피해를 받습니다' },
       { each: 0.25,  text: '표식 하나마다 대시 피해가 150% 늘어납니다' },
-      { spread: 1,   text: '표식을 터뜨려 쓰러뜨리면 주위 몬스터에게 표식이 하나씩 옮아갑니다' },
+      FORK,
     ],
     flask: [
       {},
       { damage: 0.25, text: '피해 25% 증가' },
       { wide: 0.25,  text: '웅덩이가 25% 커집니다' },
       { damage: 0.3, text: '피해 30% 증가' },
-      { count: 1,    text: '독병을 2개 던집니다' },
+      FORK,
     ],
     contagion: [
       {},
       { targets: 1,  text: '1마리에게 더 옮습니다' },
       { damage: 0.3, text: '옮은 독의 피해 30% 증가' },
       { jump: 0.35,  text: '옮는 거리 35% 증가' },
-      { targets: 2, damage: 0.3, text: '2마리에게 더 옮고 피해 30% 증가' },
+      FORK,
     ],
     hands: [
       {},
@@ -936,7 +1028,7 @@ const CONFIG = {
       { damage: 0.25, text: '피해 25% 증가' },
       { count: 1,    text: '씨앗을 하나 더 쏩니다' },
       { damage: 0.3, text: '피해 30% 증가' },
-      { count: 1, damage: 0.2, text: '씨앗을 하나 더 쏘고 피해 20% 증가' },
+      FORK,
     ],
     flower: [
       {},
@@ -950,7 +1042,7 @@ const CONFIG = {
       { bite: 1,     text: '대시로 스친 꽃이 주위의 몬스터를 모두 뭅니다' },
       { grow: 0.2, near: 0.3, text: '꽃이 더 크게 자라고, 조금 떨어진 꽃까지 닿습니다' },
       { quick: 0.2,  text: '대시 쿨타임 20% 감소' },
-      { bite: 0.8,   text: '스친 꽃이 무는 피해가 80% 늘어납니다' },
+      FORK,
     ],
     stream: [
       {},
@@ -1006,14 +1098,14 @@ const CONFIG = {
       { damage: 0.25, text: '피해 25% 증가' },
       { wide: 0.4,  text: '돌아오는 칼이 40% 넓게 벱니다' },
       { damage: 0.3, text: '피해 30% 증가' },
-      { refund: 0.3, damage: 0.15, text: '피해 15% 증가. 칼을 다섯 자루 이상 불러들이면 대시 쿨타임이 30% 줄어듭니다' },
+      FORK,
     ],
     hum: [
       {},
       { damage: 0.3, text: '피해 30% 증가' },
       { reach: 0.2, text: '울리는 범위 20% 증가' },
       { damage: 0.35, text: '피해 35% 증가' },
-      { faster: 0.3, text: '30% 더 자주 울립니다' },
+      FORK,
     ],
     coffin: [
       {},
@@ -1027,14 +1119,14 @@ const CONFIG = {
       { damage: 0.3, text: '피해 30% 증가' },
       { quick: 0.15, text: '대시 쿨타임 15% 감소' },
       { damage: 0.35, text: '피해 35% 증가' },
-      { turn: 1,     text: '반 바퀴 대신 한 바퀴를 돕니다' },
+      FORK,
     ],
     bury: [
       {},
       { damage: 0.3, text: '피해 30% 증가' },
       { less: 4,     text: '16마리만 담아도 터집니다' },
       { blast: 0.25, damage: 0.15, text: '폭발 범위 25%, 피해 15% 증가' },
-      { again: 0.5,  text: '같은 자리에서 절반의 피해로 한 번 더 터집니다' },
+      FORK,
     ],
     mask: [
       {},
@@ -1048,35 +1140,35 @@ const CONFIG = {
       { less: 2,     text: '탈이 2마리 더 빨리 바뀝니다' },
       { rush: 0.4,   text: '탈이 바뀐 뒤 4초 동안 공격이 40% 빨라집니다' },
       { less: 2,     text: '탈이 2마리 더 빨리 바뀝니다' },
-      { mend: 0.03,  text: '탈이 바뀔 때마다 최대 체력의 3%를 회복합니다' },
+      FORK,
     ],
     overlay: [
       {},
       { damage: 0.3, text: '피해 30% 증가' },
       { wide: 0.2,   text: '20% 더 크게 나갑니다' },
       { damage: 0.35, text: '피해 35% 증가' },
-      { both: 1,     text: '새로 쓴 탈의 공격도 함께 크게 나갑니다' },
+      FORK,
     ],
     doll: [
       {},
       { count: 1,    text: '칼 인형이 2마리가 됩니다' },
       { damage: 0.25, tough: 0.3, text: '인형의 피해 25%, 체력 30% 증가' },
       { count: 1,    text: '칼 인형이 3마리가 됩니다' },
-      { push: 0.7, damage: 0.25, tough: 0.3, text: '몬스터를 더 세게 밀어내고 피해 25%, 체력 30% 증가' },
+      FORK,
     ],
     raise: [
       {},
       { chance: 0.1, text: '되살아날 확률 40%로 증가' },
       { damage: 0.25, tough: 0.3, text: '되살아난 몬스터의 피해 25%, 체력 30% 증가' },
       { count: 2,    text: '최대 8마리까지 되살아납니다' },
-      { chance: 0.15, damage: 0.3, text: '되살아날 확률 55%로 증가, 피해 30% 증가' },
+      FORK,
     ],
     nova: [
       {},
       { damage: 0.25, text: '피해 25% 증가' },
       { reach: 0.2,   text: '범위 20% 증가' },
       { faster: 0.2,  text: '쿨타임 20% 감소' },
-      { again: 0.5,   text: '절반의 피해로 한 번 더 터집니다' },
+      FORK,
     ],
     bolt: [
       {},

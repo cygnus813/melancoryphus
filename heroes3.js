@@ -241,7 +241,7 @@ const HEROES3 = {
   },
   // 엘리트와 보스는 씨앗에 여러 번 맞으면 곁에 꽃이 핀다
   seedHit(g) {
-    if (!g.big || g.hp <= 0 || (g.sown = (g.sown || 0) + 1) < CONFIG.seed.tough) return;
+    if (!g.big || g.hp <= 0 || (g.sown = (g.sown || 0) + 1) < CONFIG.seed.tough - this.sk('seed', 'dig')) return;
     g.sown = 0;
     const q = spot(g.x, g.y, Math.atan2(this.player.y - g.y, this.player.x - g.x) + (noise(this.time_, 3) - .5) * 1.6, g.r + 34);
     this.bloom(q.x, q.y);
@@ -269,10 +269,12 @@ const HEROES3 = {
   },
   gardening(dt) {
     const p = this.player, { flower, prune, dash } = CONFIG;
+    this.replant();
     // 가지치기: 대시로 지난 꽃
     if (p.dash && this.stats.prune) for (const f of this.garden) {
       if ((p.dash.cut ||= new Set()).has(f) || !inside(f, p.x, p.y, prune.near * (1 + this.sk('prune', 'near')))) continue;
       p.dash.cut.add(f);
+      this.uproot(f);
       this.feed(f, prune.grow + this.sk('prune', 'grow'));
       this.flare('petals', f.x, f.y, { r: 46, ink: this.inkOf('flower') });
       sound('prune');

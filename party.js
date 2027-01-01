@@ -11,7 +11,7 @@ const PARTY = {
   rate: 15,              // 1초에 보내는 횟수
   direct: 7,             // 바로 잇기를 기다리는 시간(초). 지나면 중계로 잇는다
   lost: 15,              // 이만큼(초) 소식이 없으면 나간 것으로 본다
-  version: 8,            // 두 사람의 판이 다르면 잇지 않는다
+  version: 9,            // 두 사람의 판이 다르면 잇지 않는다
 };
 
 const Party = (() => {
@@ -444,7 +444,7 @@ const Party = (() => {
       const dx = g.x - p.x, dy = g.y - p.y, d = Math.hypot(dx, dy) || .01, touch = PLAYER_R + g.r - 3;
       if (d < touch + 5 && !g.z && !s.down && !(s.immune && g.big)) {
         if (g.big && g.state !== 'rush' && d < touch) { p.x = clamp(g.x - dx / d * touch, PLAYER_R, arena.width - PLAYER_R); p.y = clamp(g.y - dy / d * touch, PLAYER_R, arena.height - PLAYER_R); }
-        if (!p.hurt && !s.immune && !s.result && !(g.iced && !g.big) && !(g.swept > s.time_)) s.bitten(g, () => s.playerHit(g.state === 'rush' ? CONFIG[g.type].rush.damage : g.strength));
+        if (!p.hurt && !s.immune && !s.result && !(g.iced && !g.big) && !(g.swept > s.time_)) s.bitten(g, () => s.playerHit((g.state === 'rush' ? CONFIG[g.type].rush.damage : g.strength) * s.sapped(g)));
       }
       s.bumpMinions(g);
       mark(g);

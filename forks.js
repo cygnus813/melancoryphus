@@ -6,6 +6,7 @@ TRAILS.fused = ['flame', 17, 'magic'];
 
 const FORKED = {
   readyForks() { // 판을 새로 시작할 때
+    this.readyForks3();
     this.pops = [];       // 곧 터질 자리: 연쇄 폭발, 폭발 실드, 벼락
     this.cinders = [];    // 불의 길
     this.clouds = [];     // 번개 구름
@@ -14,11 +15,12 @@ const FORKED = {
     this.parry = [];      // 수호 정령마다 다시 막을 수 있는 시간
   },
   tendForks(dt) {
-    if (this.result) { this.cinders = []; this.clouds = []; this.pops = []; return; }
+    if (this.result) { this.tendForks3(dt); this.cinders = []; this.clouds = []; this.pops = []; return; }
     this.popping(dt);
     this.searing(dt);
     this.clouding(dt);
     this.warding();
+    this.tendForks3(dt);
   },
 
   // 잠깐 뒤에 터진다. 몬스터를 훑는 도중에 다른 몬스터가 사라지지 않게 미뤄 둔다
@@ -28,10 +30,10 @@ const FORKED = {
     const now = this.pops.filter(o => o.left <= 0);
     if (!now.length) return;
     this.pops = this.pops.filter(o => o.left > 0);
-    for (const { x, y, r, k, damage, push, art } of now) {
+    for (const { x, y, r, k, damage, push, art, after } of now) {
       const before = this.kills;
       art();
-      for (const g of this.within(x, y, r)) { if (this.result) return; this.strike(g, damage, Math.atan2(g.y - y, g.x - x), push, k); }
+      for (const g of this.within(x, y, r)) { if (this.result) return; this.strike(g, damage, Math.atan2(g.y - y, g.x - x), push, k); if (after && g.hp > 0) after(g); }
       this.countSweep(before);
     }
   },
@@ -196,6 +198,7 @@ const FORKED = {
   // 그리기. 웅덩이와 같은 층(floor)은 떨어진 물건보다 아래라 경험치가 가려지지 않는다
   drawForks() {
     this.drawSoft(); // 군터 (forks2.js)
+    this.drawForks3(); // 나머지 (forks3.js)
     const t = this.time_, floor = this.floor, pen = this.arc, fire = this.tone(GLOW.fire), bolt = this.tone(GLOW.electric), wind = this.tone(GLOW.wind);
     for (const c of this.cinders) {
       const s = Math.min(1, c.age * 6, c.left * 2), beat = Math.floor(t * 10) + c.seed;

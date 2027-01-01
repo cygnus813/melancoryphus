@@ -46,7 +46,7 @@ const GRAVES = {
   callBlades() {
     if (!this.stats.recall || !this.blades.length) return;
     const p = this.player, c = CONFIG.recall, n = this.blades.length;
-    this.comeback += n;
+    this.comeback += n; this.replants = this.sk('recall', 'replant');
     sound('recall');
     this.flare('gather', p.x, p.y, { on: p, r: 54, ink: this.inkOf('recall') });
     for (const b of this.blades.splice(0)) {
@@ -76,7 +76,7 @@ const GRAVES = {
       }
       if (d > step + 12) continue;
       this.flights.splice(this.flights.indexOf(f), 1);
-      if (this.perk('ring')) { this.ringed.push({ left: this.perk('ring') }); if (this.ringed.length > this.mostBlades()) this.ringed.shift(); }
+      if (!this.passOn(f) && this.perk('ring')) { this.ringed.push({ left: this.perk('ring') }); if (this.ringed.length > this.mostBlades()) this.ringed.shift(); }
     }
     this.countSweep(before);
     if (!this.comeback || this.flights.some(f => !f.ult)) return;
@@ -90,12 +90,14 @@ const GRAVES = {
   /* ---------- 칼의 울림 ---------- */
   // 박힌 칼마다 둘레를 벤다. 여러 자루가 겹치면 한 번에 more씩 더 다친다
   humAll() {
-    const r = this.humSize(), hit = new Map(), c = CONFIG.hum;
+    const r = this.humSize(), hit = new Map(), c = CONFIG.hum, pairs = this.bladePairs(), slow = this.sk('hum', 'slow');
     for (const b of this.blades) for (const g of this.within(b.x, b.y, r)) hit.set(g, (hit.get(g) || 0) + 1);
+    for (const [a, b] of pairs) for (const g of this.goblins) if (!g.z && g.hp > 0 && offLine(g, a, b) < this.sk('hum', 'half') + g.r) hit.set(g, (hit.get(g) || 0) + 1);
     if (!hit.size) return false;
+    for (const [a, b] of pairs) this.flare('chord', a.x, a.y, { to: { x: b.x, y: b.y }, ink: this.inkOf('hum') });
     for (const b of this.blades) this.flare('ripple', b.x, b.y, { r, ink: this.inkOf('hum') });
     const damage = this.damage('hum');
-    for (const [g, n] of hit) { this.strike(g, damage * (1 + c.more * Math.min(n - 1, c.stack)), 0, 0, 'hum'); if (this.result) return true; }
+    for (const [g, n] of hit) { this.strike(g, damage * (1 + (c.more + this.sk('hum', 'deeper')) * Math.min(n - 1, c.stack)), 0, 0, 'hum'); if (slow && n > 1 && g.hp > 0) this.drag(g, g.big ? slow / 2 : slow, 1.3); if (this.result) return true; }
     return true;
   },
 

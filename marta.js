@@ -48,9 +48,11 @@ const MARTA = {
   whip(q, angle, rate, k) { q.spin = angle; q.rate = rate * (this.sk('coffin', 'slow') ? 1 - this.sk('coffin', 'slow') * .5 : 1); q.k = k; if (Math.abs(q.w) > .5) q.turn = Math.sign(q.w); q.hit.clear(); },
   // 대시로 잡아채기: 관이 크게 반 바퀴 돈다
   snatchBox(d) {
-    if (this.work !== 'undertaker' || !this.stats.snatch) return;
-    const back = Math.atan2(-d.y, -d.x);
-    for (const q of this.caskets) { const off = Phaser.Math.Angle.Wrap(back - q.th); if (Math.abs(off) > .4) { q.w = 0; q.turn = Math.sign(off); } this.whip(q, Math.PI * (1 + this.sk('snatch', 'turn')), CONFIG.snatch.spin, 'snatch'); }
+    if (this.work !== 'undertaker') return;
+    if (!this.stats.snatch) { const lid = this.stuffed(); if (lid) this.openLid(lid); return; }
+    const back = Math.atan2(-d.y, -d.x), hurl = this.sk('snatch', 'hurl'), lid = this.stuffed();
+    if (hurl) { this.flingBox(this.caskets[0], back + Math.PI); this.caskets[0].fling.lid = lid; } else if (lid) this.openLid(lid);
+    for (const q of hurl ? this.caskets.slice(1) : this.caskets) { const off = Phaser.Math.Angle.Wrap(back - q.th); if (Math.abs(off) > .4) { q.w = 0; q.turn = Math.sign(off); } this.whip(q, Math.PI * (1 + this.sk('snatch', 'turn')), CONFIG.snatch.spin, 'snatch'); }
     sound('snatch');
   },
   haul(dt) {
@@ -62,13 +64,14 @@ const MARTA = {
     let calm = true;
     for (const q of this.caskets) {
       const old = { x: q.x, y: q.y }, big = q.spin > 0 ? q.k === 'snatch' ? 1.35 : 1.12 : 1;
-      if (q.spin > 0) { const step = Math.min(q.spin, q.rate * this.pace() * dt); q.th += q.turn * step; q.spin -= step; q.w = q.turn * q.rate * .55; }
+      if (q.fling) { this.flying(q, dt); if (this.result) return; }
+      else if (q.spin > 0) { const step = Math.min(q.spin, q.rate * this.pace() * dt); q.th += q.turn * step; q.spin -= step; q.w = q.turn * q.rate * .55; }
       else {
         const off = Phaser.Math.Angle.Wrap(this.haulTo + (q.i ? .5 : 0) - q.th);
         q.w += ((moving ? c.pull * pace * off : 0) - (moving ? c.drag : 4) * q.w) * dt;
         q.th += q.w * dt;
       }
-      q.r += (this.chain(q.i) * big - q.r) * Math.min(1, 9 * dt);
+      if (!q.fling) q.r += (this.chain(q.i) * big - q.r) * Math.min(1, 9 * dt);
       q.x = p.x + Math.cos(q.th) * q.r; q.y = p.y + 8 + Math.sin(q.th) * q.r;
       const speed = Math.hypot(q.x - old.x, q.y - old.y) / dt;
       q.quick += (speed - q.quick) * Math.min(1, 20 * dt);
@@ -83,16 +86,16 @@ const MARTA = {
     this.flyWraiths(dt);
     if (this.result) return;
     for (const v of this.reburst.splice(0)) { if ((v.in -= dt) > 0) { this.reburst.push(v); continue; } this.buryBlast(v.x, v.y, v.rate); if (this.result) return; }
-    if (this.stats.bury && this.load >= this.loadNeed()) this.openLid();
+    if (this.stats.bury && !this.sk('bury', 'hold') && this.load >= this.loadNeed()) this.openLid();
   },
   // 관이 지나간 자리의 몬스터를 친다. 빠를수록 세다
   bump(q, old) {
-    const c = CONFIG.coffin, k = q.spin > 0 && q.k === 'snatch' ? 'snatch' : 'coffin', size = c.size * this.casketSize(), force = clamp(q.quick / c.fast, c.least, c.top), damage = this.damage(k) * force, t = this.time_;
+    const c = CONFIG.coffin, k = q.fling || q.spin > 0 && q.k === 'snatch' ? 'snatch' : 'coffin', size = c.size * this.casketSize(), force = clamp(q.quick / c.fast, c.least, c.top), damage = this.damage(k) * force, t = this.time_;
     if (q.hit.size > 80) q.hit.clear();
     for (const g of [...this.goblins]) {
       if (g.z || g.hp <= 0 || q.hit.get(g) > t || Math.abs(g.x - q.x) > 200 || offLine(g, old, q) > size + g.r) continue;
       q.hit.set(g, t + c.gap);
-      this.strike(g, damage, Math.atan2(g.y - this.player.y, g.x - this.player.x), (.3 + .5 * force) * (1 + this.sk('coffin', 'push')), k);
+      this.strike(g, damage * (q.fling && g.big ? 1 + this.sk('snatch', 'heft') : 1), Math.atan2(g.y - this.player.y, g.x - this.player.x), (.3 + .5 * force) * (1 + this.sk('coffin', 'push')), k);
       if (force > .9) this.shake = Math.max(this.shake, 4);
       if (this.result) return;
     }
@@ -119,10 +122,10 @@ const MARTA = {
   mourn(g) { if (this.work === 'undertaker' && this.stats.bury && ['coffin', 'snatch', 'wraith'].includes(this.lastBlow)) this.load += g.big ? 5 : 1; },
   // 보스에게 준 피해로도 찬다
   mournBoss(g, real, k) { if (this.work === 'undertaker' && this.stats.bury && k !== 'bury' && this.bossMax && BOSSES.includes(g.type)) this.load += real / this.bossMax * 100 * CONFIG.bury.boss; },
-  openLid() {
+  openLid(rate = 1) {
     const [q] = this.caskets;
     this.load = 0; this.lid = .5;
-    this.buryBlast(q.x, q.y, 1);
+    this.buryBlast(q.x, q.y, rate);
     if (!this.result && this.sk('bury', 'again')) this.reburst.push({ in: .5, x: q.x, y: q.y, rate: this.sk('bury', 'again') });
   },
   buryBlast(x, y, rate) {

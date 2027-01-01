@@ -345,7 +345,7 @@ class Arena extends Phaser.Scene {
     this.veil = Math.max(this.veil, Math.min(cap, this.veil + n - got));
     return got;
   }
-  moveSpeed() { return this.stats.speed * CONFIG.speedPerPoint * (1 + this.perk('speed')) * (1 + this.boon('speedUp')) * this.wading(); }
+  moveSpeed() { return this.stats.speed * CONFIG.speedPerPoint * (1 + this.perk('speed')) * (1 + this.boon('speedUp')) * this.wading() * (1 + (this.aura ? this.auraOf(1) : 0)); }
   // 이 유형의 스킬을 하나라도 배웠는지 (힘과 마력 카드가 쓸모 있는지)
   uses(type) { return this.char.skills.some(k => this.stats[k] && CONFIG[k].type === type); }
   // 전직 조건의 진행도. 한 번 채우면 그대로 유지된다
@@ -471,6 +471,7 @@ class Arena extends Phaser.Scene {
     this.burst(x, y - 14, ink[2], 30);
     this.shake = 8;
     hud(this);
+    if (this.perk('undead') && this.stats.raise === CONFIG.skills.raise.length && !this.forks.raise) { this.choices = forkKeys('raise'); showCards(this); } // 소환이 5레벨이었으면 부활의 갈림길을 바로 고른다
     if (this.perk('merge') && this.stats.orbs === CONFIG.skills.orbs.length) { this.choices = forkKeys('orbs'); showCards(this); } // 원소탄이 5레벨에서 시작하면 바로 고른다
   }
 
@@ -714,7 +715,7 @@ class Arena extends Phaser.Scene {
           p.x = clamp(g.x - dx / d * touch, PLAYER_R, arena.width - PLAYER_R);
           p.y = clamp(g.y - dy / d * touch, PLAYER_R, arena.height - PLAYER_R);
         } else if (!g.big) { g.x = p.x + dx / d * touch; g.y = p.y + dy / d * touch; }
-        if (!p.hurt && !this.immune && !this.result && !(g.iced && !g.big) && !(g.swept > this.time_)) this.bitten(g, () => this.playerHit(g.state === 'rush' ? CONFIG[g.type].rush.damage : g.strength));
+        if (!p.hurt && !this.immune && !this.result && !(g.iced && !g.big) && !(g.swept > this.time_)) this.bitten(g, () => this.playerHit((g.state === 'rush' ? CONFIG[g.type].rush.damage : g.strength) * this.sapped(g)));
       }
       this.bumpMinions(g);
       if (g.fixed) Object.assign(g, g.fixed); // 포탑은 밀려나지 않는다
@@ -974,7 +975,7 @@ class Arena extends Phaser.Scene {
       this.flare('hit', p.x, p.y - 12, { ink: GLOW.guard, big: true });
       return;
     }
-    const damage = Math.max(1, Math.round(power * this.hard.damage * (this.sheltered ? this.boon('guard') : 1) * (1 - this.perk('sturdy')) * (this.aegis > 0 ? 1 - this.perk('aegisCut') : 1) - this.stats.defense));
+    const damage = Math.max(1, Math.round(power * this.hard.damage * (this.sheltered ? this.boon('guard') : 1) * (1 - this.perk('sturdy')) * (this.aegis > 0 ? 1 - this.perk('aegisCut') : 1) * (1 - (this.aura ? this.auraOf(2) : 0)) - this.stats.defense));
     if (this.ward > 0) { // 실드가 있으면 피해가 얼마든 한 번 막는다
       this.ward--;
       p.hurt = CONFIG.player.hitCooldown;
@@ -1043,11 +1044,12 @@ class Arena extends Phaser.Scene {
     p.aim = Math.atan2(near.y - p.y, near.x - p.x);
     if (wave) this.launch('surge', p.x, p.y, p.aim, Infinity);
     if (this.sk(k, 'every') && ++this.cuts % this.sk(k, 'every') === 0) this.edge(k);
-    if (CONFIG[k].cost) this.pay(CONFIG[k].cost * (1 - this.sk(k, 'cheap')));
+    if (CONFIG[k].cost) this.pay(CONFIG[k].cost * (1 - this.sk(k, 'cheap')) * (1 + this.sk(k, 'bloody')));
     this.swing = { k, age: 0, side: this.lastSide === 1 ? -1 : 1 };
     this.lastSide = this.swing.side;
     this.flare('slash', p.x, p.y, { on: p, a: p.aim, r: this.reach(k), half: this.slashHalf(k), side: this.swing.side, back: !!this.sk(k, 'back'), ink: this.inkOf(k) });
     const damage = this.damage(k), half = this.slashHalf(k), back = this.sk(k, 'back'), before = this.kills;
+    if (this.sk(k, 'scar')) this.scar(half, this.swing.side);
     for (const g of targets) {
       const dx = g.x - p.x, dy = g.y - p.y, d = Math.hypot(dx, dy) || 1;
       const off = Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - p.aim)), edge = half + Math.asin(Math.min(1, g.r / d));
@@ -1070,14 +1072,14 @@ class Arena extends Phaser.Scene {
 
   // 그림자 폭발: 체력을 써서 주위를 터뜨린다. 레벨 5의 두 번째 폭발은 약하고 체력을 쓰지 않는다
   shadowBurst(rate) {
-    const p = this.player, { nova, feel } = CONFIG, reach = this.reach('nova'), targets = this.nearest(reach);
+    const p = this.player, { nova, feel } = CONFIG, edge = this.atBrink(), free = edge && p.hp <= p.maxHp * nova.spare, reach = this.reach('nova') * (1 + edge * this.sk('nova', 'wider')), targets = this.nearest(reach);
     if (rate === 1) {
-      if (p.hp <= p.maxHp * nova.spare || (targets.length < nova.crowd && !targets.some(g => g.big))) return false;
-      this.number(p.x, p.y - 46, `-${this.pay(nova.cost * (1 - this.sk('nova', 'cheap')))}`, '#c39dff');
+      if ((p.hp <= p.maxHp * nova.spare && !free) || (targets.length < nova.crowd && !targets.some(g => g.big))) return false;
+      if (!free) this.number(p.x, p.y - 46, `-${this.pay(nova.cost * (1 - this.sk('nova', 'cheap')))}`, '#c39dff');
       if (this.sk('nova', 'again')) this.novaAgain = .45;
     } else sound('nova');
     p.cast = .25;
-    const damage = this.damage('nova') * rate, before = this.kills;
+    const damage = this.damage('nova') * rate * (1 + edge * this.sk('nova', 'brink')), before = this.kills;
     for (const g of targets) this.strike(g, damage, Math.atan2(g.y - p.y, g.x - p.x), 1.4, 'nova');
     this.countSweep(before);
     this.flare('sigil', p.x, p.y, { r: reach, ink: this.inkOf('nova'), points: 7 });
@@ -1188,6 +1190,7 @@ class Arena extends Phaser.Scene {
     const weak = g.hp < g.maxHp * this.perk('finish'); // 사신: 체력이 적은 큰 몬스터에게 더 큰 피해
     if (weak && g.big) damage *= 1 + this.perk('finishBig');
     if (g.iced) damage *= 1 + this.perk('shatter');
+    damage *= this.cursed(g, k); // 갈림길 (forks3.js)
     if (g.softTill > this.time_) damage *= 1 + this.sk('hammer', 'soften'); // 군터: 쇠 무르기
     sound('hit');
     const real = Math.min(damage, Math.max(0, g.hp));
@@ -1227,7 +1230,7 @@ class Arena extends Phaser.Scene {
 
   // 이동 속도에 곱하는 값. 감전, 서리, 빙결 중 가장 센 것만 적용한다
   slowed(g) {
-    return this.hype(g) * (1 - Math.max(g.numbLeft && g.big ? CONFIG.numb.slow : 0, g.chillLeft ? g.chill : 0, g.iced ? this.perk('iceSlow') : 0));
+    return this.hype(g) * (1 - Math.max(g.numbLeft && g.big ? CONFIG.numb.slow : 0, g.chillLeft ? g.chill : 0, this.weary(g), g.iced ? this.perk('iceSlow') : 0));
   }
 
   // 얼음 고리칼을 던진다. 칼날 무희는 두 번째 고리칼을 다른 쪽의 몬스터에게 던진다
@@ -1252,6 +1255,7 @@ class Arena extends Phaser.Scene {
       b.x += Math.cos(b.a) * step; b.y += Math.sin(b.a) * step;
       if ((b.left -= step) <= 0) b.hit.clear();
     } else {
+      if (this.loiter(b, dt)) return true;
       const d = Math.hypot(p.x - b.x, p.y - b.y), back = step * 1.2;
       if (d < PLAYER_R + back) { b.o.destroy(); return false; }
       b.back = true;
@@ -1307,6 +1311,7 @@ class Arena extends Phaser.Scene {
       g.chill = g.big ? frost.bigSlow + this.sk('frost', 'slow') / 2 : frost.slow + this.sk('frost', 'slow');
       this.strike(g, damage, Math.atan2(g.y - p.y, g.x - p.x), .5, 'frost');
     }
+    this.burstIce();
     this.flare('crystals', p.x, p.y, { r: reach, ink: this.tone(GLOW.ice) });
     this.burst(p.x, p.y - 10, 0xc8f0ff, 16);
     return true;
@@ -1522,12 +1527,14 @@ class Arena extends Phaser.Scene {
         this.orbAs = null;
         if (b.k === 'bolt' && !b.chip && b.hit.size === 1 && this.sk('bolt', 'split')) this.chips.push({ x: b.x, y: b.y, a: b.a, g });
         if (b.k === 'dagger') this.stamp(g);
+        if (b.k === 'needle') this.needled(g);
         if (b.k === 'seed') this.seedHit(g);
         if (b.k === 'bolt') this.burst(b.x, b.y - 10, this.tone(GLOW.magic)[1], 5);
         if (this.kills > before && ++b.kills === 2) this.sweeps++;
         if (this.result) break;
       }
-      if (b.hit.size > b.pierce || b.life <= 0) { b.o.destroy(); if (b.k === 'blade') this.plant(b); return false; } // 오르반의 칼은 그 자리에 박힌다
+      if ((b.homing || b.life <= 0) && this.knifeHome(b, dt)) { b.o.setPosition(b.x, b.y - 10); return true; } // 돌아오는 단검
+      if (b.homing || b.hit.size > b.pierce || b.life <= 0) { b.o.destroy(); if (b.k === 'blade') this.plant(b); return false; } // 오르반의 칼은 그 자리에 박힌다
       b.o.setPosition(b.x, b.y - 10);
       return true;
     });
@@ -1857,7 +1864,7 @@ class Arena extends Phaser.Scene {
   }
 }
 
-Object.assign(Arena.prototype, SUMMONS, FOES, FX, BREWS, SHADES, HEROES3, GUNTER, GRAVES, MARTA, DALLAE, FORKED, FORKED2, RIVAL, ORC_FOES, REALM, FROST_FOES, BLOOD_FOES, EVE, DUO);
+Object.assign(Arena.prototype, SUMMONS, FOES, FX, BREWS, SHADES, HEROES3, GUNTER, GRAVES, MARTA, DALLAE, FORKED, FORKED2, FORKED3, RIVAL, ORC_FOES, REALM, FROST_FOES, BLOOD_FOES, EVE, DUO);
 Object.defineProperties(Arena.prototype, Object.getOwnPropertyDescriptors(ULTS)); // get이 있어 그대로 옮긴다
 
 const ACT = Object.fromEntries(['hob', 'lord', 'archer', 'wizard', 'goblinKing', 'spike', 'king', 'undead', 'ghost', 'ghoul', 'knight', 'toad', 'abyss', 'keeper', 'banshee', 'echo', 'boneKing', 'berserk', 'drummer', 'boar', 'twinShield', 'twinAxe', 'chief', 'flake', 'giant', 'hexer', 'yeti', 'serpent', 'queen', 'bat', 'maid', 'vknight', 'gargoyle', 'greatBat', 'bishop', 'vcount', 'nightling', 'goblinFire', 'masker', 'dokkaebi', 'totem', 'gloomling', 'exorcist', 'starling', 'moonGuard', 'moonStag', 'moonSpider', 'sunPriest', 'moonPriest', 'turret', 'golemR', 'golemBomb', 'golemBlink', ...RULE.elites.types, ...RULE.bosses.types].map(k => [k, Arena.prototype[k + 'Act']]));
@@ -2144,6 +2151,7 @@ function showCards(s) {
     $(`card-${i}-text`).textContent = c.skill && level ? CONFIG.skills[key][level].text + (CONFIG.skills[key][level].fork ? `: ${CONFIG.forks[key].map(f => f.name).join(', ')}` : '') + (CONFIG.jobs[s.work].peak && level + 1 === CONFIG.skills[key].length ? `. 마지막 레벨이라 이 스킬 피해 +${percent(CONFIG.jobs[s.work].peak)}` : '') : c.text(s) + (c.job && s.grown >= CONFIG.growth.ultAt && CONFIG.ultimates[key] ? `. 궁극기 ${CONFIG.ultimates[key].name}` : '')
       + (c.job && CONFIG.promotions[key].merge && s.char.skills.slice(0, 2).some(k => s.forks[k]) ? '. 두 스킬에서 고른 5레벨 효과는 사라집니다' : '')
       + (c.skill && !level && s.char.learn.length > 1 && CONFIG.promotions[s.char.promotions.find(j => CONFIG.promotions[j].path === key)]?.drop ? '. 정령술사로 전직하면 활 스킬은 쓰지 않습니다' : '')
+      + (c.job && CONFIG.promotions[key].undead && s.forks.doll ? '. 소환에서 고른 5레벨 효과는 부활의 두 길로 바뀝니다' : '')
       + (c.job && CONFIG.promotions[key].drop?.some(k => s.forks[k]) ? '. 활쏘기에서 고른 5레벨 효과는 사라집니다' : '');
     $(`card-${i}-change`).textContent = turn ? CARDS[c.fork].name : c.job ? '전직' : c.skill ? (level ? `레벨 ${level} → ${level + 1}` : '새 스킬') : `${c.show(c.now(s))} → ${c.show(c.now(s) + s.gain(key))}`;
     $(`card-${i}-count`).textContent = turn ? `${kind(s, c.fork)} 스킬` : c.job ? '한 판에 한 번' : c.skill ? `${kind(s, key)} 스킬` : times > max ? '스탯, 추가 강화' : `스탯, ${max}번 중 ${times}번째`;

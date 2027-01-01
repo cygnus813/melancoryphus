@@ -80,6 +80,7 @@ const DALLAE = {
     this.burst(p.x, p.y - 20, ink[2], 10);
     sound('swap');
     if (this.sk('swap', 'mend')) { const n = this.mend(Math.max(1, Math.round(p.maxHp * this.sk('swap', 'mend')))); if (n) this.number(p.x, p.y - 50, `+${n}`, '#7dea8c'); }
+    this.maskLeft(was);
     if (!this.stats.overlay) return;
     // 덧쓰기: 앞 탈의 공격이 크게 한 번 더 나간다
     const o = { k: 'overlay', size: CONFIG.overlay.size * (1 + this.sk('overlay', 'wide')) };

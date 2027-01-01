@@ -57,7 +57,7 @@ const BREWS = {
     if (kind === 'poison' && !ult) this.spill('poison', x, y, r, flask.time);
     for (const g of this.within(x, y, r)) {
       if (this.result) return;
-      if (kind === 'poison') this.infect(g, this.damage('flask'), this.sickFor());
+      if (kind === 'poison') { this.infect(g, this.damage('flask'), this.sickFor()); this.thicken(g); }
       if (kind === 'fire') this.ignite(g, 'fireBrew', this.damage('fireBrew', fireBrew.burnRate) * better, fireBrew.burn);
       if (kind === 'ice') { g.chillLeft = Math.max(g.chillLeft || 0, iceBrew.time); g.chill = g.big ? iceBrew.bigSlow : iceBrew.slow; }
       const dir = Math.atan2(g.y - y, g.x - x);
@@ -76,7 +76,7 @@ const BREWS = {
   },
 
   // 중독: every초마다 피해를 받는다. 겹치지 않고 더 센 쪽, 더 긴 쪽이 남는다
-  sickFor() { return CONFIG.venom.time + this.perk('linger'); },
+  sickFor() { return CONFIG.venom.time + this.perk('linger') + this.sk('flask', 'longer'); },
   infect(g, damage, time) {
     const v = g.venom;
     if (v) { v.damage = Math.max(v.damage, damage); v.left = Math.max(v.left, time); }
@@ -97,13 +97,14 @@ const BREWS = {
       const v = g.venom;
       if (!v || g.hp <= 0) continue;
       v.left -= dt; v.tick -= dt;
-      if (v.tick <= 0 && !g.z) { v.tick += venom.every; this.strike(g, v.damage, 0, 0, 'venom'); if (this.result) return; }
+      if (v.tick <= 0 && !g.z) { v.tick += venom.every; this.strike(g, v.damage * this.venomRate(v), 0, 0, 'venom'); if (this.result) return; }
       if (v.left <= 0) g.venom = null;
     }
   },
   // 전염: 중독된 몬스터가 쓰러지면 가까운 몬스터에게 독이 옮는다
   spreadFrom(g) {
     if (!g.venom || !this.stats.contagion || this.result) return;
+    this.plagueBurst(g);
     const { targets, jump } = CONFIG.contagion, reach = jump * this.reachRate() * (1 + this.sk('contagion', 'jump')) * (1 + this.perk('farther'));
     const prey = this.goblins.filter(o => !o.venom && !o.z && o.hp > 0 && inside(o, g.x, g.y, reach + o.r)).map(o => [Math.hypot(o.x - g.x, o.y - g.y), o]).sort((a, b) => a[0] - b[0]).slice(0, targets + this.sk('contagion', 'targets') + this.perk('more'));
     if (!prey.length) return;

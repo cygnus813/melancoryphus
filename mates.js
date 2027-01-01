@@ -17,6 +17,11 @@ const MATE = {
     ringed: [s => s.ringed, ['left']],
     garden: [s => s.garden, ['x', 'y', 'left', 'age', 'size', 'wait', 'snap', 'fed', 'seed', 'tx', 'ty'], f => ({ ...f, tx: f.to?.x, ty: f.to?.y })],
     waves: [s => s.waves, ['x', 'y', 'a', 'gone', 'far', 'half', 'speed', 'age', 'home']],
+    passes: [s => s.passes, ['x', 'y', 'a', 'left']],
+    castoffs: [s => s.castoffs, ['i', 'x', 'y', 'left', 'age']],
+    icicles: [s => s.icicles, ['x', 'y', 'a', 'left']],
+    rimes_: [s => s.rimes_, ['x', 'y', 'r', 'left', 'age']],
+    scars: [s => s.scars, ['x', 'y', 'a', 'half', 'r', 'left']],
     relics: [s => s.relics, ['x', 'y', 'left', 'age']],
     waters: [s => s.waters, ['x', 'y', 'a', 'len', 'half', 'left', 'age']],
     tendrils: [s => s.tendrils, ['x', 'y', 'r', 'in', 'age'], q => ({ ...q, r: q.g.r })],
@@ -25,7 +30,7 @@ const MATE = {
   },
   most: 48,
   // 몬스터마다 내가 남긴 표시
-  marks: { brands: g => g.brands, dust: g => g.dust?.n, wet: g => g.wet?.n, jolts: g => g.jolts, nailed: (g, t) => g.nailed > t, halted: (g, t) => g.halted > t, softTill: (g, t) => g.softTill > t, burn: g => !!g.burn, venom: g => !!g.venom },
+  marks: { brands: g => g.brands, dust: g => g.dust?.n, wet: g => g.wet?.n, jolts: g => g.jolts, nailed: (g, t) => g.nailed > t, halted: (g, t) => g.halted > t, softTill: (g, t) => g.softTill > t, burn: g => !!g.burn, venom: g => !!g.venom, hexed: g => g.hexed, threadTill: (g, t) => g.threadTill > t, grudged: (g, t) => g.grudged > t },
 };
 
 // 궁극기가 기억하는 것에서 보낼 수 있는 것만: 숫자, 자리, 그 목록. 몬스터는 자리만 보낸다
@@ -92,8 +97,8 @@ const MateSight = {
     if (kit.clock) { const [long, short, third, wind] = kit.clock; Object.assign(g.clock, { long, short, third, wind }); }
     g.parry = (kit.parry || []).map(v => v + s.time_); g.activeIn = kit.tired || 0;
     g.aegis = kit.ward === 3 ? 1 : 0; g.ward = kit.ward === 1 || kit.ward === 2 ? kit.ward : 0;
-    const names = Object.keys(MATE.marks), num = { brands: 1, jolts: 1 };
-    g.marked = (kit.marks || []).map(([id, ...row]) => ({ id, more: Object.fromEntries(names.map((k, i) => [k, num[k] ? row[i] : ['nailed', 'halted', 'softTill'].includes(k) ? row[i] ? s.time_ + .5 : 0 : row[i] ? { n: row[i] } : null])) }));
+    const names = Object.keys(MATE.marks), num = { brands: 1, jolts: 1, hexed: 1 };
+    g.marked = (kit.marks || []).map(([id, ...row]) => ({ id, more: Object.fromEntries(names.map((k, i) => [k, num[k] ? row[i] : ['nailed', 'halted', 'softTill', 'threadTill', 'grudged'].includes(k) ? row[i] ? s.time_ + .5 : 0 : row[i] ? { n: row[i] } : null])) }));
     const c = CONFIG.ultimates[kit.ult?.job];
     g.ult = c && kit.ult.job === g.job ? { ...kit.ult, c, id: 'ult-' + g.job } : null;
     g.fresh = 0;
@@ -111,7 +116,7 @@ const MateSight = {
     if ((g.fresh = (g.fresh || 0) + dt) > 1.5) this.read(s, m, {}); // 소식이 끊기면 지운다
     Object.assign(p, { x: m.x, y: m.y, look: m.look, body: m.body, sword: m.sword, fall: m.down ? 1 : 0, flip: !!m.flip, hp: m.hp, maxHp: m.maxHp });
     // 다음 소식이 올 때까지 조금씩 이어 움직인다
-    for (const k of ['slicks', 'cinders', 'clouds', 'rains', 'slag', 'anvils', 'garden', 'waves', 'tendrils', 'shades', 'minions', 'blades', 'ringed', 'wraiths', 'relics', 'waters']) for (const q of g[k]) {
+    for (const k of ['slicks', 'cinders', 'clouds', 'rains', 'slag', 'anvils', 'garden', 'waves', 'tendrils', 'shades', 'minions', 'blades', 'ringed', 'wraiths', 'relics', 'waters', 'castoffs', 'rimes_', 'scars']) for (const q of g[k]) {
       if (q.fly > 0) q.fly -= dt; else if (q.age !== undefined) q.age += dt;
       if (q.left !== undefined && !(q.fly > 0)) q.left = Math.max(0, q.left - dt);
       if (q.ring) q.ring = Math.max(0, q.ring - dt);
@@ -121,6 +126,8 @@ const MateSight = {
     }
     for (const w of g.waves) { w.x += Math.cos(w.a) * w.speed * dt; w.y += Math.sin(w.a) * w.speed * dt; w.gone += w.speed * dt; }
     for (const f of g.flights) { const d = Math.hypot(p.x - f.x, p.y - f.y), step = Math.min(d, f.v * dt); f.a = Math.atan2(p.y - f.y, p.x - f.x); f.x += Math.cos(f.a) * step; f.y += Math.sin(f.a) * step; }
+    for (const [list, v] of [[g.passes, CONFIG.recall.speed * .9], [g.icicles, CONFIG.frost.dart]]) for (const q of list) { q.x += Math.cos(q.a) * v * dt; q.y += Math.sin(q.a) * v * dt; }
+    for (const z of g.rimes_) { z.x = p.x; z.y = p.y; }
     if (g.ringed.length) g.ringTurn = (g.ringTurn || 0) + TAU / CONFIG.ringed.turn * dt;
     const ease = 1 - Math.exp(-15 * dt);
     for (const q of g.minions) { q.x += (q.tx - q.x) * ease; q.y += (q.ty - q.y) * ease; if (q.walk) q.walk += dt * 12; }
