@@ -136,6 +136,7 @@ class Arena extends Phaser.Scene {
     this.steps = CONFIG.shade.most; // 녹스: 모아 둔 대시
     this.slicks = [];     // 모르텐의 병이 남긴 웅덩이 (brews.js)
     this.readyForge();    // 군터 (gunter.js)
+    this.readyCrew();     // 2027년 1월의 새 캐릭터들 (crew.js)
     this.readyBlades();   // 오르반 (orban.js)
     this.readyMasks();    // 달래 (dallae.js)
     this.readyHeroes3();  // 루벤, 멜리사, 네리사 (heroes3.js)
@@ -190,7 +191,7 @@ class Arena extends Phaser.Scene {
     Object.assign(this.player, { x: arena.width / 2, y: arena.height / 2, aim: 0, walk: 0, hurt: 0, flip: false, cast: 0, dash: null, yank: null, sick: 0, maxHp, hp: maxHp, fall: 0 });
     this.swing = null; this.lastSide = -1; this.spin = null; this.jab = null; this.jabAgain = 0;
     this.wait = Object.fromEntries(char.skills.map(k => [k, 0]));  // 스킬마다 남은 쿨타임
-    this.dealt = Object.fromEntries([...char.skills, 'charge', 'surge', 'shade', 'venom', 'fireBrew', 'iceBrew', 'vine', 'pollen', 'tendril', 'shoulder', 'anvil', 'ringed', 'titan', 'wraith'].map(k => [k, 0])); // 스킬마다 준 피해
+    this.dealt = Object.fromEntries([...char.skills, 'charge', 'surge', 'shade', 'venom', 'fireBrew', 'iceBrew', 'vine', 'pollen', 'tendril', 'shoulder', 'anvil', 'ringed', 'titan', 'wraith', ...CREW_EXTRA].map(k => [k, 0])); // 스킬마다 준 피해
     this.time_ = 0; this.kills = 0; this.hits = 0;
     this.readyCaskets(); // 마르타 (marta.js)
     this.freeze = 0; this.shake = 0;
@@ -248,6 +249,7 @@ class Arena extends Phaser.Scene {
     this.tendBlades(dt);
     this.haul(dt);
     this.dancing(dt);
+    this.tendCrew(dt);
     this.tendForks(dt);
     this.healing(dt);
     this.runUlt(dt);
@@ -321,7 +323,7 @@ class Arena extends Phaser.Scene {
   perk(name) { return CONFIG.promotions[this.job]?.[name] || 0; }
   // 공격 속도와 공격 범위는 모든 스킬에 똑같이 적용한다
   pace() { return (1 + this.stats.haste) * (1 + this.perk('haste')) * (1 + this.boon('haste')); }
-  cooldown(k) { return (CONFIG.jobs[this.work].intervals?.[k] ?? CONFIG[k].interval) / this.pace() * (1 - this.sk(k, 'faster')); }
+  cooldown(k) { return (CONFIG.jobs[this.work].intervals?.[k] ?? CONFIG[k].interval) / this.pace() / (this.crewDo('pace', k) || 1) * (1 - this.sk(k, 'faster')); }
   reachRate() { return (1 + this.stats.range) * (1 + this.perk('reach')); }
   reach(k) { return CONFIG[k].reach * this.reachRate() * (1 + this.sk(k, 'reach')); }
   damage(k, rate = CONFIG.jobs[this.work].rates?.[k] ?? CONFIG[k].rate) {
@@ -345,14 +347,14 @@ class Arena extends Phaser.Scene {
     this.veil = Math.max(this.veil, Math.min(cap, this.veil + n - got));
     return got;
   }
-  moveSpeed() { return this.stats.speed * CONFIG.speedPerPoint * (1 + this.perk('speed')) * (1 + this.boon('speedUp')) * this.wading() * (1 + (this.aura ? this.auraOf(1) : 0)); }
+  moveSpeed() { return this.stats.speed * CONFIG.speedPerPoint * (1 + this.perk('speed')) * (1 + this.boon('speedUp')) * this.wading() * (this.crewDo('step') || 1) * (1 + (this.aura ? this.auraOf(1) : 0)); }
   // 이 유형의 스킬을 하나라도 배웠는지 (힘과 마력 카드가 쓸모 있는지)
   uses(type) { return this.char.skills.some(k => this.stats[k] && CONFIG[k].type === type); }
   // 전직 조건의 진행도. 한 번 채우면 그대로 유지된다
   progress(goal) {
     const { stats, char } = this;
     if (goal === 'blend') return stats[char.skills[0]] + (stats[char.skills[1]] || 0);
-    return { sweeps: this.sweeps, streak: this.streak, level: this.level, hurt: this.hurtSum, cast: this.casts, brink: this.brink, drained: this.drained, dolls: this.slain.doll || 0, needles: this.slain.needle || 0, backs: this.backs, spreads: this.spreads, cuts: this.slain.shade || 0, tolls: (this.slain.bell || 0) + (this.slain.rewind || 0), blooms: this.blooms, waves: this.slain.tide || 0, pillars: this.slain.pillar || 0, recalls: this.slain.recall || 0, caskets: (this.slain.coffin || 0) + (this.slain.snatch || 0), swaps: this.troupe.swaps, cuts2: this.troupe.cuts }[goal] ?? (stats[goal] || 0);
+    return { sweeps: this.sweeps, streak: this.streak, level: this.level, hurt: this.hurtSum, cast: this.casts, brink: this.brink, drained: this.drained, dolls: this.slain.doll || 0, needles: this.slain.needle || 0, backs: this.backs, spreads: this.spreads, cuts: this.slain.shade || 0, tolls: (this.slain.bell || 0) + (this.slain.rewind || 0), blooms: this.blooms, waves: this.slain.tide || 0, pillars: this.slain.pillar || 0, recalls: this.slain.recall || 0, caskets: (this.slain.coffin || 0) + (this.slain.snatch || 0), swaps: this.troupe.swaps, cuts2: this.troupe.cuts, ...this.crewDo('goals') }[goal] ?? (stats[goal] || 0);
   }
   jobReady(job) { return Object.entries(CONFIG.promotions[job].goals).every(([goal, need]) => this.progress(goal) >= need); }
 
@@ -576,7 +578,8 @@ class Arena extends Phaser.Scene {
   dashFull() { return this.active() === 'shade' ? this.steps >= CONFIG.shade.most : !this.activeIn; }
   dashSkillReady() { return this.dashFull() && ['rewind', 'tide'].some(k => this.stats[k] && !this.wait[k]); }
   active() { return this.perk('active') || CONFIG.jobs[this.work].active || 'dash'; }
-  activeWait() { return this.active() === 'dash' ? this.boon('dash') || CONFIG.dash.interval * (1 - this.sk('prune', 'quick') - this.sk('ebb', 'swift') - this.sk('snatch', 'quick') - this.sk('tide', 'faster')) : this.cooldown(this.active()); }
+  activeWait() { const t = this.activeBase(); return this.crewDo('wait', t) ?? t; }
+  activeBase() { return this.active() === 'dash' ? this.boon('dash') || CONFIG.dash.interval * (1 - this.sk('prune', 'quick') - this.sk('ebb', 'swift') - this.sk('snatch', 'quick') - this.sk('tide', 'faster') - this.sk('chase', 'quick')) : this.cooldown(this.active()); }
   useActive() {
     const p = this.player, k = this.active();
     if (this.barefoot()) { if (!this.result && !(this.time_ < this.stubbed)) { this.stubbed = this.time_ + .6; this.number(p.x, p.y - 50, '맨발!', '#ffb27a'); } return; } // 야광귀가 신발을 훔쳐 갔다 (eve.js)
@@ -592,7 +595,7 @@ class Arena extends Phaser.Scene {
       this.flare('wave', p.x, p.y, { r: 60, ink: this.tone(GLOW.holy) });
     }
     if (this.sk('shot', 'volley') && !this.perk('drop')) this.dashVolley();
-    if (k !== 'shade') { this.activeIn = this.activeWait(); this.callBlades(); this.snatchBox(d); return; }
+    if (k !== 'shade') { this.activeIn = this.activeWait(); this.callBlades(); this.snatchBox(d); this.crewDo('dash', d); return; }
     this.steps--;
     p.dash.path = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
     this.flare('shadepath', p.x, p.y, { path: p.dash.path, r: this.shadeSize(), ink: this.job ? this.inkOf('shade') : this.tone(GLOW.scarlet) });
@@ -620,7 +623,7 @@ class Arena extends Phaser.Scene {
     }
     if (this.bits.length < 200) this.bits.push({ o: this.add.image(p.x, p.y, 'bit').setTint(d.safe || this.perk('zap') ? 0xffe58a : 0xdfe6f2).setDepth(p.y - 1), x: p.x, y: p.y - 26 + 34 * noise(this.time_ * 60, 1), vx: -d.x * 90, vy: -d.y * 90, life: .35, max: .35, spin: 2 });
     d.left -= dt;
-    if (d.left <= 0) { p.dash = null; if (d.safe) p.hurt = Math.max(p.hurt, .2); if (d.k === 'shade') this.shadeEnd(d); if (d.k === 'shoulder') this.shoulderEnd(); if (this.perk('aegis')) this.aegis = this.perk('aegis'); }
+    if (d.left <= 0) { p.dash = null; if (d.safe) p.hurt = Math.max(p.hurt, .2); if (d.k === 'shade') this.shadeEnd(d); if (d.k === 'shoulder') this.shoulderEnd(); if (this.perk('aegis')) this.aegis = this.perk('aegis'); this.crewDo('land', d); }
   }
 
   // 화면 밖이면서 경기장 안인 곳에서 나온다
@@ -975,6 +978,7 @@ class Arena extends Phaser.Scene {
       this.flare('hit', p.x, p.y - 12, { ink: GLOW.guard, big: true });
       return;
     }
+    if (this.crewDo('guard', power)) return;
     const damage = Math.max(1, Math.round(power * this.hard.damage * (this.sheltered ? this.boon('guard') : 1) * (1 - this.perk('sturdy')) * (this.aegis > 0 ? 1 - this.perk('aegisCut') : 1) * (1 - (this.aura ? this.auraOf(2) : 0)) - this.stats.defense));
     if (this.ward > 0) { // 실드가 있으면 피해가 얼마든 한 번 막는다
       this.ward--;
@@ -1021,7 +1025,7 @@ class Arena extends Phaser.Scene {
     if (this.jabAgain && !(this.jabAgain = Math.max(0, this.jabAgain - dt))) this.jabOn();
     const use = { slash: () => this.slash('slash'), reap: () => this.slash('reap'), nova: () => this.shadowBurst(1), spin: () => this.whirl(1), bolt: () => this.shoot('bolt'), fireball: () => this.shoot('fireball'), lance: () => this.stab(1), electric: () => this.storm(), orbs: () => this.shoot('orbs'), ward: () => this.guard(),
       shot: () => this.shoot('shot'), power: () => this.shoot('power'), spirit: () => this.whisper(), rain: () => this.volley(), needle: () => this.shoot('needle'), chakram: () => this.hurl(), flask: () => this.throwFlask(), dagger: () => this.throwDaggers(), frost: () => this.chillAround(),
-      seed: () => this.sowSeeds(), stream: () => this.squirt(), hammer: () => this.heave(), blade: () => this.throwBlade(), hum: () => this.humAll(), coffin: () => this.selfSwing(), mask: () => this.dance() };
+      seed: () => this.sowSeeds(), stream: () => this.squirt(), hammer: () => this.heave(), blade: () => this.throwBlade(), hum: () => this.humAll(), coffin: () => this.selfSwing(), mask: () => this.dance(), ...this.crewActs };
     for (const k of this.char.skills) {
       this.wait[k] = Math.max(0, this.wait[k] - dt);
       if (!this.result && use[k] && this.stats[k] && !this.wait[k] && use[k]()) { this.wait[k] = this.cooldown(k) * (k === 'ward' && this.sk(k, 'slower') || 1); if (k !== 'electric' && k !== 'rain' && k !== 'mask') sound(k); }
@@ -1192,10 +1196,12 @@ class Arena extends Phaser.Scene {
     if (g.iced) damage *= 1 + this.perk('shatter');
     damage *= this.cursed(g, k); // 갈림길 (forks3.js)
     if (g.softTill > this.time_) damage *= 1 + this.sk('hammer', 'soften'); // 군터: 쇠 무르기
+    damage *= this.crewDo('rate', g, k) ?? 1;
     sound('hit');
     const real = Math.min(damage, Math.max(0, g.hp));
     this.dealt[k] += real;
     this.mournBoss(g, real, k); // 마르타: 입관
+    this.crewDo('dealt', g, real, k);
     if (this.bossMax && BOSSES.includes(g.type)) this.fill(real / this.bossMax * 100 * CONFIG.gauge.bossHurt);
     if (g.big) push *= ELITES.includes(g.type) && g.state !== 'rush' ? .2 : 0;
     const quiet = k === 'venom' || k === 'pollen' || k === 'slag' || k === 'hum'; // 독은 자주 들어간다
@@ -1526,6 +1532,7 @@ class Arena extends Phaser.Scene {
         this.strike(g, (b.damage ?? this.damage(b.k)) * (b.home === g ? this.lockOn(g) : 1), b.a, b.k === 'orbs' ? .15 : b.k === 'spirit' && this.sk('spirit', 'gust') || b.k === 'shot' && this.sk('shot', 'heft') || .35, b.from || b.k);
         this.orbAs = null;
         if (b.k === 'bolt' && !b.chip && b.hit.size === 1 && this.sk('bolt', 'split')) this.chips.push({ x: b.x, y: b.y, a: b.a, g });
+        this.crewDo('hit', b, g);
         if (b.k === 'dagger') this.stamp(g);
         if (b.k === 'needle') this.needled(g);
         if (b.k === 'seed') this.seedHit(g);
@@ -1595,6 +1602,7 @@ class Arena extends Phaser.Scene {
     this.spreadFrom(g);
     this.onKill(g);
     this.mourn(g); this.clap(); // 마르타, 달래
+    this.crewDo('slay', g, this.killer);
     g.shadow.destroy();
     this.kills++;
     if (this.raging) this.brink++;
@@ -1691,7 +1699,7 @@ class Arena extends Phaser.Scene {
   effects(dt) {
     const p = this.player, t = this.time_;
     // 캐릭터
-    const art = HEROES[this.who], held = heldBy(this.who, CONFIG.promotions[this.job]?.look), tool = WEAPONS[held.weapon], bow = held.weapon === 'bow', pose = poseOf(this), hop = POSES[pose].lift ? DOT : 0;
+    const art = HEROES[this.who], held = heldBy(this.who, CONFIG.promotions[this.job]?.look), tool = WEAPONS[held.weapon], bow = held.weapon === 'bow' || !!tool.bow, pose = poseOf(this), hop = (POSES[pose].lift ? DOT : 0) + this.liftNow();
     const turn = this.spin ? Math.floor(this.spin.age / .06) % 2 === 1 : false, flip = p.flip !== turn; // 회전 베기는 좌우로 돌며 휘두른다
     p.shadow.setPosition(p.x, p.y + 16);
     p.body.setTexture(`${p.look}-${pose}`).setPosition(p.x, p.y + 18 - hop).setFlipX(flip).setAngle(0).setDepth(p.y);
@@ -1864,7 +1872,7 @@ class Arena extends Phaser.Scene {
   }
 }
 
-Object.assign(Arena.prototype, SUMMONS, FOES, FX, BREWS, SHADES, HEROES3, GUNTER, GRAVES, MARTA, DALLAE, FORKED, FORKED2, FORKED3, RIVAL, ORC_FOES, REALM, FROST_FOES, BLOOD_FOES, EVE, DUO);
+Object.assign(Arena.prototype, SUMMONS, FOES, FX, BREWS, SHADES, HEROES3, GUNTER, GRAVES, MARTA, DALLAE, CREW_KIT, FORKED, FORKED2, FORKED3, RIVAL, ORC_FOES, REALM, FROST_FOES, BLOOD_FOES, EVE, DUO);
 Object.defineProperties(Arena.prototype, Object.getOwnPropertyDescriptors(ULTS)); // get이 있어 그대로 옮긴다
 
 const ACT = Object.fromEntries(['hob', 'lord', 'archer', 'wizard', 'goblinKing', 'spike', 'king', 'undead', 'ghost', 'ghoul', 'knight', 'toad', 'abyss', 'keeper', 'banshee', 'echo', 'boneKing', 'berserk', 'drummer', 'boar', 'twinShield', 'twinAxe', 'chief', 'flake', 'giant', 'hexer', 'yeti', 'serpent', 'queen', 'bat', 'maid', 'vknight', 'gargoyle', 'greatBat', 'bishop', 'vcount', 'nightling', 'goblinFire', 'masker', 'dokkaebi', 'totem', 'gloomling', 'exorcist', 'starling', 'moonGuard', 'moonStag', 'moonSpider', 'sunPriest', 'moonPriest', 'turret', 'golemR', 'golemBomb', 'golemBlink', ...RULE.elites.types, ...RULE.bosses.types].map(k => [k, Arena.prototype[k + 'Act']]));
@@ -2039,8 +2047,8 @@ const num = v => String(Math.round(v * 100) / 100);
 const percent = v => Math.round(v * 100) + '%';
 const TYPE = { physical: '물리', magic: '마법' }, ELEMENT = { none: '일반', fire: '불', electric: '전기', wind: '바람', dark: '어둠', ice: '얼음', poison: '독', water: '물' };
 // 스탯 카드는 now(지금 값)와 step(add 1이 바꾸는 양), 스킬 카드는 배울 때의 설명을 가진다
-const GOAL = { sweeps: '한 번에 2마리 처치', streak: '안 맞고 연속 처치', level: '레벨 달성', hurt: '피해 받기', cast: '속성 스킬로 처치', blend: '두 스킬 레벨 합', brink: '체력 절반 아래에서 처치', drained: '처치로 회복', dolls: '인형으로 처치', needles: '기본 공격으로 처치', backs: '돌아오는 고리칼로 처치', spreads: '독 옮기기', cuts: '대시로 처치', tolls: '종소리로 처치', blooms: '식인꽃으로 처치', waves: '해일로 처치', pillars: '불기둥으로 처치', recalls: '불러들인 칼로 처치', caskets: '관으로 처치', swaps: '탈 바꾸기', cuts2: '백정탈로 처치' };
-const CARDS = {
+const GOAL = { ...CREW_GOALS, sweeps: '한 번에 2마리 처치', streak: '안 맞고 연속 처치', level: '레벨 달성', hurt: '피해 받기', cast: '속성 스킬로 처치', blend: '두 스킬 레벨 합', brink: '체력 절반 아래에서 처치', drained: '처치로 회복', dolls: '인형으로 처치', needles: '기본 공격으로 처치', backs: '돌아오는 고리칼로 처치', spreads: '독 옮기기', cuts: '대시로 처치', tolls: '종소리로 처치', blooms: '식인꽃으로 처치', waves: '해일로 처치', pillars: '불기둥으로 처치', recalls: '불러들인 칼로 처치', caskets: '관으로 처치', swaps: '탈 바꾸기', cuts2: '백정탈로 처치' };
+const CARDS = { ...CREW_CARDS,
   strength: { name: '힘', text: () => '물리 피해가 늘어납니다', now: s => s.stats.strength, show: num },
   magic: { name: '마력', text: () => '마법 피해가 늘어납니다', now: s => s.stats.magic, show: num },
   health: { name: '체력', text: () => '최대 체력이 늘고 그만큼 회복합니다', now: s => s.stats.health, show: num },

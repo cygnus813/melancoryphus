@@ -45,6 +45,7 @@ const packKit = s => {
   if (s.work === 'blacksmith') kit.heat = s.forge.heat;
   if (s.work === 'undertaker') kit.load = short(s.load);
   if (s.work === 'maskdancer') kit.troupe = ['at', 'n', 'left', 'all'].map(k => short(s.troupe[k]));
+  if (CREW[s.work]) kit.crew = plain(s.crewDo('show'), short);
   if (s.stats.spirit && s.sk('spirit', 'shield')) kit.parry = s.parry.map(v => short(Math.max(0, v - t)));
   if (s.activeIn) kit.tired = 1;
   if (s.veil > 0 || s.aegis > 0 || s.ward > 0) kit.ward = s.aegis > 0 ? 3 : s.ward > 1 ? 2 : 1;
@@ -67,6 +68,7 @@ const MateSight = {
       pools, player: { x: m.x, y: m.y, aim: 0, walk: 0, look: m.look, body: m.body, sword: m.sword, off: m.off, dash: null, fall: 0, hp: 1, maxHp: 1 } });
     for (const k of Object.keys(MATE.lists)) g[k] = [];
     g.briars = []; g.pets = pools.pets || []; g.forge = { heat: 0, pools: [], anvils: [] }; g.clock = { long: 0, short: 0, third: 0, wind: 1 }; g.load = 0; g.troupe = { at: 0, n: 0, left: 1, all: 0 };
+    g.crew = CREW[work]?.blank() || {}; g.booms = [];
     g.wearFx(m.wear);
     return g;
   },
@@ -92,6 +94,7 @@ const MateSight = {
     g.briars = (kit.briars || []).map(([a, b]) => [g.garden[a], g.garden[b]]).filter(([a, b]) => a && b);
     g.forge = { heat: kit.heat || 0, pools: g.slag, anvils: g.anvils };
     g.load = kit.load || 0;
+    if (CREW[g.work]) g.crew = { ...CREW[g.work].blank(), ...kit.crew };
     { const [at = 0, n = 0, left = 1, all = 0] = kit.troupe || []; g.troupe = { at: clamp(at | 0, 0, 2), n, left, all }; }
     if (g.work === 'maskdancer' && g.job !== 'oni') m.look = heroLook(s, m.who, MASKS[g.troupe.at][g.job ? 'jest' : 'look'], m.wear); // 지금 쓴 탈
     if (kit.clock) { const [long, short, third, wind] = kit.clock; Object.assign(g.clock, { long, short, third, wind }); }
@@ -166,6 +169,7 @@ const MateSight = {
     once('칼무덤', () => g.drawBlades());
     once('관', () => g.drawCaskets());
     once('탈', () => g.drawMasks());
+    once('새 영웅', () => g.crewDo('draw', g.arc, g.ground));
     once('세 영웅', () => g.drawHeroes3());
     once('갈림길', () => g.drawForks());
     once('웅덩이', () => g.drawSlicks());

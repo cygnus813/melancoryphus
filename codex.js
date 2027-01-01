@@ -98,6 +98,7 @@ function goalLine(goal, n) {
   if (goal === 'level') return `레벨 ${n}`;
   if (CARDS[goal]) return `${CARDS[goal].name} ${n}레벨`;
   const own = { sweeps: `한 번에 2마리 넘게 ${n}번 처치`, streak: `피해를 받지 않고 ${n}마리 연속 처치`, hurt: `피해 ${n} 받기`, blend: `처음 두 스킬의 레벨 합 ${n}`, drained: `처치로 체력 ${n} 회복`, spreads: `독 ${n}번 옮기기`, swaps: `탈 ${n}번 바꾸기` }[goal];
+  if (CREW_LINES[goal]) return CREW_LINES[goal](n);
   return own || GOAL[goal].replace(/처치$/, `${n}마리 처치`);
 }
 function codexJobs(id, work, c) {

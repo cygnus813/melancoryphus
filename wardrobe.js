@@ -193,7 +193,7 @@ class FitPen {
 }
 // 미리 보기에 쓰는 가짜 무대: 효과 목록만 있다
 const Fit = Object.assign(Object.create(FX), { timer: 0, light() {} });
-const FIT_KIND = { slash: 'slash', lance: 'thrust', reap: 'slash', hammer: 'clang', coffin: 'spin', mask: 'slash', stream: 'jet' };
+const FIT_KIND = { slash: 'slash', lance: 'thrust', reap: 'slash', hammer: 'clang', coffin: 'spin', mask: 'slash', stream: 'jet', sunder: 'slash', stiletto: 'thrust' };
 function openFitting(id, costume, again) {
   const jobs = promotionsOf(id, jobOf(id)), pick = job => {
     Object.assign(Fit, { id, costume, job, who: id, marks: [], shots: [], charms: [], shot: null, time_: 0, fxCount: 0, lite: false, next: .3, bolts: [], player: { x: 0, y: 0, walk: 0, fall: 1 }, textures: scene.textures });
