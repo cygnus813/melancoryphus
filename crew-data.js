@@ -157,3 +157,225 @@ recruit({ id: 'fiore', tier: 'rare',
   special: { skills: ['hop'], damage: 0.15, text: '밟고 뛰기 피해 15% 증가' },
   rival: { stats: { strength: 11, health: 13 } },
 });
+
+/* ---------- 드루소: 검투사 ---------- */
+recruit({ id: 'druso', tier: 'rare',
+  hero: { name: '드루소', element: 'none', job: 'arenafighter', strength: 9.5, health: 12, speed: 7, magic: 0, defense: 1, haste: 0,
+    text: '떼 가운데에서 버틸수록 강해집니다. 둘러싸일수록 공격이 빨라지고, 환호가 가득 차면 크게 돌아 벱니다.' },
+  job: { name: '검투사', type: 'physical', bonus: 0.2, skills: ['gladius', 'charger', 'cheer'], start: ['gladius', 'charger'], learn: 'cheer', focus: ['gladius', 'charger', 'cheer'],
+    promotions: ['undefeated', 'crowdking'], text: '발밑의 금빛 원 안에 몬스터를 많이 두세요. 위험해지면 대시로 밀쳐 자리를 만듭니다.' },
+  skills: {
+    // 검투: ring 안의 몬스터 한 마리마다 each씩, most마리까지 빨라진다
+    gladius: { ...PLAIN, interval: 1.2, rate: 0.68, reach: 104, angle: 150, ring: 150, each: 0.08, most: 8 },
+    // 밀고 들어가기: 대시가 끝날 때 blast 안을 밀친다. call은 도발이 부르는 거리
+    charger: { ...PLAIN, rate: 1.3, blast: 115, push: 2.2, call: 270 },
+    // 환호: 원 안에 few마리부터 한 마리가 1초에 fill씩 채운다(busy마리까지). 적으면 1초에 fade씩 준다
+    cheer:   { ...PLAIN, rate: 2.6, radius: 185, few: 3, fill: 0.026, busy: 10, fade: 0.05 },
+  },
+  levels: {
+    gladius: [{}, { damage: 0.25, text: '피해 25% 증가' }, { reach: 0.12, text: '닿는 거리 12% 증가' }, { damage: 0.3, text: '피해 30% 증가' }, FORK],
+    charger: [{}, { damage: 0.3, text: '피해 30% 증가' }, { wide: 0.2, text: '밀치는 범위 20% 증가' }, { damage: 0.35, text: '피해 35% 증가' }, FORK],
+    cheer: [{}, { damage: 0.3, text: '피해 30% 증가' }, { faster: 0.2, text: '환호가 20% 빨리 찹니다' }, { damage: 0.35, text: '피해 35% 증가' }, FORK],
+  },
+  forks: {
+    gladius: [
+      { name: '넓은 무대', stage: 0.45, text: '몬스터를 세는 원이 45% 넓어집니다' },
+      { name: '일대일', duel: 6, text: '원 안에 몬스터가 하나뿐이거나 보스가 있으면 여섯 마리가 있는 것처럼 빨라집니다' },
+    ],
+    charger: [
+      { name: '도발', taunt: 1, text: '밀치는 대신 둘레의 몬스터를 불러 모으고, 환호가 10% 찹니다' },
+      { name: '방패 치기', bash: 1.3, text: '맞은 몬스터가 1.3초 동안 멈춥니다' },
+    ],
+    cheer: [
+      { name: '앙코르', encore: 0.75, text: '환호가 터지면 75%의 피해로 한 번 더 돕니다' },
+      { name: '피의 환호', blood: 1.5, text: '환호에 맞은 몬스터 수만큼 체력을 되찾습니다' },
+    ],
+  },
+  promotions: {
+    undefeated: { name: '무패의 영웅', goals: { level: 10, ringed: 25 }, look: 'undefeated', bonus: 0.05, defense: 1, pride: 0.02 }, // 원 안의 한 마리마다 피해 pride
+    crowdking:  { name: '관중의 왕', goals: { level: 10, cheers: 6 }, look: 'crowdking', bonus: 0.05, loud: 0.15, grand: 0.1 },      // 환호가 loud만큼 빨리 차고 grand만큼 넓다
+  },
+  ultimates: {
+    undefeated: { name: '결승전', ...PLAIN, rate: 1.3, big: 0.8, time: 6, every: 0.55, radius: 260, twice: 2, text: '6초 동안 둥근 경기장이 펼쳐집니다. 안의 몬스터를 두 배로 세고, 경기장이 계속 울려 피해를 줍니다' },
+    crowdking:  { name: '열광', ...PLAIN, rate: 1, big: 0.8, time: 4.5, every: 0.075, reach: 400, blast: 62, text: '4초 넘게 관중석에서 무기가 쏟아집니다' },
+  },
+  special: { skills: ['cheer'], damage: 0.15, text: '환호 피해 15% 증가' },
+  rival: { stats: { strength: 9, health: 12 } },
+});
+
+/* ---------- 에드릭: 깃발 기사 ---------- */
+recruit({ id: 'edric', tier: 'rare',
+  hero: { name: '에드릭', element: 'none', job: 'bannerman', strength: 9.5, health: 11, speed: 7, magic: 0, defense: 1, haste: 0,
+    text: '깃발을 꽂은 땅을 지키며 싸웁니다. 깃발 땅에서는 둘레를 모두 찌르고, 오래 버틸수록 강해집니다.' },
+  job: { name: '깃발 기사', type: 'physical', bonus: 0.2, skills: ['pike', 'plant', 'morale'], start: ['pike', 'plant'], learn: 'morale', focus: ['pike', 'plant', 'morale'],
+    promotions: ['vanguard', 'bulwark'], text: '초록 원이 깃발 땅입니다. 대시하면 깃발이 따라와 새 자리에 꽂힙니다.' },
+  skills: {
+    // 깃대 창: 깃발 땅 안에서는 round 안을 모두, 밖에서는 reach까지 앞만
+    pike:   { ...PLAIN, interval: 1.3, rate: 0.8, reach: 165, half: 22, angle: 120, round: 132 },
+    // 깃발 꽂기: land가 깃발 땅의 반지름. cast는 깃발 던지기의 거리
+    plant:  { ...PLAIN, rate: 1.4, land: 150, push: 1.4, cast: 200 },
+    // 기세: 깃발 땅에서 1초마다 한 칸. 한 칸에 each씩
+    morale: { ...PLAIN, rate: 1, each: 0.08, most: 5 },
+  },
+  levels: {
+    pike: [{}, { damage: 0.25, text: '피해 25% 증가' }, { faster: 0.12, text: '쿨타임 12% 감소' }, { damage: 0.3, text: '피해 30% 증가' }, FORK],
+    plant: [{}, { damage: 0.3, text: '피해 30% 증가' }, { wide: 0.15, text: '깃발 땅이 15% 넓어집니다' }, { damage: 0.35, text: '피해 35% 증가' }, FORK],
+    morale: [{}, { each: 0.02, text: '한 칸마다 피해가 2% 더 오릅니다' }, { top: 1, text: '기세가 한 칸 더 쌓입니다' }, { each: 0.02, text: '한 칸마다 피해가 2% 더 오릅니다' }, FORK],
+  },
+  forks: {
+    pike: [
+      { name: '긴 창', long: 0.35, text: '앞으로 35% 더 멀리 찌르고, 깃발 땅에서 둘레를 찌를 때도 15% 넓어집니다' },
+      { name: '쓸어 치기', sweep: 0.8, text: '깃발 땅 밖에서도 80%의 피해로 둘레를 모두 벱니다' },
+    ],
+    plant: [
+      { name: '두 깃발', two: 1, text: '앞서 꽂은 깃발도 하나 남아 깃발 땅이 두 곳이 됩니다' },
+      { name: '깃발 던지기', thrown: 1, damage: 0.3, text: '대시하는 순간 깃발이 앞으로 날아가 먼저 꽂히고, 피해가 30% 늘어납니다' },
+    ],
+    morale: [
+      { name: '행군', march: 1, text: '깃발을 옮겨도 기세가 줄지 않습니다' },
+      { name: '사수', hold: 5, text: '같은 깃발을 지키면 기세가 다섯 칸 더 쌓입니다' },
+    ],
+  },
+  promotions: {
+    vanguard: { name: '진격의 깃발', goals: { level: 10, flags: 25 }, look: 'vanguard', bonus: 0.05, quick: 0.2, quake: 0.5 }, // 대시가 quick만큼 빨리 차고 꽂는 피해 +quake
+    bulwark:  { name: '마지막 보루', goals: { level: 10, holds: 20 }, look: 'bulwark', bonus: 0.05, defense: 1, domain: 0.25 }, // 깃발 땅 +domain
+  },
+  ultimates: {
+    vanguard: { name: '전군 진격', ...PLAIN, rate: 1.15, big: 0.8, time: 4, every: 0.1, speed: 560, reach: 460, size: 30, text: '4초 동안 깃발을 따라 병사들이 달려 나가며 몬스터를 꿰뚫습니다' },
+    bulwark:  { name: '불멸의 깃발', ...PLAIN, rate: 2, big: 0.85, time: 6, every: 0.75, radius: 215, heal: 0.03, text: '발밑에 거대한 깃발을 꽂습니다. 6초 동안 깃발 땅 안에서는 맞지 않고 체력을 되찾으며, 땅이 계속 울립니다' },
+  },
+  special: { skills: ['plant'], damage: 0.15, text: '깃발 꽂기 피해 15% 증가' },
+  rival: { stats: { strength: 13, health: 11 } },
+});
+
+/* ---------- 데인: 떠돌이 용병 ---------- */
+recruit({ id: 'dane', tier: 'rare',
+  hero: { name: '데인', element: 'none', job: 'freelance', strength: 10, health: 10, speed: 8, magic: 0, defense: 0, haste: 0,
+    text: '몬스터가 떨어뜨린 무기를 주워 씁니다. 무기마다 싸우는 법이 다르고, 몇 번 쓰면 부서집니다.' },
+  job: { name: '떠돌이 용병', type: 'physical', bonus: 0.2, skills: ['arms', 'grab', 'lastblow'], start: ['arms', 'grab'], learn: 'lastblow', focus: ['arms', 'grab', 'lastblow'],
+    promotions: ['armsmaster', 'breaker'], text: '떨어진 무기 위로 대시하면 바꿔 들고, 쓰던 무기는 던집니다. 맨손일 때는 걸어가도 줍습니다.' },
+  skills: {
+    // 주운 무기: uses번 쓰면 부서진다. 몬스터 drop마리마다 하나가 떨어지고 땅에는 ground개까지
+    arms:   { ...PLAIN, interval: 1.1, rate: 1.15, reach: 118, angle: 150, uses: 12, drop: 12, ground: 3, late: 9,
+      kinds: { sword: { name: '검', interval: 1.05, rate: 1, reach: 122, angle: 160 }, spear: { name: '창', interval: 1.1, rate: 1.1, reach: 195, half: 24 }, axe: { name: '도끼', interval: 1.55, rate: 1.9, reach: 112, angle: 210, push: 1.4 }, xbow: { name: '석궁', interval: 0.95, rate: 1.05, reach: 320, pierce: 3 }, fist: { name: '맨손', interval: 0.8, rate: 0.5, reach: 84, angle: 100 } } },
+    // 집어 들기: 대시로 near 안을 지나면 줍고, 쓰던 것을 던진다
+    grab:   { ...PLAIN, rate: 2.2, near: 50, reach: 340, speed: 720, size: 22, pierce: 1 },
+    lastblow: { ...PLAIN, rate: 3.2, blast: 125, shards: 8 },
+  },
+  levels: {
+    arms: [{}, { damage: 0.25, text: '피해 25% 증가' }, { faster: 0.12, text: '쿨타임 12% 감소' }, { damage: 0.3, text: '피해 30% 증가' }, FORK],
+    grab: [{}, { damage: 0.3, text: '피해 30% 증가' }, { luck: 2, text: '몬스터를 두 마리 덜 잡아도 무기가 떨어집니다' }, { damage: 0.35, text: '피해 35% 증가' }, FORK],
+    lastblow: [{}, { damage: 0.3, text: '피해 30% 증가' }, { wide: 0.2, text: '터지는 범위 20% 증가' }, { damage: 0.35, text: '피해 35% 증가' }, FORK],
+  },
+  forks: {
+    arms: [
+      { name: '튼튼한 손', uses: 6, text: '무기를 여섯 번 더 쓸 수 있습니다' },
+      { name: '거친 손', uses: -4, damage: 0.4, text: '무기가 네 번 일찍 부서지지만 피해가 40% 늘어납니다' },
+    ],
+    grab: [
+      { name: '멀리 던지기', far: 9, text: '던진 무기가 모든 몬스터를 꿰뚫고 멀리 날아갑니다' },
+      { name: '두 자루', spare: 1, text: '무기 하나를 등에 메고 다니다가, 든 것이 부서지면 바로 바꿔 듭니다' },
+    ],
+    lastblow: [
+      { name: '파편', shards: 0.6, text: '부서진 무기의 조각 여덟 개가 사방으로 튀어 꿰뚫습니다' },
+      { name: '일부러 부수기', smash: 0.75, text: '던진 무기도 맞은 자리에서 75%의 피해로 터집니다' },
+    ],
+  },
+  promotions: {
+    armsmaster: { name: '무기의 달인', goals: { level: 10, four: 15 }, look: 'armsmaster', bonus: 0.15, uses: 4, fresh: 0.35 }, // 새로 든 무기의 처음 네 번은 fresh만큼 더
+    breaker:    { name: '부수는 자', goals: { level: 10, broken: 8 }, look: 'breaker', bonus: 0.2, crash: 0.7, wide: 0.2 },     // 마지막 일격 피해 +crash, 범위 +wide
+  },
+  ultimates: {
+    armsmaster: { name: '무기고', ...PLAIN, rate: 1.35, big: 0.8, time: 5, every: 0.17, reach: 210, text: '5초 동안 네 가지 무기를 한꺼번에 휘두릅니다' },
+    breaker:    { name: '전부 던져', ...PLAIN, rate: 1.25, big: 0.8, time: 4, every: 0.09, reach: 430, blast: 72, text: '4초 동안 무기를 쏟아지듯 던져 모두 터뜨립니다' },
+  },
+  special: { skills: ['lastblow'], damage: 0.15, text: '마지막 일격 피해 15% 증가' },
+  rival: { stats: { strength: 10, health: 10 } },
+});
+
+/* ---------- 라몬: 투우사 ---------- */
+recruit({ id: 'ramon', tier: 'epic',
+  hero: { name: '라몬', element: 'none', job: 'matador', strength: 11, health: 11, speed: 9, magic: 0, defense: 0, haste: 0,
+    text: '몬스터를 스쳐 지나며 벱니다. 맞기 직전에 대시하면 올레! 세 번 비키면 마지막 칼을 꽂습니다.' },
+  job: { name: '투우사', type: 'physical', bonus: 0.2, skills: ['cape', 'ole', 'estoque'], start: ['cape', 'ole'], learn: 'estoque', focus: ['cape', 'ole', 'estoque'],
+    promotions: ['redcape', 'silverblade'], text: '망토가 노랗게 번쩍이면 비켜야 할 때입니다. 그때 대시하면 그 공격을 피하고 몬스터를 멈춥니다.' },
+  skills: {
+    // 망토: near만큼 스친 몬스터를 벤다. 같은 몬스터는 again초에 한 번. 아무도 없으면 poke초마다 찌르기
+    cape:    { ...PLAIN, interval: 0.16, rate: 0.56, near: 62, again: 1.1, poke: 1.5, weak: 0.5, reach: 150, half: 18, angle: 200 },
+    // 올레: 공격이 닿기 soon초 전부터. stun초 멈춘다
+    ole:     { ...PLAIN, rate: 1.6, soon: 0.4, stun: 1.5, safe: 0.5, radius: 105, hurl: 95 },
+    estoque: { ...PLAIN, rate: 6.5, need: 3, reach: 210, half: 26, long: 430 },
+  },
+  levels: {
+    cape: [{}, { damage: 0.25, text: '피해 25% 증가' }, { swift: 0.15, text: '같은 몬스터를 15% 더 자주 벱니다' }, { damage: 0.3, text: '피해 30% 증가' }, FORK],
+    ole: [{}, { damage: 0.3, text: '피해 30% 증가' }, { quick: 0.15, text: '대시 쿨타임 15% 감소' }, { damage: 0.35, text: '피해 35% 증가' }, FORK],
+    estoque: [{}, { damage: 0.3, text: '피해 30% 증가' }, { reach: 0.2, text: '닿는 거리 20% 증가' }, { damage: 0.35, text: '피해 35% 증가' }, FORK],
+  },
+  forks: {
+    cape: [
+      { name: '넓은 망토', wide: 0.45, text: '45% 더 멀리 있는 몬스터도 벱니다' },
+      { name: '목숨 건 춤', close: 0.3, edge: 1, text: '30% 더 가까워야 베지만 피해가 두 배입니다' },
+    ],
+    ole: [
+      { name: '돌려세우기', turn: 1.8, text: '속은 몬스터가 둘레의 몬스터를 들이받아 크게 다치게 합니다' },
+      { name: '박수', clap: 1, text: '올레에 성공하면 대시가 바로 다시 찹니다' },
+    ],
+    estoque: [
+      { name: '꿰뚫는 칼', line: 1, text: '마지막 칼이 먼 곳까지 한 줄을 모두 꿰뚫습니다' },
+      { name: '심장', heart: 0.8, text: '엘리트와 보스에게 주는 피해가 80% 늘어납니다' },
+    ],
+  },
+  promotions: {
+    redcape:     { name: '붉은 망토', goals: { level: 10, grazes: 120 }, look: 'redcape', bonus: 0.05, flow: 0.2 },      // 같은 몬스터를 flow만큼 더 자주
+    silverblade: { name: '은빛 칼', goals: { level: 10, estocs: 4 }, look: 'silverblade', bonus: 0.1, fewer: 1, keen: 0.25 }, // 두 번만 비켜도, 피해 +keen
+  },
+  ultimates: {
+    redcape:     { name: '투우장', ...PLAIN, rate: 1.25, big: 0.8, time: 5, every: 0.28, radius: 240, text: '5초 동안 모든 몬스터가 망토를 향해 달려들고, 망토가 그들을 벱니다. 그동안 맞지 않습니다' },
+    silverblade: { name: '진실의 순간', ...PLAIN, rate: 13, ring: 3.2, big: 1, time: 1.1, reach: 620, blast: 150, still: true, text: '가장 센 몬스터에게 달려들어 마지막 칼을 꽂습니다' },
+  },
+  special: { skills: ['estoque'], damage: 0.15, text: '마지막 칼 피해 15% 증가' },
+  rival: { stats: { strength: 14, health: 11 } },
+});
+
+/* ---------- 로덴: 마검의 주인 ---------- */
+recruit({ id: 'roden', tier: 'legend',
+  hero: { name: '로덴', element: 'dark', job: 'cursedblade', strength: 11.5, health: 12, speed: 8, magic: 0, defense: 1, haste: 0,
+    text: '굶주린 마검을 먹입니다. 쉬지 않고 잡으면 칼이 커지고, 배가 비면 칼이 주인을 뭅니다.' },
+  job: { name: '마검사', type: 'physical', bonus: 0.2, skills: ['hungry', 'pull', 'feast'], start: ['hungry', 'pull'], learn: 'feast', focus: ['hungry', 'pull', 'feast'],
+    promotions: ['devoured', 'mastered'], text: '머리 위의 붉은 줄이 칼의 배입니다. 대시하면 칼이 가까운 떼로 이끕니다.' },
+  skills: {
+    // 굶주린 칼: 배(0~full)만큼 reach가 longer까지, 피해가 fatter까지 는다. idle초 동안 못 잡으면 1초에 starve씩 준다. 비면 every초마다 체력의 bite를 문다
+    hungry: { ...PLAIN, element: 'dark', interval: 1.2, rate: 0.82, reach: 114, angle: 170, full: 30, start: 10, longer: 60, fatter: 0.5, idle: 2.5, starve: 1.1, every: 2, bite: 0.03, big: 10, boss: 1.5 },
+    pull:   { ...PLAIN, element: 'dark', rate: 1.6, sense: 360, size: 48 },
+    feast:  { ...PLAIN, element: 'dark', rate: 4, time: 5, grow: 0.7, fury: 0.4, haste: 0.25, blast: 220 },
+  },
+  levels: {
+    hungry: [{}, { damage: 0.25, text: '피해 25% 증가' }, { faster: 0.12, text: '쿨타임 12% 감소' }, { damage: 0.3, text: '피해 30% 증가' }, FORK],
+    pull: [{}, { damage: 0.3, text: '피해 30% 증가' }, { wide: 0.25, text: '길의 몬스터를 25% 넓게 벱니다' }, { damage: 0.35, text: '피해 35% 증가' }, FORK],
+    feast: [{}, { longer: 0.8, text: '포식이 0.8초 길어집니다' }, { rage: 0.1, text: '포식 동안 피해가 10% 더 늘어납니다' }, { longer: 1, text: '포식이 1초 길어집니다' }, FORK],
+  },
+  forks: {
+    hungry: [
+      { name: '대식', glut: 0.35, rush: 0.5, text: '칼이 배부를 때 35% 더 커지지만 배가 50% 빨리 꺼집니다' },
+      { name: '길들이기', tame: 1, text: '배가 비어도 칼이 주인을 물지 않고, 배가 절반 느리게 꺼집니다' },
+    ],
+    pull: [
+      { name: '집어삼키기', eat: 3, text: '길에 있는 일반 몬스터 하나를 바로 먹어 치우고 세 마리만큼 배를 채웁니다' },
+      { name: '고삐', rein: 1, quick: 0.3, text: '내가 고른 방향으로 대시하고, 대시 쿨타임이 30% 줄어듭니다' },
+    ],
+    feast: [
+      { name: '끝없는 식탐', endless: 0.12, text: '포식 동안 잡을 때마다 시간이 0.12초씩, 5초까지 늘어납니다' },
+      { name: '마지막 한 입', bite: 1, text: '포식이 끝날 때 칼이 둘레를 크게 물어뜯습니다' },
+    ],
+  },
+  promotions: {
+    devoured: { name: '마검에 먹힌 자', goals: { level: 10, feasts: 3 }, look: 'devoured', bonus: 0.1, glee: 1.5 },            // 포식이 glee초 길다
+    mastered: { name: '마검을 이긴 자', goals: { level: 10, fed: 90 }, look: 'mastered', bonus: 0.05, calm: true, sip: 8 },       // 물지 않고, 먹이 sip만큼마다 체력 1
+  },
+  ultimates: {
+    devoured: { name: '마검 해방', ...PLAIN, element: 'dark', rate: 1.5, big: 0.8, time: 4.2, turn: 0.85, reach: 400, text: '4초 동안 칼이 화면을 가로지를 만큼 커져 빙글빙글 돕니다' },
+    mastered: { name: '복종', ...PLAIN, element: 'dark', rate: 1.45, big: 0.8, time: 6, speed: 950, size: 46, reach: 480, text: '6초 동안 칼이 손을 떠나 스스로 몬스터를 찾아 벱니다' },
+  },
+  special: { skills: ['pull'], damage: 0.15, text: '칼이 이끄는 대로 피해 15% 증가' },
+  rival: { stats: { strength: 11, health: 11 } },
+});

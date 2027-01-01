@@ -1285,7 +1285,7 @@ const CONFIG = {
     // 밤의 군주: 준 피해의 drain(엘리트와 보스는 drainBig)만큼 회복하고, 넘치면 최대 체력의 shield까지 보호막이 된다
     nightlord: { name: '밤의 군주', goals: { level: 10, drained: 200 }, look: 'night', drain: 0.011, drainBig: 0.04, shield: 0.3 },
     // 인형술사: 칼 인형에 더해 troupe의 인형들이 나온다
-    puppeteer: { name: '인형술사', goals: { level: 10, dolls: 60 }, look: 'puppet', bonus: 0.35, troupe: ['shield', 'witch'] },
+    puppeteer: { name: '인형술사', goals: { level: 10, dolls: 40 }, look: 'puppet', bonus: 0.35, troupe: ['shield', 'witch'] },
     // 네크로맨서: 인형이 사라지고 소환 스킬이 부활로 바뀐다 (레벨은 그대로)
     necromancer: { name: '네크로맨서', goals: { level: 10, needles: 60 }, look: 'necro', bonus: 0.2, undead: true },
     // 빙결사: 고리칼에 freeze번 맞은 몬스터가 ice초 동안 언다. 얼어 있는 몬스터는 피해를 shatter만큼 더 받는다
@@ -1317,7 +1317,7 @@ const CONFIG = {
     // 용광로: 끝까지 달아오른 망치가 식지 않는다(steady). 가득 찬 동안 each번 칠 때마다 불기둥이 솟는다
     furnace:   { name: '용광로', goals: { level: 10, pillars: 60 }, look: 'forge', bonus: 0.13, steady: true, each: 3 },
     // 만검의 주인: 칼이 more자루 더 남고, 한 번에 double자루 더 던지고, 돌아온 칼이 ring초 동안 몸 둘레를 돈다
-    swordlord: { name: '만검의 주인', goals: { level: 10, recalls: 60 }, look: 'myriad', bonus: 0, more: 5, double: 1, ring: 2 },
+    swordlord: { name: '만검의 주인', goals: { level: 10, recalls: 60 }, look: 'myriad', bonus: -0.2, more: 3, double: 1, ring: 1.5 },
     // 거검의 계승자: 돌아온 칼이 거대한 칼(titan)로 합쳐져 앞을 내리친다
     greatblade: { name: '거검의 계승자', goals: { level: 10, hum: 3 }, look: 'titan', bonus: 0.25, titan: true },
     // 묘지의 여주인: 사슬이 longer만큼 길어지고 관이 extra개 는다
@@ -1326,8 +1326,8 @@ const CONFIG = {
     lastrite:  { name: '마지막 배웅', goals: { level: 10, bury: 3 }, look: 'farewell', bonus: 0.15, swell: 0.7, wider: 0.35 },
     // 신명 난 춤꾼: 세 탈을 한 바퀴 돌면 frenzy초 동안 세 공격을 함께 한다. chorus는 지금 탈이 아닌 공격의 피해 비율
     jester:    { name: '신명 난 춤꾼', goals: { level: 10, swaps: 30 }, look: 'jester', bonus: 0.02, frenzy: 8, chorus: 0.55 },
-    // 귀면: 탈 하나로 굳어진다. 베기가 broad만큼 더 넓고, 바람과 호통이 share의 피해로 함께 나간다
-    oni:       { name: '귀면', goals: { level: 10, cuts2: 60 }, look: 'oni', bonus: 0, broad: 1, share: 0.25 },
+    // 귀면: 탈 하나로 굳어진다. 베기가 broad만큼 더 넓고, 바람과 호통이 share의 피해로 함께 나간다. hush는 호통이 멈추는 시간의 배수, bonus가 0보다 작으면 그만큼 피해가 줄어든다
+    oni:       { name: '귀면', goals: { level: 10, cuts2: 60 }, look: 'oni', bonus: -0.25, broad: 0.6, share: 0.15, hush: 0.3 },
     // 모루의 주인: 대시가 끝난 자리에 모루(anvil)가 서고, 곁에서 망치를 치면 충격파를 낸다
     anvilmaster: { name: '모루의 주인', goals: { level: 10, hammer: 3 }, look: 'anvil', bonus: 0.25, anvils: true },
     // 원소술사: 마력탄과 속성 마법을 원소탄 하나로 합친다 (merge)

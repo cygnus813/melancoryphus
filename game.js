@@ -448,7 +448,7 @@ class Arena extends Phaser.Scene {
     const look = this.maskLook(CONFIG.promotions[this.job]?.look || ''), costume = wornBy(this.who);
     this.player.look = heroLook(this, this.who, look, costume);
     this.wearFx(costume); // 의상의 공격 이펙트 (skinfx.js)
-    const { weapon } = heldBy(this.who, look), key = weaponTexture(this, weapon, costume, this.who);
+    const { weapon } = this.crewDo('held') || heldBy(this.who, look), key = weaponTexture(this, weapon, costume, this.who);
     this.player.sword.setTexture(key); this.player.off.setTexture(key);
     if (weapon in THROWN) this.player.ring = weaponTexture(this, weapon, costume, this.who, true); // 손을 뗀, 날아가는 고리칼
   }
@@ -1008,6 +1008,7 @@ class Arena extends Phaser.Scene {
     if (this.streak < CONFIG.promotions.hunter.goals.streak) this.streak = 0;
     this.shake = Math.max(this.shake, CONFIG.feel.shake * .8);
     this.number(this.player.x, this.player.y - 46, `-${damage}`, '#ff6b6b');
+    this.crewDo('hurt', damage);
     this.burst(this.player.x, this.player.y - 12, 0xd8344a, 5);
     this.chillPlayer();
     if (!p.hp) this.finish('lose');
@@ -1699,7 +1700,7 @@ class Arena extends Phaser.Scene {
   effects(dt) {
     const p = this.player, t = this.time_;
     // 캐릭터
-    const art = HEROES[this.who], held = heldBy(this.who, CONFIG.promotions[this.job]?.look), tool = WEAPONS[held.weapon], bow = held.weapon === 'bow' || !!tool.bow, pose = poseOf(this), hop = (POSES[pose].lift ? DOT : 0) + this.liftNow();
+    const art = HEROES[this.who], held = this.crewDo('held') || heldBy(this.who, CONFIG.promotions[this.job]?.look), tool = WEAPONS[held.weapon], bow = held.weapon === 'bow' || !!tool.bow, pose = poseOf(this), hop = (POSES[pose].lift ? DOT : 0) + this.liftNow();
     const turn = this.spin ? Math.floor(this.spin.age / .06) % 2 === 1 : false, flip = p.flip !== turn; // 회전 베기는 좌우로 돌며 휘두른다
     p.shadow.setPosition(p.x, p.y + 16);
     p.body.setTexture(`${p.look}-${pose}`).setPosition(p.x, p.y + 18 - hop).setFlipX(flip).setAngle(0).setDepth(p.y);
@@ -2093,7 +2094,7 @@ const CARDS = { ...CREW_CARDS,
   blade: { name: '칼 던지기', skill: true, text: () => `가까운 몬스터에게 칼을 던집니다. 칼은 땅에 박혀 ${CONFIG.blade.most}자루까지 남습니다` },
   recall: { name: '불러들이기', skill: true, text: () => '대시하면 박힌 칼이 모두 돌아오며 길에 있는 몬스터를 벱니다. 멀리 있던 칼일수록 셉니다' },
   hum: { name: '칼의 울림', skill: true, text: () => `박힌 칼이 ${num(CONFIG.hum.interval)}초마다 둘레를 약하게 벱니다` },
-  swordlord: { job: true, text: () => { const c = CONFIG.promotions.swordlord; return `칼을 한 자루 더 던지고 ${CONFIG.blade.most + c.more}자루까지 남음. 돌아온 칼이 ${num(c.ring)}초 동안 몸 둘레를 돎`; } },
+  swordlord: { job: true, text: () => { const c = CONFIG.promotions.swordlord; return `칼을 한 자루 더 던지고 ${CONFIG.blade.most + c.more}자루까지 남음. 돌아온 칼이 ${num(c.ring)}초 동안 몸 둘레를 돎. 칼 한 자루의 피해는 ${percent(-c.bonus)} 줄어듦`; } },
   greatblade: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.greatblade.bonus)}, 돌아온 칼이 거대한 칼로 합쳐져 앞을 내리침. 칼이 많을수록 크고 셈` },
   coffin: { name: '끌려오는 관', skill: true, text: () => `사슬에 묶인 관이 닿는 몬스터를 다치게 합니다. 빠를수록 셉니다. 멈춰 있어도 ${num(CONFIG.coffin.interval)}초마다 스스로 휘두릅니다` },
   snatch: { name: '잡아채기', skill: true, text: () => '대시하면 관이 크게 반 바퀴 돌며 따라옵니다' },
@@ -2104,7 +2105,7 @@ const CARDS = { ...CREW_CARDS,
   swap: { name: '탈 바꾸기', skill: true, text: () => `${CONFIG.swap.need}마리를 쓰러뜨리거나 ${CONFIG.swap.time}초가 지나면 다음 탈로 바뀝니다` },
   overlay: { name: '덧쓰기', skill: true, text: () => '탈이 바뀔 때 앞 탈의 공격이 더 크게 한 번 나갑니다' },
   jester: { job: true, text: () => `물리 피해 +${percent(CONFIG.promotions.jester.bonus)}, 탈을 세 번 바꿀 때마다 ${CONFIG.promotions.jester.frenzy}초 동안 세 공격을 한꺼번에 함` },
-  oni: { job: true, text: () => '도깨비 탈 하나로 굳어짐. 베기가 두 배로 넓어지고 바람과 호통이 함께 나감' },
+  oni: { job: true, text: () => `도깨비 탈 하나로 굳어짐. 베기가 ${percent(CONFIG.promotions.oni.broad)} 넓어지고 약한 바람과 호통이 함께 나감. 한 번의 피해는 ${percent(-CONFIG.promotions.oni.bonus)} 줄어듦` },
   doll: { name: '소환', skill: true, text: () => '인형이 대신 싸웁니다' },
   raise: { name: '부활', skill: true, text: () => `쓰러진 몬스터가 ${percent(CONFIG.raise.chance)} 확률로 되살아나 대신 싸웁니다` },
   spin: { name: '회전 베기', skill: true, text: () => '주위의 몬스터를 모두 벱니다' },

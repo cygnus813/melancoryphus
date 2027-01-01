@@ -23,7 +23,7 @@ const DALLAE = {
   /* ---------- 탈마다 다른 공격 ---------- */
   maskReach(i, size = 1) { const c = CONFIG.mask; return [c.reach, c.gust, c.shout][i] * this.reachRate() * (1 + this.sk('mask', 'wide')) * size; },
   // i번 탈의 공격. at에서, rate배의 피해로, size배로 크게. hit은 때리는 법 (궁극기가 바꾼다). 때린 몬스터가 없으면 false
-  perform(i, { at = this.player, rate = 1, size = 1, k = 'mask', hit } = {}) {
+  perform(i, { at = this.player, rate = 1, size = 1, k = 'mask', hush = 1, hit } = {}) {
     const c = CONFIG.mask, r = this.maskReach(i, size), near = this.goblins.filter(g => !g.z && g.hp > 0 && inside(g, at.x, at.y, r + g.r)).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y));
     if (!near.length) return false;
     const a = Math.atan2(near[0].y - at.y, near[0].x - at.x), mine = at === this.player, ink = this.maskInk(i), before = this.kills, wide = 1 + this.sk('mask', 'angle');
@@ -43,7 +43,7 @@ const DALLAE = {
       if (i < 2 && Math.abs(Phaser.Math.Angle.Wrap(dir - a)) > half + Math.asin(Math.min(1, g.r / Math.max(g.r, Math.hypot(g.x - at.x, g.y - at.y))))) continue;
       strike(g, [c.cut, c.blow, c.scold][i], dir, [.6, 2.4, .2][i]);
       if (this.result) return true;
-      if (i === 2 && g.hp > 0) this.halt(g, c.hush, c.hushBig);
+      if (i === 2 && g.hp > 0) this.halt(g, c.hush * hush, c.hushBig * hush);
     }
     if (i === 0 && k === 'mask' && !hit) this.troupe.cuts += this.kills - before;
     this.countSweep(before);
@@ -53,7 +53,7 @@ const DALLAE = {
     const t = this.troupe;
     if (this.job === 'oni') { // 귀면: 넓은 베기에 바람과 호통이 함께 나간다
       if (!this.perform(0)) return this.perform(1, { rate: this.perk('share') });
-      for (const i of [1, 2]) { if (this.result) break; this.perform(i, { rate: this.perk('share') }); }
+      for (const i of [1, 2]) { if (this.result) break; this.perform(i, { rate: this.perk('share'), hush: this.perk('hush') }); }
       return true;
     }
     if (t.all > 0) { let any = false; for (const i of [0, 1, 2]) { if (this.result) break; any = this.perform(i, { rate: i === t.at ? 1 : this.perk('chorus') }) || any; } return any; }
@@ -84,7 +84,7 @@ const DALLAE = {
     if (!this.stats.overlay) return;
     // 덧쓰기: 앞 탈의 공격이 크게 한 번 더 나간다
     const o = { k: 'overlay', size: CONFIG.overlay.size * (1 + this.sk('overlay', 'wide')) };
-    for (const i of oni ? [0, 1, 2] : this.sk('overlay', 'both') ? [was, t.at] : [was]) { this.perform(i, { ...o, rate: oni && i ? .5 : 1 }); if (this.result) return; }
+    for (const i of oni ? [0, 1, 2] : this.sk('overlay', 'both') ? [was, t.at] : [was]) { this.perform(i, { ...o, rate: oni && i ? .5 : 1, hush: oni ? this.perk('hush') : 1 }); if (this.result) return; }
   },
 
   /* ---------- 그림 ---------- */
